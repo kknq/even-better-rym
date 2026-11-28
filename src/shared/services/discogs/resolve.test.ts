@@ -137,6 +137,16 @@ test("imports track-local, explicitly scoped, and album-wide release credits", a
 	expect(fetch).toHaveBeenCalledOnce();
 });
 
+test("imports Czech Republic as Czechia", async () => {
+	vi.mocked(fetch).mockResolvedValueOnce(
+		JSON.stringify({ ...release, country: "Czech Republic" }),
+	);
+
+	const result = await resolve("https://www.discogs.com/release/123-Example");
+
+	expect(result.countries).toEqual(["Czechia"]);
+});
+
 test("retains track artists as attribution rather than turning them into credits", async () => {
 	vi.mocked(fetch).mockResolvedValueOnce(
 		JSON.stringify({

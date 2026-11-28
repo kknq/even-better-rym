@@ -396,6 +396,8 @@ const parseCountries = (countries: string) => {
 				return "United States";
 			} else if (country.toLowerCase() === "russia") {
 				return "Russian Federation";
+			} else if (country.toLowerCase() === "czech republic") {
+				return "Czechia";
 			}
 			return country;
 		})
