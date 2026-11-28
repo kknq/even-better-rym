@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
+import { fetch as backgroundFetch } from "~/shared/utils/fetch";
 import * as storage from "~/shared/utils/storage";
 import type { CityPoint } from "./types";
 
@@ -7,6 +8,7 @@ vi.mock("~/shared/utils/storage", () => ({
 	get: vi.fn(),
 	set: vi.fn(),
 }));
+vi.mock("~/shared/utils/fetch", () => ({ fetch: vi.fn() }));
 
 vi.mock("./cities.csv?raw", () => ({
 	default: [
@@ -15,6 +17,7 @@ vi.mock("./cities.csv?raw", () => ({
 		"loc_2,Other City, Region,-30,40",
 		"loc_3,,50,60",
 		"loc_4,Invalid City,invalid,20",
+		",Roanoke,37.270973,-79.9414313",
 		",Missing ID,10,20",
 		"malformed",
 		"",
@@ -22,13 +25,11 @@ vi.mock("./cities.csv?raw", () => ({
 }));
 
 const point: CityPoint = { name: "Remote City", lat: 12.5, lon: -34.5 };
-const fetchMock = vi.fn<typeof fetch>();
 let geocode: typeof import("./geocode");
 
 beforeEach(async () => {
 	vi.resetModules();
 	vi.resetAllMocks();
-	vi.stubGlobal("fetch", fetchMock);
 	vi.mocked(storage.get).mockResolvedValue(undefined);
 	vi.mocked(storage.set).mockResolvedValue();
 	geocode = await import("./geocode");
@@ -72,7 +73,11 @@ describe("offline locations", () => {
 
 	test("ignores malformed rows and returns null for missing locations", () => {
 		expect(geocode.getOfflineLocationById("loc_4")).toBeNull();
-		expect(geocode.getOfflineLocationByName("Missing ID")).toBeNull();
+		expect(geocode.getOfflineLocationByName("Missing ID")).toEqual({
+			name: "Missing ID",
+			lat: 10,
+			lon: 20,
+		});
 		expect(geocode.getOfflineLocationById("")).toBeNull();
 		expect(geocode.getOfflineLocationByName("")).toBeNull();
 		expect(geocode.getOfflineLocationById("loc_999")).toBeNull();
@@ -84,6 +89,14 @@ describe("offline locations", () => {
 		expect(geocode.findOfflineLocation("Test City")).toEqual(location);
 		expect(geocode.findOfflineLocation("")).toBeNull();
 		expect(geocode.findOfflineLocation("Unknown City")).toBeNull();
+	});
+
+	test("resolves a name-only offline location", () => {
+		expect(geocode.findOfflineLocation("Roanoke")).toEqual({
+			name: "Roanoke",
+			lat: 37.270973,
+			lon: -79.9414313,
+		});
 	});
 });
 
@@ -100,7 +113,7 @@ describe("geocodeCity", () => {
 	test("does no work for an empty city", async () => {
 		await expect(geocode.geocodeCity("  ")).resolves.toBeNull();
 		expect(storage.get).not.toHaveBeenCalled();
-		expect(fetchMock).not.toHaveBeenCalled();
+		expect(backgroundFetch).not.toHaveBeenCalled();
 	});
 
 	test("returns a cached location before consulting offline data", async () => {
@@ -110,7 +123,7 @@ describe("geocodeCity", () => {
 			"rymmt_geocode_cache_v1:test city",
 		);
 		expect(storage.set).not.toHaveBeenCalled();
-		expect(fetchMock).not.toHaveBeenCalled();
+		expect(backgroundFetch).not.toHaveBeenCalled();
 	});
 
 	test("caches offline locations without a network request", async () => {
@@ -120,27 +133,27 @@ describe("geocodeCity", () => {
 			"rymmt_geocode_cache_v1:test city",
 			offline,
 		);
-		expect(fetchMock).not.toHaveBeenCalled();
+		expect(backgroundFetch).not.toHaveBeenCalled();
 	});
 
 	test("encodes network queries, converts coordinates, and caches the result", async () => {
-		fetchMock.mockResolvedValue(Response.json([{ lat: "12.5", lon: "-34.5" }]));
-		await expect(geocode.geocodeCity("Remote City")).resolves.toEqual(point);
-		expect(fetchMock).toHaveBeenCalledWith(
-			"https://nominatim.openstreetmap.org/search?q=Remote%20City&format=json&limit=1",
-			{ headers: { "Accept-Language": "en-US,en;q=0.9" } },
+		vi.mocked(backgroundFetch).mockResolvedValue(
+			JSON.stringify([{ lat: "12.5", lon: "-34.5" }]),
 		);
+		await expect(geocode.geocodeCity("Remote City")).resolves.toEqual(point);
+		expect(backgroundFetch).toHaveBeenCalledWith({
+			url: "https://nominatim.openstreetmap.org/search",
+			urlParameters: { q: "Remote City", format: "json", limit: "1" },
+			headers: { "Accept-Language": "en-US,en;q=0.9" },
+		});
 		expect(storage.set).toHaveBeenCalledWith(
 			"rymmt_geocode_cache_v1:remote city",
 			point,
 		);
 	});
 
-	test.each([
-		["HTTP failure", () => new Response(null, { status: 503 })],
-		["no results", () => Response.json([])],
-	])("does not cache %s", async (_label, response) => {
-		fetchMock.mockResolvedValue(response());
+	test("does not cache empty results", async () => {
+		vi.mocked(backgroundFetch).mockResolvedValue("[]");
 		await expect(geocode.geocodeCity("Remote City")).resolves.toBeNull();
 		expect(storage.set).not.toHaveBeenCalled();
 	});
@@ -148,7 +161,7 @@ describe("geocodeCity", () => {
 	test("logs network failures and returns null", async () => {
 		const error = new Error("offline");
 		const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-		fetchMock.mockRejectedValue(error);
+		vi.mocked(backgroundFetch).mockRejectedValue(error);
 		await expect(geocode.geocodeCity("Remote City")).resolves.toBeNull();
 		expect(warn).toHaveBeenCalledWith("geocodeCity error", error);
 		expect(storage.set).not.toHaveBeenCalled();
@@ -156,7 +169,7 @@ describe("geocodeCity", () => {
 
 	test("logs malformed JSON responses and returns null", async () => {
 		const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-		fetchMock.mockResolvedValue(new Response("not JSON"));
+		vi.mocked(backgroundFetch).mockResolvedValue("not JSON");
 		await expect(geocode.geocodeCity("Remote City")).resolves.toBeNull();
 		expect(warn).toHaveBeenCalledWith(
 			"geocodeCity error",
@@ -168,17 +181,17 @@ describe("geocodeCity", () => {
 	test("waits exactly 1100ms between sequential network requests", async () => {
 		vi.useFakeTimers();
 		vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
-		fetchMock.mockImplementation(() =>
-			Promise.resolve(Response.json([{ lat: "1", lon: "2" }])),
+		vi.mocked(backgroundFetch).mockImplementation(() =>
+			Promise.resolve(JSON.stringify([{ lat: "1", lon: "2" }])),
 		);
 		await geocode.geocodeCity("First Remote City");
 		const second = geocode.geocodeCity("Second Remote City");
 
 		await vi.advanceTimersByTimeAsync(1099);
-		expect(fetchMock).toHaveBeenCalledTimes(1);
+		expect(backgroundFetch).toHaveBeenCalledTimes(1);
 		await vi.advanceTimersByTimeAsync(1);
 		await second;
-		expect(fetchMock).toHaveBeenCalledTimes(2);
+		expect(backgroundFetch).toHaveBeenCalledTimes(2);
 	});
 
 	test("propagates storage failures rather than fetching or hiding them", async () => {
@@ -186,7 +199,29 @@ describe("geocodeCity", () => {
 		await expect(geocode.geocodeCity("Remote City")).rejects.toThrow(
 			"storage unavailable",
 		);
-		expect(fetchMock).not.toHaveBeenCalled();
+		expect(backgroundFetch).not.toHaveBeenCalled();
+	});
+
+	test("ignores invalid cached coordinates and uses offline data", async () => {
+		vi.mocked(storage.get).mockResolvedValue({
+			name: "Roanoke",
+			lat: NaN,
+			lon: 500,
+		});
+		await expect(geocode.geocodeCity("Roanoke")).resolves.toEqual(
+			geocode.findOfflineLocation("Roanoke"),
+		);
+		expect(backgroundFetch).not.toHaveBeenCalled();
+	});
+
+	test("rejects invalid network coordinates instead of caching them", async () => {
+		const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+		vi.mocked(backgroundFetch).mockResolvedValue(
+			JSON.stringify([{ lat: "invalid", lon: "1" }]),
+		);
+		await expect(geocode.geocodeCity("Remote City")).resolves.toBeNull();
+		expect(storage.set).not.toHaveBeenCalled();
+		expect(warn).toHaveBeenCalled();
 	});
 });
 
@@ -208,7 +243,7 @@ describe("cached city helpers", () => {
 	test("gets cached cities without fetching or writing", async () => {
 		vi.mocked(storage.get).mockResolvedValue(point);
 		await expect(geocode.getCachedCity("REMOTE CITY")).resolves.toEqual(point);
-		expect(fetchMock).not.toHaveBeenCalled();
+		expect(backgroundFetch).not.toHaveBeenCalled();
 		expect(storage.set).not.toHaveBeenCalled();
 	});
 
@@ -217,7 +252,7 @@ describe("cached city helpers", () => {
 			geocode.getOfflineLocationById("loc_1"),
 		);
 		await expect(geocode.getCachedCity("Unknown City")).resolves.toBeNull();
-		expect(fetchMock).not.toHaveBeenCalled();
+		expect(backgroundFetch).not.toHaveBeenCalled();
 		expect(storage.set).not.toHaveBeenCalled();
 	});
 });

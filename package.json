@@ -1,6 +1,6 @@
 {
 	"name": "even-better-rym",
-	"version": "3.3.0",
+	"version": "3.4.0",
 	"displayName": "EvenBetterRYM",
 	"author": "kknq",
 	"description": "Improvements for RateYourMusic",
@@ -15,8 +15,8 @@
 		"lint": "biome check . && tsc --noEmit && eslint .",
 		"format": "biome format --write .",
 		"prepare": "husky",
-		"refresh-genres": "python scripts/vote_history_refresh.py genre && npx biome format --write src/modules/vote-history/data/genres.ts",
-		"refresh-descriptors": "python scripts/vote_history_refresh.py descriptor && npx biome format --write src/modules/vote-history/data/descriptors.ts",
+		"refresh-genres": "python3 scripts/vote_history_refresh.py genre && npx biome format --write src/modules/vote-history/data/genres.ts",
+		"refresh-descriptors": "python3 scripts/vote_history_refresh.py descriptor && npx biome format --write src/modules/vote-history/data/descriptors.ts",
 		"refresh-all": "npm run refresh-genres && npm run refresh-descriptors"
 	},
 	"license": "GPL-3.0-or-later",

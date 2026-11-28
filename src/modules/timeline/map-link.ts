@@ -1,3 +1,4 @@
+import { render } from "preact";
 import { isDarkPage } from "~/shared/utils/theme";
 import mountMap from "../map/main";
 import { applySmallMapCoords, clearSmallMapOverlay } from "../map/overlay";
@@ -47,12 +48,16 @@ export function addMapLink(showsHeaderEl: HTMLElement): void {
 	}
 
 	let loading = false;
+	let observer: MutationObserver | undefined;
 	const handleMapClick = async () => {
 		if (loading) return;
 
 		const existing = document.getElementById("rymmt-map-root");
 
 		if (existing) {
+			observer?.disconnect();
+			observer = undefined;
+			render(null, existing);
 			existing.remove();
 			clearSmallMapOverlay();
 			return;
@@ -73,6 +78,24 @@ export function addMapLink(showsHeaderEl: HTMLElement): void {
 			insertMapInShowsSection(root, showsHeaderEl);
 
 			mountMap(root);
+			const showsList = showsHeaderEl
+				.closest(".section_artist_shows")
+				?.querySelector("ul.shows");
+			if (showsList) {
+				observer = new MutationObserver(() => {
+					if (!root.isConnected) {
+						observer?.disconnect();
+						observer = undefined;
+						return;
+					}
+					mountMap(root);
+				});
+				observer.observe(showsList, {
+					childList: true,
+					subtree: true,
+					characterData: true,
+				});
+			}
 			applySmallMapCoords();
 		} finally {
 			loading = false;

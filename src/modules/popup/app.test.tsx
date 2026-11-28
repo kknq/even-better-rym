@@ -353,6 +353,26 @@ describe("App", () => {
 		expect(setModuleEnabled).toHaveBeenCalledWith("albumIdCopy", false);
 	});
 
+	test.each([
+		"descriptorLinks",
+		"switchGenreDescriptor",
+	] as const)("shows %s under Release Page and preserves its switch", async (key) => {
+		features[key] = false;
+		await showApp();
+		await act(() => findButton("Charts").click());
+		expect(container.textContent).not.toContain(pageLabels[key]);
+
+		await act(() => findButton("Release Page").click());
+		const toggle =
+			featureRow(key).querySelector<HTMLButtonElement>('[role="switch"]');
+		expect(toggle?.getAttribute("aria-checked")).toBe("false");
+		await act(() => toggle?.click());
+		await vi.waitFor(() => {
+			expect(toggle?.getAttribute("aria-checked")).toBe("true");
+		});
+		expect(setModuleEnabled).toHaveBeenCalledExactlyOnceWith(key, true);
+	});
+
 	test("offers cover-based release themes as an opt-in feature", async () => {
 		features.releaseTheme = false;
 		await showApp();
