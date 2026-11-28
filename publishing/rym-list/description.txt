@@ -1,0 +1,193 @@
+EvenBetterRYM is a browser extension that adds a bunch of small (and some not so small) improvements to RYM. It's a fork of [https://rateyourmusic.com/list/CaptainMocha/betterrym-browser-extension/,BetterRYM] by [https://rateyourmusic.com/~CaptainMocha,CaptainMocha]. I'll keep working on it when I can, but I have a full-time job and a life too, so updates happen when they happen.
+
+[b]Download[/b]
+[https://chromewebstore.google.com/detail/evenbetterrym/kjaejkipmijddmmgdpndfcbkemghanlm,Chrome / Chromium-based browsers]
+[https://addons.mozilla.org/en-US/firefox/addon/evenbetterrym/,Firefox]
+[https://apps.apple.com/us/app/evenbetterrym-for-safari/id6791618863?mt=12,Safari port] maintained by [https://rateyourmusic.com/~ArkfallOverfall,ArkfallOverfall]
+
+If you have the original BetterRYM installed, remove it first to avoid conflicts.
+
+[b]You can turn features on and off by clicking the extension icon.[/b] Some features have extra settings there too. Please check the description and comments before asking a question - there's a good chance someone already asked it.
+
+[b]What does it do?[/b]
+
+[h3][b]Release page[/b][/h3]
+
+[b]Suggested Streaming Links[/b]
+Shows links to supported streaming services below the cover art. It uses RYM links first and searches for missing links or alternatives to links voted down in your region. You can turn the latter search off and customize the icon colors.
+
+[b]Descriptor Links[/b]
+Click a descriptor on a release page to open a chart for it.
+
+[b]Genre/Descriptor Switch Links[/b]
+Adds links to switch between a release's genre and descriptor pages.
+
+[b]Release Length to Hours Conversion[/b]
+Shows release lengths over an hour in hours and minutes instead of a long string of minutes.
+
+[b]Track Genres and Descriptors (beta)[/b]
+Shows accepted track genres and descriptors on release and song pages when the tracklist matches the voting page. This is disabled by default. Once enabled, you can choose to load tags automatically or only when you click a button. Results are cached for a week.
+
+[b]Cover-Based Release Themes (beta)[/b]
+Uses colors from the cover art to theme release pages. This is disabled by default, turn it on in the extension settings if you want to try it.
+
+[b]Click Album ID to Copy[/b]
+Click the album ID on a release page to copy it to your clipboard.
+
+[b]Load All Release Comments[/b]
+Adds a button to load release comments in batches. You can stop loading at any time, though an in-flight request can finish. Requests are spaced out, but this doesn't guarantee avoiding RYM's rate limits.
+
+[b]Discogs Release Image Carousel[/b]
+Looks for the selected release issue on Discogs and shows its additional images on the RYM page when available.
+
+[b]User Reception[/b]
+Adds a summary of the rating distribution on release pages with a breakdown and a reception meter from Panned to Acclaim.
+
+[b]WhoSampled Link[/b]
+Adds a direct WhoSampled album link to the release page.
+
+[b]Wikipedia Search[/b]
+Adds a button to search Wikipedia for the release using its title and artist.
+
+[b]Discogs Search[/b]
+Adds a button to look for the release on Discogs, including the selected issue when possible.
+
+[h3][b]Collection and user profiles[/b][/h3]
+
+[b]Music Collection Enhancements[/b]
+Adds search, ownership, rating, release-type and format filters, along with custom columns, alternate views and page size controls.
+
+[b]Wishlist Shuffle[/b]
+Shuffle your own wishlist from your collection or profile. The shuffle temporarily opens a large collection page.
+
+[b]Film Collection Enhancements[/b]
+Adds search, ownership and rating filters, along with page-size controls for film collections.
+
+[b]Profile Edit Boxes[/b]
+Edit your favorite artists and other comments directly from your profile.
+
+[b]Follow Status[/b]
+Shows whether users follow you on profiles, friends lists and friends' activity pages. Your Followers list also shows which users you follow back.
+
+[b]List Comment Enhancements[/b]
+Makes list comments easier to read, with resizable panels, a bigger editor and Top/Bottom buttons.
+
+[b]Media Link You Know Filters[/b]
+Adds filters and search to the list of releases missing streaming links.
+
+[b]Genre Vote History[/b]
+Adds a searchable genre picker and keeps your view settings when moving between pages.
+
+[b]Descriptor Vote History[/b]
+Adds a searchable descriptor picker and keeps your view settings when moving between pages.
+
+[h3][b]Artist profiles[/b][/h3]
+
+[b]Artist Search Hint[/b]
+Shows RYM's short artist search hint below the artist name.
+
+[b]Artist Top Main Releases[/b]
+Adds a button to open an all-time chart of an artist's albums, EPs, mixtapes and DJ mixes (those are considered main entries by RYM).
+
+[b]Artist Issue Ratings[/b]
+Shows your first rated issue and average rating for releases with multiple cataloged issues. Click the summary to see the individual issues.
+
+[b]Discography Progress[/b]
+Tracks rated and listened releases by category and overall. You can choose which categories count in settings.
+
+[b]Keep Discography Sorting[/b]
+Keeps your chosen sort when showing all releases in a section and keeps sections open when you change the sort.
+
+[b]Discography Filters[/b]
+Adds checkboxes to hide soundtracks, remix releases and archival releases on artist pages. Your choices apply across artist pages.
+
+[b]Discography Section Order[/b]
+Lets you choose the order of discography sections in the extension popup.
+
+[b]Artist Timeline[/b]
+Shows a timeline of group members' activity and releases. Thanks to [https://rateyourmusic.com/~MauroMauricio,MauroMauricio] for this.
+
+[b]Artist Location Map[/b]
+Shows a map of concert locations on artist pages where shows are available. Also thanks to [https://rateyourmusic.com/~MauroMauricio,MauroMauricio].
+
+[b]Artist Location Clear Buttons[/b]
+Adds clear buttons beside location fields when submitting or editing an artist profile.
+
+[h3][b]Release submission tools[/b][/h3]
+
+[b]Release Submission Helper[/b]
+Paste a supported service link to fill in release details, cover art and tracklists, or import suggested credits. There are also buttons for dates, labels, catalogue numbers, track lengths and credits. You can choose what to import and review credit suggestions before adding them. Please check everything before submitting.
+
+[b]Cover Art Submission Helper[/b]
+Paste a supported service link on the cover art upload page to download the artwork and fill in its source.
+
+[b]Media Links Submission Helper[/b]
+Converts supported SoundCloud and Bandcamp links to embed codes and new Tidal album links to a format RYM accepts.
+
+[b]Image Cropper Controls[/b]
+Adds buttons to adjust the image crop by 10 or 50 pixels at a time.
+
+[h3][b]Charts[/b][/h3]
+
+[b]Genre Chart Controls[/b]
+Adds chart controls to music and film genre pages, and links film genres in charts to their genre pages.
+
+[b]Chart Shortcuts[/b]
+Adds customizable keyboard shortcuts to the chart builder for including or excluding genres and descriptors, toggling sub-genres and more. You can show the shortcut hints by the search field and change the bindings in settings. Thanks to [https://rateyourmusic.com/~ArkfallOverfall,ArkfallOverfall] for this one.
+
+[h3][b]Content visibility[/b][/h3]
+
+[b]Hide Ratings[/b]
+Hides community ratings on supported pages until you choose to reveal them. You can configure which pages are affected and whether ratings stay visible after you've rated a release.
+
+[b]Hide Reviews[/b]
+Hides review text on supported pages, with separate settings for pages, rated releases and friends' reviews. You can reveal reviews when you want to.
+
+[b]Hide Comment Boxes[/b]
+Hides comment boxes on music release and film pages.
+
+[b]Hide Votes on Genre and Descriptor Pages[/b]
+Show or hide user votes, with separate default settings for genres and descriptors.
+
+[h3][b]Search and navigation[/b][/h3]
+
+[b]Search Bar Shortcuts[/b]
+Use RYM markup like [Artist21] or [Album42] in the search bar to go straight to a page.
+
+[b]Focus Search[/b]
+Press '/' to open and focus the search bar when you're not typing in another field.
+
+[b]F.A.Q.[/b]
+
+[b]Can I disable "..." feature?[/b]
+You cannot ragebait me🌻❤️
+
+[b]Why is a track length sometimes a second different from the streaming service?[/b]
+Some services display truncated times while the extension rounds the available millisecond duration to the nearest second. Still, check the imported tracklist before submitting.
+
+[b]Why didn't it find a streaming link or import everything?[/b]
+Matching isn't perfect. Check the result yourself and [https://github.com/kknq/even-better-rym/issues,report a problem] if something looks wrong.
+
+[b]Are more features planned?[/b]
+I collect feedback and requests [https://github.com/kknq/even-better-rym/issues,here]. User requests matter, but I don't really have schedule or deadlines.
+
+[b]Thanks to[/b]
+- [https://rateyourmusic.com/~CaptainMocha,CaptainMocha] for doing it for several years and leaving the source code open
+- [https://rateyourmusic.com/~helpfulhardware,helpfulhardware] (code wizard) for additional collection filters, label autofill, inline profile editing/markup preview, advanced autofill options, and optimizations
+- [https://rateyourmusic.com/~code_gs,code_gs] for the original collection filter feature
+- [https://rateyourmusic.com/~abbyfour,abbyfour] for Melon import support
+- [https://rateyourmusic.com/~echance,echance] for featured/remix credit buttons and bug fixes
+- [https://rateyourmusic.com/~univalence,univalence] for bug fixes
+- [https://rateyourmusic.com/~kopytko95,kopytko95] for beta testing, feature requests, and motivation for CaptainMocha to work on this project since back when it was just a userscript!
+- [https://rateyourmusic.com/~bur7out,bur7out] and [https://rateyourmusic.com/~Acgamer28,Acgamer28] for beta testing and feature requests
+- [https://rateyourmusic.com/~fourths,fourths] for her great submission quick ref sheet
+- [https://greasyfork.org/en/users/1540311-zettaexa,zettaexa] for the base for the descriptor links implementation
+- [https://greasyfork.org/en/users/1439067-outrus,outrus] for the base for the time formatting enhancement
+- [https://greasyfork.org/en/users/908137-liam-h,liam-h] for the base for the chart button on movie genres
+- [https://rateyourmusic.com/~MauroMauricio,MauroMauricio] for implementation of several big features like timeline, discogs secondary images issue fetching, etc.
+- [https://rateyourmusic.com/~ArkfallOverfall,ArkfallOverfall] for her multiple contributions, taking over the Safari distribution and big part of the implementation for credits handling
+- [https://rateyourmusic.com/~AnotherBubblebath,AnotherBubblebath] for the base for the image cropping improvements
+- [https://greasyfork.org/en/users/1320826-polachek,polachek] for the base for the implementation of user reception module
+- [https://rateyourmusic.com/~dyslexicon,dyslexicon] for reporting issues and helping improve suggested streaming links as well as some other things
+
+[https://github.com/kknq/even-better-rym,Source code] | [https://github.com/kknq/even-better-rym/issues,Report an issue or request a feature] | [https://ko-fi.com/kknqqq,Ko-fi]

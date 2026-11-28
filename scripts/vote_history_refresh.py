@@ -2,23 +2,34 @@ import ast
 import json
 import sys
 import subprocess
-import importlib
+import importlib.util
 import re
+import venv
 from pathlib import Path
 from argparse import ArgumentParser
 
 # =========================
 # Self-bootstrap dependencies
 # =========================
-REQUIRED_PACKAGES = ["beautifulsoup4", "jinja2"]
+REQUIRED_PACKAGES = {"bs4": "beautifulsoup4", "jinja2": "jinja2"}
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 def ensure_packages():
-    for pkg in REQUIRED_PACKAGES:
-        try:
-            importlib.import_module(pkg.replace("-", "_"))
-        except ImportError:
-            print(f"Installing missing dependency: {pkg}")
-            subprocess.check_call([sys.executable, "-m", "pip", "install", pkg])
+    missing = [package for module, package in REQUIRED_PACKAGES.items()
+               if importlib.util.find_spec(module) is None]
+    if not missing:
+        return
+
+    if sys.prefix == sys.base_prefix:
+        env_dir = PROJECT_ROOT / "scripts/.venv"
+        python = env_dir / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
+        if not python.exists():
+            print(f"Creating Python environment: {env_dir}", flush=True)
+            venv.create(env_dir, with_pip=True)
+        sys.exit(subprocess.call([str(python), __file__, *sys.argv[1:]]))
+
+    print(f"Installing missing dependencies: {', '.join(missing)}", flush=True)
+    subprocess.check_call([sys.executable, "-m", "pip", "install", *missing])
 
 ensure_packages()
 
@@ -127,7 +138,6 @@ def print_diff(old, new):
 # =========================
 # Main routine
 # =========================
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
 TEMPLATE_ENV = Environment(
     loader=FileSystemLoader(PROJECT_ROOT / "scripts"),
     autoescape=True,
@@ -167,6 +177,7 @@ def refresh_entity(html_file, ts_file, txt_file, template_file, id_prefix):
 
     print_diff(old_entities, entities)
 
+    txt_file.parent.mkdir(parents=True, exist_ok=True)
     write_ts(entities, ts_file, template_file)
     write_txt(entities, txt_file, id_prefix)
 

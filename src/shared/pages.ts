@@ -97,19 +97,13 @@ export const pageLabels: Record<PageKey, string> = {
 export const featureGroups: readonly (readonly [string, readonly PageKey[]])[] =
 	[
 		["Search and navigation", ["searchBar", "searchFocus"]],
-		[
-			"Charts",
-			[
-				"genreChartControls",
-				"chartShortcuts",
-				"descriptorLinks",
-				"switchGenreDescriptor",
-			],
-		],
+		["Charts", ["genreChartControls", "chartShortcuts"]],
 		[
 			"Release Page",
 			[
 				"streamLinks",
+				"descriptorLinks",
+				"switchGenreDescriptor",
 				"trackTime",
 				"trackTags",
 				"releaseTheme",

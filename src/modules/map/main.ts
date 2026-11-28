@@ -65,6 +65,7 @@ function extractCitiesFromDocument(): (string | CityPoint)[] {
 	);
 	if (items.length) {
 		for (const item of Array.from(items)) {
+			if (item.id === "no_shows") continue;
 			if (resolveLocationId(item, results)) continue;
 
 			const city = extractCityFromShowListItem(item);

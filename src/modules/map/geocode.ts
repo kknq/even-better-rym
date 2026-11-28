@@ -1,3 +1,4 @@
+import { fetch as backgroundFetch } from "~/shared/utils/fetch";
 import * as storage from "~/shared/utils/storage";
 import offlineGeoCsv from "./cities.csv?raw";
 import type { CityPoint } from "./types";
@@ -48,11 +49,11 @@ function loadOfflineLocations() {
 		const lon = Number(parts.pop());
 		const lat = Number(parts.pop());
 		const name = parts.slice(1).join(",").trim();
-		if (!id || Number.isNaN(lat) || Number.isNaN(lon)) continue;
+		if ((!id && !name) || !isValidCoordinates(lat, lon)) continue;
 
 		const point: CityPoint = { name, lat, lon };
-		offlineLocationsById.set(id.toLowerCase(), point);
-		offlineLocationsByName.set(normalizeLocationKey(name), point);
+		if (id) offlineLocationsById.set(id.toLowerCase(), point);
+		if (name) offlineLocationsByName.set(normalizeLocationKey(name), point);
 	}
 	offlineLocationsLoaded = true;
 }
@@ -83,11 +84,33 @@ export function latLonToSmallMapCoords(lat: number, lon: number) {
 	};
 }
 
+function isValidCoordinates(lat: number, lon: number): boolean {
+	return (
+		Number.isFinite(lat) &&
+		Number.isFinite(lon) &&
+		lat >= -90 &&
+		lat <= 90 &&
+		lon >= -180 &&
+		lon <= 180
+	);
+}
+
+function isValidPoint(point: CityPoint | undefined): point is CityPoint {
+	return (
+		!!point &&
+		typeof point.name === "string" &&
+		typeof point.lat === "number" &&
+		typeof point.lon === "number" &&
+		isValidCoordinates(point.lat, point.lon)
+	);
+}
+
 export async function geocodeCity(city: string): Promise<CityPoint | null> {
 	const key = city.trim().toLowerCase();
 	if (!key) return null;
+
 	const cached = await storage.get<CityPoint>(getCacheKey(city));
-	if (cached) return cached;
+	if (isValidPoint(cached)) return cached;
 
 	const offline = findOfflineLocation(city);
 	if (offline) {
@@ -100,27 +123,37 @@ export async function geocodeCity(city: string): Promise<CityPoint | null> {
 	const since = Date.now() - lastRequestAt;
 	if (since < MIN_DELAY) await delay(MIN_DELAY - since);
 
-	const q = encodeURIComponent(city);
-	// User-agent and email are recommended by Nominatim usage policy; include minimal info.
-	const url = `https://nominatim.openstreetmap.org/search?q=${q}&format=json&limit=1`;
 	let point: CityPoint;
 	try {
-		const res = await fetch(url, {
+		const body = await backgroundFetch({
+			url: "https://nominatim.openstreetmap.org/search",
+			urlParameters: { q: city, format: "json", limit: "1" },
 			headers: { "Accept-Language": "en-US,en;q=0.9" },
 		});
-		lastRequestAt = Date.now();
-		if (!res.ok) return null;
-		const arr = (await res.json()) as NominatimResult[];
+		const arr = JSON.parse(body) as NominatimResult[];
 		if (!arr.length) return null;
 		const first = arr[0];
+		if (
+			typeof first?.lat !== "string" ||
+			!first.lat.trim() ||
+			typeof first.lon !== "string" ||
+			!first.lon.trim()
+		) {
+			throw new Error(`Invalid geocoding response for ${city}`);
+		}
 		point = {
 			name: city,
 			lat: Number(first.lat),
 			lon: Number(first.lon),
 		};
+		if (!isValidPoint(point)) {
+			throw new Error(`Invalid geocoding coordinates for ${city}`);
+		}
 	} catch (e) {
 		console.warn("geocodeCity error", e);
 		return null;
+	} finally {
+		lastRequestAt = Date.now();
 	}
 	await storage.set(getCacheKey(city), point);
 	return point;
@@ -133,8 +166,6 @@ export async function seedLocalGeocode(list: CityPoint[]): Promise<void> {
 }
 
 export async function getCachedCity(city: string): Promise<CityPoint | null> {
-	return (
-		(await storage.get<CityPoint>(getCacheKey(city))) ??
-		findOfflineLocation(city)
-	);
+	const cached = await storage.get<CityPoint>(getCacheKey(city));
+	return isValidPoint(cached) ? cached : findOfflineLocation(city);
 }
