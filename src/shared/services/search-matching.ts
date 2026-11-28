@@ -115,6 +115,24 @@ export const getUnbracketedArtist = (artist: string): string | undefined => {
 	return name;
 };
 
+export const matchesArtistCollaboration = (
+	candidate: string,
+	artist: string,
+): boolean => {
+	const split = (name: string) =>
+		name.split(/\s+&\s+/).map(normalizeSearchArtist);
+	const expected = split(artist);
+	const actual = split(candidate);
+	return (
+		expected.length > 1 &&
+		expected.every(Boolean) &&
+		new Set(expected).size === expected.length &&
+		actual.length === expected.length &&
+		new Set(actual).size === actual.length &&
+		expected.every((name) => actual.includes(name))
+	);
+};
+
 export const withArtistAlias =
 	(search: SearchFunction): SearchFunction =>
 	async (metadata) => {

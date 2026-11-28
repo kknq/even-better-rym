@@ -10,6 +10,93 @@ vi.mock("~/shared/utils/fetch", () => ({ fetch: vi.fn() }));
 import { search, toRegionalAppleMusicUrl } from "./search";
 
 describe("Apple Music search", () => {
+	beforeEach(() => {
+		vi.mocked(fetch).mockReset();
+	});
+
+	test.each([
+		"King Dude & Chelsea Wolfe",
+		"Chelsea Wolfe & King Dude",
+	])("finds Sing More Songs Together with joint credits (%s)", async (artistName) => {
+		vi.mocked(fetch).mockResolvedValueOnce(
+			JSON.stringify({
+				results: [
+					{
+						artistId: 379843822,
+						artistName,
+						collectionName: "Sing More Songs Together... - Single",
+						collectionViewUrl:
+							"https://music.apple.com/pl/album/sing-more-songs-together-single/908848119?uo=4",
+					},
+				],
+			}),
+		);
+		await expect(
+			search({
+				artist: "King Dude & Chelsea Wolfe",
+				title: "Sing More Songs Together...",
+				releaseType: "single",
+				serviceRegions: { applemusic: "PL" },
+			}),
+		).resolves.toBe(
+			"https://music.apple.com/PL/album/sing-more-songs-together-single/908848119?uo=4",
+		);
+	});
+
+	test.each([
+		["King Dude", "Sing More Songs Together... - Single"],
+		["King Dude & Other Artist", "Sing More Songs Together... - Single"],
+		[
+			"King Dude & Chelsea Wolfe & Other Artist",
+			"Sing More Songs Together... - Single",
+		],
+		["Chelsea Wolfe & King Dude", "Sing Songs Together... - Single"],
+	])("rejects incomplete credits and different titles (%s, %s)", async (artistName, collectionName) => {
+		vi.mocked(fetch).mockResolvedValue(
+			JSON.stringify({
+				results: [
+					{
+						artistId: 1,
+						artistName,
+						collectionName,
+						collectionViewUrl: "https://music.apple.com/pl/album/wrong/1",
+					},
+				],
+			}),
+		);
+		await expect(
+			search({
+				artist: "King Dude & Chelsea Wolfe",
+				title: "Sing More Songs Together...",
+				releaseType: "single",
+			}),
+		).resolves.toBeUndefined();
+	});
+
+	test("prefers exact joint credits to reordered collaborators", async () => {
+		vi.mocked(fetch).mockResolvedValueOnce(
+			JSON.stringify({
+				results: [
+					{
+						artistId: 1,
+						artistName: "Chelsea Wolfe & King Dude",
+						collectionName: "Album",
+						collectionViewUrl: "https://music.apple.com/pl/album/reordered/1",
+					},
+					{
+						artistId: 2,
+						artistName: "King Dude & Chelsea Wolfe",
+						collectionName: "Album",
+						collectionViewUrl: "https://music.apple.com/pl/album/exact/2",
+					},
+				],
+			}),
+		);
+		await expect(
+			search({ artist: "King Dude & Chelsea Wolfe", title: "Album" }),
+		).resolves.toBe("https://music.apple.com/pl/album/exact/2");
+	});
+
 	test.each([
 		"Pass Down EP",
 		"Pass Down - EP",
@@ -210,10 +297,6 @@ describe("Apple Music search", () => {
 			vi.mocked(fetch).mockResolvedValueOnce(JSON.stringify(response));
 		}
 	};
-
-	beforeEach(() => {
-		vi.mocked(fetch).mockReset();
-	});
 
 	test.each([
 		["Svartidauði", "Svartidaudi"],
