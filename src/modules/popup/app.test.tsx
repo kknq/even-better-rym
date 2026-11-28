@@ -63,6 +63,13 @@ vi.mock("./stream-links-view", () => ({
 		</button>
 	),
 }));
+vi.mock("./track-tags-view", () => ({
+	TrackTagsView: ({ onSettingsChange }: { onSettingsChange: () => void }) => (
+		<button type="button" onClick={onSettingsChange}>
+			Track tag settings
+		</button>
+	),
+}));
 vi.mock("./discography-progress-view", () => ({
 	DiscographyProgressView: () => <div>Discography coverage settings</div>,
 }));
@@ -369,6 +376,12 @@ describe("App", () => {
 			"streamLinks",
 			"Suggested Streaming Links",
 			"Streaming link settings",
+		],
+		[
+			"Release Page",
+			"trackTags",
+			"Track Genres and Descriptors (beta)",
+			"Track tag settings",
 		],
 		[
 			"External reference links",

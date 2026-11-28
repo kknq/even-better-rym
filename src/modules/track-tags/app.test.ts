@@ -1,0 +1,578 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+	values: new Map<string, unknown>(),
+	fetch:
+		vi.fn<(request: { method?: string; body?: string }) => Promise<string>>(),
+	get: vi.fn(),
+	set: vi.fn(),
+	onDemand: vi.fn(),
+}));
+vi.mock("~/shared/utils/cache", () => ({ get: mocks.get, set: mocks.set }));
+vi.mock("~/shared/utils/fetch", () => ({ fetchInPage: mocks.fetch }));
+vi.mock("~/shared/utils/dom", () => ({
+	waitForDocumentReady: () => Promise.resolve(),
+}));
+vi.mock("./settings", () => ({ getLoadOnDemand: mocks.onDemand }));
+
+import { main } from "./app";
+
+const assignment = (id: string, html: string) =>
+	`document.getElementById('${id}').innerHTML = '${html}';`;
+const page = `<script>var login_token = 'example';</script>
+	<ul class="trackselector"><li class="trackselect_btn" id="trackselect_btn_1"><span class="tracknum">1</span> First</li></ul>`;
+const genres =
+	assignment(
+		"genreListlg123",
+		'<div class="genrea"><a class="genre" href="/genre/rock/">Rock</a></div>',
+	) + assignment("genreListls123", "");
+const descriptors = assignment(
+	"descriptorListl123",
+	'<div class="descriptora"><table><tr><td><div>energetic</div></td></tr></table></div>',
+);
+const track = `<li class="track"><div class="tracklist_title"><a class="song" href="/song/artist/first/">First</a></div></li>`;
+const release = `<a href="/rgenre/set?album_id=123">Genres</a>
+	<div class="section_tracklisting"><div class="release_page_header"><h2>Track listing</h2><div class="track_credit_show_link">Show track credits</div></div><ul id="tracks">${track}</ul></div>
+	<div class="section_tracklisting"><div class="release_page_header"><h2>Track listing</h2><div class="track_credit_show_link">Show track credits</div></div><ul id="tracks_mobile">${track}</ul></div>`;
+const song = `<section id="page_song_temp_section_header"><div class="page_song_header_art"></div><div class="page_song_header_main_info"><div class="page_song_header_info"><h2 class="page_song_header_info_artist">Artist</h2>
+	<div class="page_song_header_info_genre"><div class="page_song_header_info_genre_item_primary"><a href="/genre/old/">Old genre</a></div></div>
+	<div class="page_song_header_info_rest">Song details</div></div></div><div class="page_song_temp_section_media_links"></div></section>
+	<div id="my_track_ratings"><div class="track_rating_release_title"><a title="[Album123]"></a></div>
+	<ul id="track_ratings">${track.replace('class="track"', 'class="track selected"')}</ul></div>`;
+
+beforeEach(() => {
+	vi.useFakeTimers();
+	vi.setSystemTime(new Date("2026-01-01"));
+	mocks.values.clear();
+	mocks.fetch.mockReset();
+	mocks.onDemand.mockReset().mockResolvedValue(false);
+	mocks.get
+		.mockReset()
+		.mockImplementation((key: string) =>
+			Promise.resolve(mocks.values.get(key)),
+		);
+	mocks.set.mockReset().mockImplementation((key: string, value: unknown) => {
+		mocks.values.set(key, value);
+		return Promise.resolve();
+	});
+	window.history.replaceState({}, "", "/release/album/artist/example/");
+	document.body.innerHTML = release;
+});
+
+afterEach(() => {
+	vi.useRealTimers();
+	vi.restoreAllMocks();
+});
+
+describe("track tags", () => {
+	test("loads requests sequentially, renders both layouts, and reuses the week-long cache", async () => {
+		const times: number[] = [];
+		mocks.fetch.mockImplementation(
+			(request: { method?: string; body?: string }) => {
+				times.push(Date.now());
+				if (!request.method) {
+					return new Promise((resolve) => setTimeout(() => resolve(page), 300));
+				}
+				const action = new URLSearchParams(request.body).get("action");
+				return Promise.resolve(
+					action?.startsWith("RefreshGenre2|") ? genres : descriptors,
+				);
+			},
+		);
+		const loading = main();
+		await vi.advanceTimersByTimeAsync(0);
+		expect(document.querySelector(".ebr-track-tags-spinner")).not.toBeNull();
+		await vi.advanceTimersByTimeAsync(3000);
+		await loading;
+		expect(mocks.fetch).toHaveBeenCalledTimes(3);
+		expect(times[1] - times[0]).toBeGreaterThanOrEqual(1050);
+		expect(times[2] - times[1]).toBeGreaterThanOrEqual(750);
+		expect(mocks.set).toHaveBeenCalledWith(
+			"track-tags.v2.123.1",
+			expect.objectContaining({ descriptors: ["energetic"] }),
+			604800000,
+		);
+		expect(
+			[...document.querySelectorAll(".track > .ebr-track-tags")].map(
+				(el) => el.textContent,
+			),
+		).toEqual(["Rockenergetic", "Rockenergetic"]);
+		expect(document.querySelector(".ebr-track-tags-spinner")).toBeNull();
+		document.body.innerHTML = release;
+		await main();
+		expect(mocks.fetch).toHaveBeenCalledTimes(3);
+	});
+
+	test("uses cached track results on a song page without requesting ratings", async () => {
+		mocks.values.set("track-tags.v1.index.123", [{ id: "1", title: "First" }]);
+		mocks.values.set("track-tags.v2.123.1", {
+			primary: [
+				{ name: "Scene", path: "/genre/scene/", isScene: true },
+				{ name: "Rock", path: "/genre/rock/", isScene: false },
+			],
+			secondary: [{ name: "Folk", path: "/genre/folk/", isScene: false }],
+			descriptors: ["energetic", "warm"],
+		});
+		window.history.replaceState({}, "", "/song/artist/first/");
+		document.body.innerHTML = song;
+		await main();
+		const container = document.querySelector(
+			".page_song_header_info > .ebr-track-tags",
+		);
+		expect(
+			[...(container?.children ?? [])].map((line) => line.textContent),
+		).toEqual(["Scene, Rock", "Folk", "energetic, warm"]);
+		expect(container?.previousElementSibling?.className).toBe(
+			"page_song_header_info_artist",
+		);
+		expect(container?.nextElementSibling?.className).toBe(
+			"ebr-track-tags-status",
+		);
+		expect(container?.nextElementSibling?.nextElementSibling?.className).toBe(
+			"page_song_header_info_rest",
+		);
+		expect(
+			container?.querySelector(".ebr-track-tags-primary")?.textContent,
+		).toBe("Scene, Rock");
+		expect(document.querySelector(".page_song_header_info_genre")).toBeNull();
+		expect(
+			document
+				.querySelector("#page_song_temp_section_header")
+				?.classList.contains("ebr-track-tags-song-header"),
+		).toBe(true);
+		expect(
+			document.querySelector(".page_song_header_info .ebr-track-tags[title]"),
+		).toBeNull();
+		expect(
+			document.querySelector<HTMLAnchorElement>(
+				".page_song_header_info .ebr-track-tags-descriptors a",
+			)?.href,
+		).toBe("https://rateyourmusic.com/charts/top/album/all-time/d:energetic");
+		expect(mocks.fetch).not.toHaveBeenCalled();
+	});
+
+	test("renders all non-scene primary and secondary genres and descriptors on release layouts", async () => {
+		mocks.values.set("track-tags.v1.index.123", [{ id: "1", title: "First" }]);
+		mocks.values.set("track-tags.v2.123.1", {
+			primary: [
+				{ name: "Scene", path: "/genre/scene/", isScene: true },
+				{ name: "Rock", path: "/genre/rock/", isScene: false },
+				{ name: "Pop", path: "/genre/pop/", isScene: false },
+			],
+			secondary: [
+				{ name: "Movement", path: "/genre/movement/", isScene: true },
+				{ name: "Folk", path: "/genre/folk/", isScene: false },
+				{ name: "Jazz", path: "/genre/jazz/", isScene: false },
+			],
+			descriptors: ["energetic", "warm"],
+		});
+		await main();
+		for (const container of document.querySelectorAll(
+			".track > .ebr-track-tags",
+		)) {
+			expect(container.hasAttribute("title")).toBe(false);
+			expect([...container.children].map((line) => line.textContent)).toEqual([
+				"Rock, Pop",
+				"Folk, Jazz",
+				"energetic, warm",
+			]);
+			expect(
+				container.querySelector(".ebr-track-tags-primary")?.textContent,
+			).toBe("Rock, Pop");
+			expect(
+				container.querySelectorAll(".ebr-track-tags-primary a"),
+			).toHaveLength(2);
+			expect(container.querySelectorAll("a")).toHaveLength(6);
+			expect(
+				[
+					...container.querySelectorAll<HTMLAnchorElement>(
+						".ebr-track-tags-descriptors a",
+					),
+				].map((link) => link.href),
+			).toEqual([
+				"https://rateyourmusic.com/charts/top/album/all-time/d:energetic",
+				"https://rateyourmusic.com/charts/top/album/all-time/d:warm",
+			]);
+		}
+		expect(document.querySelectorAll(".track > .ebr-track-tags")).toHaveLength(
+			2,
+		);
+		expect(mocks.fetch).not.toHaveBeenCalled();
+	});
+
+	test.each([
+		"release",
+		"song",
+	])("shares cached track results when navigating from the %s page", async (firstPage) => {
+		mocks.fetch.mockImplementation(
+			(request: { method?: string; body?: string }) =>
+				Promise.resolve(
+					!request.method
+						? page
+						: new URLSearchParams(request.body)
+									.get("action")
+									?.startsWith("RefreshGenre2|")
+							? genres
+							: descriptors,
+				),
+		);
+		if (firstPage === "song") {
+			window.history.replaceState({}, "", "/song/artist/first/");
+			document.body.innerHTML = song;
+		}
+		const loading = main();
+		await vi.advanceTimersByTimeAsync(3000);
+		await loading;
+		expect(mocks.fetch).toHaveBeenCalledTimes(3);
+		expect(mocks.values.has("track-tags.v2.123.1")).toBe(true);
+
+		if (firstPage === "song") {
+			window.history.replaceState({}, "", "/release/album/artist/example/");
+			document.body.innerHTML = release;
+		} else {
+			window.history.replaceState({}, "", "/song/artist/first/");
+			document.body.innerHTML = song;
+		}
+		await main();
+		expect(mocks.fetch).toHaveBeenCalledTimes(3);
+		expect(document.querySelector(".ebr-track-tags")?.textContent).toBe(
+			"Rockenergetic",
+		);
+	});
+
+	test("keeps the original song genre when a request fails", async () => {
+		window.history.replaceState({}, "", "/song/artist/first/");
+		document.body.innerHTML = song;
+		mocks.fetch.mockRejectedValue(new Error("HTTP 429"));
+		vi.spyOn(console, "error").mockImplementation(() => undefined);
+		await main();
+		expect(
+			document.querySelector(".page_song_header_info_genre a")?.textContent,
+		).toBe("Old genre");
+		expect(
+			document
+				.querySelector("#page_song_temp_section_header")
+				?.classList.contains("ebr-track-tags-song-header"),
+		).toBe(false);
+		expect(
+			document.querySelector(".ebr-track-tags-status")?.textContent,
+		).toContain("HTTP 429");
+	});
+
+	test("loads only uncached tracks after visiting a song page", async () => {
+		const secondTrack = track
+			.replaceAll("/first/", "/second/")
+			.replaceAll("First", "Second");
+		const twoTrackSong = song.replace(
+			track.replace('class="track"', 'class="track selected"'),
+			`${track.replace('class="track"', 'class="track selected"')}${secondTrack}`,
+		);
+		const twoTrackRelease = release.replaceAll(track, `${track}${secondTrack}`);
+		const twoTrackPage = page.replace(
+			"</ul>",
+			'<li class="trackselect_btn" id="trackselect_btn_2"><span class="tracknum">2</span> Second</li></ul>',
+		);
+		mocks.fetch.mockImplementation(
+			(request: { method?: string; body?: string }) =>
+				Promise.resolve(
+					!request.method
+						? twoTrackPage
+						: new URLSearchParams(request.body)
+									.get("action")
+									?.startsWith("RefreshGenre2|")
+							? genres
+							: descriptors,
+				),
+		);
+		window.history.replaceState({}, "", "/song/artist/first/");
+		document.body.innerHTML = twoTrackSong;
+		const first = main();
+		await vi.advanceTimersByTimeAsync(3000);
+		await first;
+		expect(mocks.fetch).toHaveBeenCalledTimes(3);
+
+		window.history.replaceState({}, "", "/release/album/artist/example/");
+		document.body.innerHTML = twoTrackRelease;
+		const second = main();
+		await vi.advanceTimersByTimeAsync(3000);
+		await second;
+		expect(mocks.fetch).toHaveBeenCalledTimes(6);
+		const actions = mocks.fetch.mock.calls
+			.slice(3)
+			.map(([request]) => new URLSearchParams(request.body).get("action"))
+			.filter((action): action is string => !!action);
+		expect(actions).toHaveLength(2);
+		expect(actions.every((action) => action.endsWith("|2"))).toBe(true);
+		expect(document.querySelectorAll(".track > .ebr-track-tags")).toHaveLength(
+			4,
+		);
+	});
+
+	test("stops processing later tracks when a request fails", async () => {
+		const secondTrack = track
+			.replaceAll("/first/", "/second/")
+			.replaceAll("First", "Second");
+		document.body.innerHTML = release.replaceAll(
+			track,
+			`${track}${secondTrack}`,
+		);
+		mocks.values.set("track-tags.v1.index.123", [
+			{ id: "1", title: "First" },
+			{ id: "2", title: "Second" },
+		]);
+		mocks.fetch.mockRejectedValue(new Error("HTTP 429"));
+		vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+		await main();
+
+		expect(mocks.fetch).toHaveBeenCalledTimes(1);
+		expect(mocks.get).not.toHaveBeenCalledWith("track-tags.v2.123.2");
+		expect(
+			document.querySelector(".ebr-track-tags-status")?.textContent,
+		).toContain("HTTP 429");
+	});
+
+	test("matches song URLs with repeated trailing slashes", async () => {
+		window.history.replaceState({}, "", "/song/artist/first////");
+		document.body.innerHTML = song;
+		mocks.values.set("track-tags.v1.index.123", [{ id: "1", title: "First" }]);
+		mocks.values.set("track-tags.v2.123.1", {
+			primary: [],
+			secondary: [],
+			descriptors: ["warm"],
+		});
+
+		await main();
+
+		expect(document.querySelector(".ebr-track-tags")?.textContent).toBe("warm");
+		expect(mocks.fetch).not.toHaveBeenCalled();
+	});
+
+	test("inserts song tags after the artist when RYM has no genre element", async () => {
+		mocks.values.set("track-tags.v1.index.123", [{ id: "1", title: "First" }]);
+		mocks.values.set("track-tags.v2.123.1", {
+			primary: [],
+			secondary: [],
+			descriptors: ["warm"],
+		});
+		window.history.replaceState({}, "", "/song/artist/first/");
+		document.body.innerHTML = song;
+		document.querySelector(".page_song_header_info_genre")?.remove();
+		await main();
+		const container = document.querySelector(
+			".page_song_header_info > .ebr-track-tags",
+		);
+		expect(container?.previousElementSibling?.className).toBe(
+			"page_song_header_info_artist",
+		);
+		expect(container?.textContent).toBe("warm");
+	});
+
+	test("places the song load control after the artist when no genre is present", async () => {
+		mocks.onDemand.mockResolvedValue(true);
+		window.history.replaceState({}, "", "/song/artist/first/");
+		document.body.innerHTML = song;
+		document.querySelector(".page_song_header_info_genre")?.remove();
+
+		await main();
+
+		expect(
+			document.querySelector(".ebr-track-tags-load")?.parentElement
+				?.previousElementSibling?.className,
+		).toBe("page_song_header_info_artist");
+		expect(mocks.get).not.toHaveBeenCalled();
+	});
+
+	test.each([
+		"release",
+		"song",
+	])("on-demand mode waits for a click on %s pages even with cached data", async (pageType) => {
+		mocks.onDemand.mockResolvedValue(true);
+		mocks.values.set("track-tags.v1.index.123", [{ id: "1", title: "First" }]);
+		mocks.values.set("track-tags.v2.123.1", {
+			primary: [],
+			secondary: [],
+			descriptors: ["female vocalist"],
+		});
+		if (pageType === "song") {
+			window.history.replaceState({}, "", "/song/artist/first/");
+			document.body.innerHTML = song;
+		}
+		await main();
+		expect(mocks.fetch).not.toHaveBeenCalled();
+		expect(mocks.get).not.toHaveBeenCalled();
+		expect(document.querySelector(".ebr-track-tags")).toBeNull();
+		if (pageType === "song") {
+			expect(
+				document.querySelector(".page_song_header_info_genre a")?.textContent,
+			).toBe("Old genre");
+		}
+		const buttons = document.querySelectorAll<HTMLButtonElement>(
+			".ebr-track-tags-load",
+		);
+		expect(buttons).toHaveLength(pageType === "song" ? 1 : 2);
+		for (const button of buttons) {
+			expect(button.className).toBe(
+				"btn blue_btn btn_small ebr-track-tags-load",
+			);
+			if (pageType === "song") {
+				expect(button.parentElement?.previousElementSibling?.className).toBe(
+					"page_song_header_info_genre",
+				);
+			} else {
+				expect(button.previousElementSibling?.tagName).toBe("H2");
+				expect(button.nextElementSibling?.className).toBe(
+					"track_credit_show_link",
+				);
+			}
+		}
+		buttons[0].click();
+		await vi.advanceTimersByTimeAsync(0);
+		expect(
+			document.querySelector<HTMLAnchorElement>(".ebr-track-tags-descriptors a")
+				?.href,
+		).toBe(
+			"https://rateyourmusic.com/charts/top/album/all-time/d:female-vocalist",
+		);
+		expect(document.querySelector(".ebr-track-tags-load")).toBeNull();
+		expect(document.querySelector(".ebr-track-tags-header")).toBeNull();
+		expect(mocks.fetch).not.toHaveBeenCalled();
+	});
+
+	test("on-demand requests start only once and can be retried after failure", async () => {
+		mocks.onDemand.mockResolvedValue(true);
+		mocks.fetch.mockRejectedValue(new Error("HTTP 429"));
+		vi.spyOn(console, "error").mockImplementation(() => undefined);
+		await main();
+		const buttons = document.querySelectorAll<HTMLButtonElement>(
+			".ebr-track-tags-load",
+		);
+		buttons[0].click();
+		buttons[1].click();
+		await vi.advanceTimersByTimeAsync(0);
+		expect(mocks.fetch).toHaveBeenCalledTimes(1);
+		expect(
+			document.querySelector(".ebr-track-tags-status")?.textContent,
+		).toContain("HTTP 429");
+		document
+			.querySelector<HTMLButtonElement>(".ebr-track-tags-status button")
+			?.click();
+		await vi.advanceTimersByTimeAsync(0);
+		expect(mocks.fetch).toHaveBeenCalledTimes(2);
+	});
+
+	test("on-demand click starts the normal spaced request sequence", async () => {
+		mocks.onDemand.mockResolvedValue(true);
+		const times: number[] = [];
+		mocks.fetch.mockImplementation(
+			(request: { method?: string; body?: string }) => {
+				times.push(Date.now());
+				if (!request.method) return Promise.resolve(page);
+				return Promise.resolve(
+					new URLSearchParams(request.body)
+						.get("action")
+						?.startsWith("RefreshGenre2|")
+						? genres
+						: descriptors,
+				);
+			},
+		);
+		await main();
+		expect(mocks.fetch).not.toHaveBeenCalled();
+		document.querySelector<HTMLButtonElement>(".ebr-track-tags-load")?.click();
+		await vi.advanceTimersByTimeAsync(0);
+		expect(document.querySelector(".ebr-track-tags-spinner")).not.toBeNull();
+		await vi.advanceTimersByTimeAsync(3000);
+		expect(mocks.fetch).toHaveBeenCalledTimes(3);
+		expect(times[1] - times[0]).toBeGreaterThanOrEqual(750);
+		expect(times[2] - times[1]).toBeGreaterThanOrEqual(750);
+		expect(
+			document.querySelector(".ebr-track-tags-descriptors")?.textContent,
+		).toBe("energetic");
+	});
+
+	test("surfaces settings failures and allows retry", async () => {
+		mocks.onDemand
+			.mockRejectedValueOnce(new Error("storage failed"))
+			.mockResolvedValue(true);
+		vi.spyOn(console, "error").mockImplementation(() => undefined);
+		await main();
+		expect(
+			document.querySelector(".ebr-track-tags-status")?.textContent,
+		).toContain("Could not load track tag settings");
+		expect(mocks.fetch).not.toHaveBeenCalled();
+		document
+			.querySelector<HTMLButtonElement>(".ebr-track-tags-status button")
+			?.click();
+		await vi.advanceTimersByTimeAsync(0);
+		expect(document.querySelector(".ebr-track-tags-load")?.textContent).toBe(
+			"Load track genres and descriptors",
+		);
+	});
+
+	test("refreshes old cached results without scene metadata", async () => {
+		mocks.values.set("track-tags.v1.index.123", [{ id: "1", title: "First" }]);
+		mocks.values.set("track-tags.v1.123.1", {
+			primary: [{ name: "Scene", path: "/genre/scene/" }],
+			secondary: [],
+			descriptors: [],
+		});
+		mocks.fetch.mockImplementation(
+			(request: { method?: string; body?: string }) =>
+				Promise.resolve(
+					!request.method
+						? page
+						: new URLSearchParams(request.body)
+									.get("action")
+									?.startsWith("RefreshGenre2|")
+							? genres
+							: descriptors,
+				),
+		);
+		const loading = main();
+		await vi.advanceTimersByTimeAsync(3000);
+		await loading;
+		expect(mocks.fetch).toHaveBeenCalledTimes(3);
+		expect(mocks.set).toHaveBeenCalledWith(
+			"track-tags.v2.123.1",
+			expect.objectContaining({
+				primary: [{ name: "Rock", path: "/genre/rock/", isScene: false }],
+			}),
+			604800000,
+		);
+	});
+
+	test("surfaces request failures and does not cache them", async () => {
+		mocks.fetch.mockRejectedValue(new Error("HTTP 429"));
+		const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+		await main();
+		expect(
+			document.querySelector(".ebr-track-tags-status")?.textContent,
+		).toContain("HTTP 429");
+		expect(
+			document.querySelector(".ebr-track-tags-status button")?.textContent,
+		).toBe("Retry");
+		expect(
+			document.querySelector(".ebr-track-tags-status button")?.className,
+		).toBe("btn flat_btn btn_small");
+		expect(mocks.set).not.toHaveBeenCalled();
+		expect(log).toHaveBeenCalledOnce();
+	});
+
+	test("refuses to assign votes to a mismatched tracklist", async () => {
+		document.body.innerHTML = release.replaceAll(
+			">First</a>",
+			">Different</a>",
+		);
+		mocks.fetch.mockResolvedValue(page);
+		vi.spyOn(console, "error").mockImplementation(() => undefined);
+		await main();
+		expect(
+			document.querySelector(".ebr-track-tags-status")?.textContent,
+		).toContain("does not match");
+		expect(mocks.fetch).toHaveBeenCalledTimes(1);
+		expect(mocks.set).not.toHaveBeenCalled();
+		expect(document.querySelector(".track > .ebr-track-tags")).toBeNull();
+	});
+});

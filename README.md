@@ -81,6 +81,12 @@ Displays album lengths over an hour in a clearer hours-and-minutes format.
 
 ---
 
+### Track Genres and Descriptors (beta)
+
+Shows accepted track genres and descriptors on release and song pages when the displayed tracklist matches the voting page. Enable the feature in the extension popup and optionally choose to load results only when you click a button. Requests are spaced out, and results are cached for one week.
+
+---
+
 ### Load All Release Comments
 
 Adds a **Load all comments** button beside the Comments heading on release pages. Loads batches one at a time with a random 750-850 ms pause between requests and stops if loading stalls. Click **Stop loading** to prevent further requests; any in-flight request can finish. This does not guarantee avoiding site rate limits.
