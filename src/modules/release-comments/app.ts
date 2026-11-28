@@ -2,6 +2,15 @@ import { waitForDocumentReady } from "~/shared/utils/dom";
 
 const loaderSelector = ".comments_load";
 
+function validateLoader(loader: HTMLElement): void {
+	if (
+		!/^comments_load_offset_\d+$/.test(loader.id) ||
+		!loader.getAttribute("onclick")
+	) {
+		throw new Error("Could not recognize RYM's comment loader.");
+	}
+}
+
 const waitForUpdate = (
 	list: HTMLElement,
 	ready: () => boolean,
@@ -54,7 +63,7 @@ export const main = async (): Promise<void> => {
 
 		const button = document.createElement("button");
 		button.type = "button";
-		button.className = "btn flat_btn btn_small ebr-load-all-comments";
+		button.className = "btn blue_btn btn_small ebr-load-all-comments";
 		button.textContent = "Load all comments";
 		const status = document.createElement("span");
 		status.setAttribute("role", "status");
@@ -85,79 +94,77 @@ export const main = async (): Promise<void> => {
 			true,
 		);
 
+		const progress = () => {
+			status.textContent = `Loading comments... ${list.querySelectorAll(".comment").length} loaded`;
+		};
+		const loaderState: { restore?: () => void } = {};
+		const loadBatches = async (signal: AbortSignal) => {
+			if (list.querySelector(loaderSelector)?.classList.contains("loading")) {
+				throw new Error(
+					"Comments are already loading. Wait before trying again.",
+				);
+			}
+			while (list.isConnected) {
+				const loader = list.querySelector<HTMLElement>(loaderSelector);
+				if (!loader) break;
+				validateLoader(loader);
+				const originalText = loader.textContent;
+				loaderState.restore = () => {
+					if (loader.isConnected) {
+						loader.classList.remove("loading");
+						loader.textContent = originalText;
+					}
+				};
+				const loaded = waitForUpdate(
+					list,
+					() => {
+						const next = list.querySelector<HTMLElement>(loaderSelector);
+						return (
+							!next ||
+							(next.id !== loader.id && !next.classList.contains("loading"))
+						);
+					},
+					signal,
+				);
+				try {
+					clickingLoader = true;
+					loader.click();
+				} finally {
+					clickingLoader = false;
+				}
+				await loaded;
+				if (stopRequested) break;
+				progress();
+				if (list.querySelector(loaderSelector)) {
+					await new Promise<void>((resolve) => {
+						const timeout = setTimeout(
+							() => {
+								wakePause = undefined;
+								resolve();
+							},
+							750 + Math.floor(Math.random() * 101),
+						);
+						wakePause = () => {
+							clearTimeout(timeout);
+							wakePause = undefined;
+							resolve();
+						};
+					});
+				}
+				if (stopRequested) break;
+			}
+			if (!list.isConnected) throw new Error("The comment box was removed.");
+		};
 		const loadAll = async () => {
 			if (running) return;
 			running = true;
 			stopRequested = false;
 			button.textContent = "Stop loading";
 			list.setAttribute("aria-busy", "true");
-			const progress = () => {
-				status.textContent = `Loading comments... ${list.querySelectorAll(".comment").length} loaded`;
-			};
 			progress();
 			const controller = new AbortController();
-			let restoreLoader: (() => void) | undefined;
 			try {
-				if (list.querySelector(loaderSelector)?.classList.contains("loading")) {
-					throw new Error(
-						"Comments are already loading. Wait before trying again.",
-					);
-				}
-				while (list.isConnected) {
-					const loader = list.querySelector<HTMLElement>(loaderSelector);
-					if (!loader) break;
-					if (
-						!/^comments_load_offset_\d+$/.test(loader.id) ||
-						!loader.getAttribute("onclick")
-					) {
-						throw new Error("Could not recognize RYM's comment loader.");
-					}
-					const originalText = loader.textContent;
-					restoreLoader = () => {
-						if (loader.isConnected) {
-							loader.classList.remove("loading");
-							loader.textContent = originalText;
-						}
-					};
-					const loaded = waitForUpdate(
-						list,
-						() => {
-							const next = list.querySelector<HTMLElement>(loaderSelector);
-							return (
-								!next ||
-								(next.id !== loader.id && !next.classList.contains("loading"))
-							);
-						},
-						controller.signal,
-					);
-					try {
-						clickingLoader = true;
-						loader.click();
-					} finally {
-						clickingLoader = false;
-					}
-					await loaded;
-					if (stopRequested) break;
-					progress();
-					if (list.querySelector(loaderSelector)) {
-						await new Promise<void>((resolve) => {
-							const timeout = setTimeout(
-								() => {
-									wakePause = undefined;
-									resolve();
-								},
-								750 + Math.floor(Math.random() * 101),
-							);
-							wakePause = () => {
-								clearTimeout(timeout);
-								wakePause = undefined;
-								resolve();
-							};
-						});
-					}
-					if (stopRequested) break;
-				}
-				if (!list.isConnected) throw new Error("The comment box was removed.");
+				await loadBatches(controller.signal);
 				const count = list.querySelectorAll(".comment").length;
 				if (stopRequested && list.querySelector(loaderSelector)) {
 					button.textContent = "Load all comments";
@@ -178,7 +185,8 @@ export const main = async (): Promise<void> => {
 				button.textContent = "Load all comments";
 			} finally {
 				controller.abort();
-				restoreLoader?.();
+				loaderState.restore?.();
+				delete loaderState.restore;
 				running = false;
 				list.removeAttribute("aria-busy");
 			}

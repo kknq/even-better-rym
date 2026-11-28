@@ -1,0 +1,101 @@
+.ebr-track-tags-status {
+	clear: both;
+	color: var(--text-secondary, var(--mono-6));
+	font-size: 0.85em;
+	margin: 0.4em 0;
+}
+
+.ebr-track-tags-status:empty {
+	display: none;
+}
+
+.section_tracklisting .release_page_header.ebr-track-tags-header {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 0.5em 0.75em;
+	height: auto;
+	min-height: 1.2em;
+}
+
+.section_tracklisting .ebr-track-tags-header h2 {
+	float: none;
+	height: auto;
+	margin: 0;
+}
+
+.section_tracklisting .ebr-track-tags-header .track_credit_show_link {
+	float: none;
+	margin-left: auto;
+}
+
+.ebr-track-tags-load {
+	margin: 0;
+	font-size: 0.8em;
+	line-height: 1.4;
+	padding: 0.2em 0.6em;
+}
+
+.ebr-track-tags-spinner {
+	display: inline-block;
+	width: 0.8em;
+	height: 0.8em;
+	margin-right: 0.45em;
+	border: 2px solid currentColor;
+	border-right-color: transparent;
+	border-radius: 50%;
+	animation: ebr-track-tags-spin 0.8s linear infinite;
+}
+
+@keyframes ebr-track-tags-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+.track > .ebr-track-tags {
+	margin: 0 0.75em 0.5em 3.8em;
+	font-size: 0.85em;
+	color: var(--text-secondary, var(--mono-6));
+	overflow-wrap: anywhere;
+}
+
+.ebr-track-tags .ebr-track-tags-primary a {
+	font-weight: bold;
+}
+
+.page_song_header_info > .ebr-track-tags {
+	margin: 0 0 0.6em;
+	font-size: 0.9em;
+	overflow-wrap: anywhere;
+}
+
+.ebr-track-tags-song-header > .page_song_header_art {
+	flex: 0 0 auto;
+}
+
+.ebr-track-tags-song-header > .page_song_header_main_info {
+	flex: 1 1 0;
+	min-width: 0;
+}
+
+.ebr-track-tags-song-header > .page_song_temp_section_media_links {
+	flex: 0 0 auto;
+	min-width: 0;
+}
+
+@media only screen and (max-width: 48.1em) {
+	.ebr-track-tags-song-header {
+		flex-wrap: wrap;
+	}
+
+	.ebr-track-tags-song-header > .page_song_temp_section_media_links {
+		flex: 0 0 100%;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ebr-track-tags-spinner {
+		animation: none;
+	}
+}

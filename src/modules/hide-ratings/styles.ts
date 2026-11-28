@@ -70,6 +70,12 @@ export const injectHideStyles = (): void => {
 	styleEl.textContent = `
 		${hiddenScores},
 		${hiddenCounts} { opacity: 0 !important; }
+		body.ebr-hide-ratings .page_section_main_info_music_rating_value_rating {
+			visibility: hidden !important;
+		}
+		body.ebr-hide-ratings .page_song_header_info .page_section_main_info_music_rating_value {
+			pointer-events: none !important;
+		}
 		body.ebr-hide-ratings:not(.ebr-show-friends) .catalog_section,
 		body.ebr-hide-ratings.ebr-manual-hide-ratings .catalog_section {
 			display: none !important;

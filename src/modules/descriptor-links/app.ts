@@ -1,6 +1,5 @@
+import { descriptorChartUrl } from "~/shared/descriptor-chart";
 import { waitForElement } from "~/shared/utils/dom";
-
-const BASE_URL = "https://rateyourmusic.com/charts/top/album/all-time/d:";
 
 const STYLE = `
   .ebr-descriptor-link {
@@ -32,10 +31,8 @@ export async function main() {
 		const content = meta.getAttribute("content");
 		if (!content) return;
 
-		const slug = content.trim().replaceAll(/\s+/g, "-");
-
 		const link = document.createElement("a");
-		link.href = `${BASE_URL}${slug}`;
+		link.href = descriptorChartUrl(content);
 		link.textContent = content;
 		link.className = "ebr-descriptor-link";
 

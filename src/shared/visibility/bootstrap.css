@@ -139,6 +139,19 @@ html:not(.ebr-ratings-ready) body .film_info tr:has(> th.info_hdr) > td {
 	opacity: 0 !important;
 }
 
+html:not(.ebr-ratings-ready)
+	body
+	.page_section_main_info_music_rating_value_rating {
+	visibility: hidden !important;
+}
+
+html:not(.ebr-ratings-ready)
+	body
+	.page_song_header_info
+	.page_section_main_info_music_rating_value {
+	pointer-events: none !important;
+}
+
 html:not(.ebr-reviews-ready) body .review_body,
 html:not(.ebr-reviews-ready) body .review_text,
 html:not(.ebr-reviews-ready) body .review_content,

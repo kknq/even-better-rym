@@ -78,6 +78,9 @@ describe("paced release comments", () => {
 		await main();
 		expect(document.querySelectorAll(".ebr-load-all-comments")).toHaveLength(1);
 		expect(getButton().type).toBe("button");
+		expect(getButton().className).toBe(
+			"btn blue_btn btn_small ebr-load-all-comments",
+		);
 		expect(
 			getButton().parentElement?.classList.contains("ebr-comments-header"),
 		).toBe(true);
@@ -159,6 +162,7 @@ describe("paced release comments", () => {
 		getLoader().classList.add("loading");
 		await main();
 		getButton().click();
+		await vi.advanceTimersByTimeAsync(0);
 		expect(click).not.toHaveBeenCalled();
 		expect(document.querySelector("[role=status]")?.textContent).toContain(
 			"already loading",
@@ -166,6 +170,7 @@ describe("paced release comments", () => {
 		getLoader().classList.remove("loading");
 		getLoader().id = "unknown";
 		getButton().click();
+		await vi.advanceTimersByTimeAsync(0);
 		expect(click).not.toHaveBeenCalled();
 		expect(document.querySelector("[role=status]")?.textContent).toContain(
 			"Could not recognize",
