@@ -87,12 +87,28 @@ async function getPageData(
 	};
 }
 
-async function getArtist() {
+export async function getArtist() {
 	const artistElement = await waitForElement<HTMLAnchorElement>("a.artist");
-	return getSearchArtistMetadata(
-		artistElement.text,
-		artistElement.querySelector(".subtext")?.textContent,
+	const credit = artistElement.closest(
+		".album_artist_small, [itemprop=byArtist]",
 	);
+	const elements = credit
+		? [...credit.querySelectorAll<HTMLAnchorElement>("a.artist")]
+		: [artistElement];
+	const artists = elements.map((element) =>
+		getSearchArtistMetadata(
+			element.text,
+			element.querySelector(".subtext")?.textContent,
+		),
+	);
+	const artist = artists.map((metadata) => metadata.artist).join(" & ");
+	const artistAlias = artists
+		.map((metadata) => metadata.artistAlias ?? metadata.artist)
+		.join(" & ");
+	return {
+		artist,
+		...(artistAlias !== artist ? { artistAlias } : {}),
+	};
 }
 
 async function getTitle() {

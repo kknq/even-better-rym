@@ -7,6 +7,7 @@ import {
 	isEpTitle,
 	isExpandedTitle,
 	isReissueTitle,
+	matchesArtistCollaboration,
 	normalizeSearchText as normalize,
 	normalizeSearchArtist,
 	normalizeSearchTitle,
@@ -76,6 +77,10 @@ const searchTitle: SearchFunction = async ({
 		artistNames.has(normalizeSearchArtist(album.artistName ?? ""));
 	const hasBracketArtist = (album: SearchObject["results"][number]) =>
 		bracketArtistNames.has(normalizeSearchArtist(album.artistName ?? ""));
+	const hasMatchingCollaboration = (album: SearchObject["results"][number]) =>
+		artists.some((name) =>
+			matchesArtistCollaboration(album.artistName ?? "", name),
+		);
 	const isMatchingAlbum = (album: SearchObject["results"][number]) => {
 		if (!album.collectionViewUrl || albumTitle.length === 0) return false;
 		const collectionTitle = normalizeSearchTitle(album.collectionName ?? "");
@@ -119,7 +124,12 @@ const searchTitle: SearchFunction = async ({
 				hasMatchingArtist(album) &&
 				isExpandedTitle(album.collectionName ?? "", title),
 		) ??
-		results.find((album) => hasBracketArtist(album) && isMatchingAlbum(album));
+		results.find(
+			(album) => hasBracketArtist(album) && isMatchingAlbum(album),
+		) ??
+		results.find(
+			(album) => hasMatchingCollaboration(album) && isMatchingAlbum(album),
+		);
 	const visitedArtists = new Set<number>();
 	const response = await request("search", {
 		term: getAlbumSearchQuery(artist, title),
