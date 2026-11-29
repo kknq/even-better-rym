@@ -2,6 +2,7 @@ import { fetch } from "~/shared/utils/fetch";
 import {
 	getAlbumSearchQuery,
 	getSearchArtists,
+	isEditionTitle,
 	isEpTitle,
 	isExpandedTitle,
 	isReissueTitle,
@@ -93,7 +94,7 @@ const searchTitle: SearchFunction = async ({
 		});
 	const collaborations = artists
 		.map((name) =>
-			name.split(/\s+&\s+/).map((part) => normalizeSearchArtist(part)),
+			normalizeSearchText(name).split(" & ").map(normalizeSearchArtist),
 		)
 		.filter(
 			(names) =>
@@ -178,6 +179,12 @@ const searchTitle: SearchFunction = async ({
 		) ??
 		matches.find((candidate) =>
 			isExpandedTitle(candidate.attributes?.title ?? "", title),
+		) ??
+		exactArtists.find((candidate) =>
+			isEditionTitle(candidate.attributes?.title ?? "", title),
+		) ??
+		matches.find((candidate) =>
+			isEditionTitle(candidate.attributes?.title ?? "", title),
 		);
 	if (album) {
 		return `https://tidal.com/browse/album/${album.id}`;

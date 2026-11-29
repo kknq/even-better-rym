@@ -27,7 +27,9 @@ beforeEach(() => {
 				<table class="color_bar"><tbody><tr><td></td></tr></tbody></table>
 				<div class="show-for-small">Mobile cover</div>
 				<table class="album_info_outer"><tbody><tr>
-					<td>Artist</td>
+					<td><table class="album_info"><tbody><tr>
+						<th>Artist</th><td><a class="artist">Artist</a></td>
+					</tr></tbody></table></td>
 					<td style="vertical-align:middle"><div style="position:sticky; top:3em; z-index:200"><div id="ad">Ad</div></div></td>
 				</tr></tbody></table>
 			</div>
@@ -65,7 +67,9 @@ describe("moveAlbumId", () => {
 		const container = document.querySelector(".ebr-album-id-container");
 		const stickyAd = document.querySelector(".ebr-album-id-sticky-ad");
 		expect(container?.parentElement).toBe(
-			document.querySelector(".album_info_outer td:nth-child(2)"),
+			document.querySelector(
+				".album_info_outer > tbody > tr > td:nth-child(2)",
+			),
 		);
 		expect(
 			container?.parentElement?.classList.contains("ebr-album-id-sidebar"),
@@ -84,6 +88,22 @@ describe("moveAlbumId", () => {
 		expect(document.querySelectorAll(".ebr-album-id-container")).toHaveLength(
 			1,
 		);
+	});
+
+	test("aligns the Album ID with the artist name when ads are present", () => {
+		const artistName = document.querySelector<HTMLElement>(
+			".album_info .artist",
+		)!;
+		vi.spyOn(albumId, "getBoundingClientRect").mockReturnValue(
+			new DOMRect(100, 200, 150, 22),
+		);
+		vi.spyOn(artistName, "getBoundingClientRect").mockReturnValue(
+			new DOMRect(400, 180, 90, 20),
+		);
+
+		moveAlbumId(titleElement);
+
+		expect(albumId.parentElement?.style.transform).toBe("translateY(-21px)");
 	});
 
 	test("places the ID below the color bar without a sticky ad sidebar", () => {
@@ -106,7 +126,9 @@ describe("moveAlbumId", () => {
 		);
 		document.head.append(style);
 		try {
-			document.querySelector(".album_info_outer td:nth-child(2)")?.remove();
+			document
+				.querySelector(".album_info_outer > tbody > tr > td:nth-child(2)")
+				?.remove();
 			moveAlbumId(titleElement);
 			const container = albumId.parentElement!;
 			const containerStyle = window.getComputedStyle(container);

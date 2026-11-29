@@ -1,3 +1,4 @@
+import { getReleaseFilters } from "~/shared/discography-filters/releases";
 import { waitForDocumentReady } from "~/shared/utils/dom";
 import { type Filter, getFilter, setFilter, watchFilters } from "./settings";
 
@@ -10,28 +11,11 @@ const filters: Record<Filter, { label: string; className: string }> = {
 function classifyReleases(root: Element): Set<Filter> {
 	const present = new Set<Filter>();
 	for (const release of root.querySelectorAll(".disco_release")) {
-		const tags = [...release.querySelectorAll(".disco_mainline .subtext")]
-			.flatMap((element) => {
-				const text = (element.textContent ?? "").trim();
-				if (!text.startsWith("[") || text.indexOf("]", 1) !== text.length - 1) {
-					return [];
-				}
-				return text
-					.slice(1, -1)
-					.split(",")
-					.map((tag) => tag.trim());
-			})
-			.map((tag) => tag.toLowerCase());
-		const matches: Record<Filter, boolean> = {
-			soundtracks: tags.some(
-				(tag) => /\bsoundtrack\b/.test(tag) || tag === "film score",
-			),
-			remixes: tags.includes("remixes"),
-			archival: tags.includes("archival"),
-		};
-		for (const filter of Object.keys(matches) as Filter[]) {
-			release.classList.toggle(`ebr-discography-${filter}`, matches[filter]);
-			if (matches[filter]) present.add(filter);
+		const matches = getReleaseFilters(release);
+		for (const filter of Object.keys(filters) as Filter[]) {
+			const matched = matches.has(filter);
+			release.classList.toggle(`ebr-discography-${filter}`, matched);
+			if (matched) present.add(filter);
 		}
 	}
 	return present;

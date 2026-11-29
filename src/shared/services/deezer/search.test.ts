@@ -8,6 +8,127 @@ vi.mock("~/shared/utils/fetch", () => ({ fetch: vi.fn() }));
 
 beforeEach(() => vi.mocked(fetch).mockReset());
 
+test("finds Avatar's animated-series soundtrack without accepting another book", async () => {
+	const title = "Avatar: The Last Airbender - Book 1: Water";
+	vi.mocked(fetch).mockResolvedValueOnce(
+		JSON.stringify({
+			data: [
+				{
+					title:
+						"Avatar: The Last Airbender - Book 3: Fire (Music From The Animated Series)",
+					artist: { name: "Jeremy Zuckerman" },
+					link: "https://www.deezer.com/album/1025582112",
+				},
+				{
+					title: `${title} (Music From The Animated Series)`,
+					artist: { name: "Jeremy Zuckerman" },
+					link: "https://www.deezer.com/album/510989871",
+				},
+			],
+		}),
+	);
+	await expect(
+		search({
+			artist: "Jeremy Zuckerman",
+			title,
+			serviceRegions: { deezer: "PL" },
+		}),
+	).resolves.toBe("https://www.deezer.com/pl/album/510989871");
+});
+
+test("finds the Various Artists soundtrack with a title-only query", async () => {
+	vi.mocked(fetch)
+		.mockResolvedValueOnce('{"data":[]}')
+		.mockResolvedValueOnce('{"data":[]}')
+		.mockResolvedValueOnce('{"data":[]}')
+		.mockResolvedValueOnce(
+			JSON.stringify({
+				data: [
+					{
+						title: "Lost In Translation",
+						artist: { name: "Palaye Royale" },
+						link: "https://www.deezer.com/album/wrong",
+					},
+					{
+						title: "Lost In Translation - Original Soundtrack",
+						artist: { name: "Various Artists" },
+						link: "https://www.deezer.com/album/671003",
+					},
+				],
+			}),
+		);
+	await expect(
+		search({ artist: "Various Artists", title: "Lost in Translation" }),
+	).resolves.toBe("https://www.deezer.com/album/671003");
+	expect(vi.mocked(fetch).mock.lastCall?.[0].urlParameters?.q).toBe(
+		'"Lost in Translation"',
+	);
+});
+
+test("finds Bleed through exact artist catalog lookup and pagination", async () => {
+	vi.mocked(fetch)
+		.mockResolvedValueOnce('{"data":[]}')
+		.mockResolvedValueOnce('{"data":[]}')
+		.mockResolvedValueOnce('{"data":[]}')
+		.mockResolvedValueOnce(
+			JSON.stringify({
+				data: [
+					{ id: 1, name: "Bleed From Within" },
+					{ id: 128557, name: "Bleed" },
+				],
+			}),
+		)
+		.mockResolvedValueOnce('{"data":[],"next":"next"}')
+		.mockResolvedValueOnce(
+			JSON.stringify({
+				data: [
+					{ title: "Bleed", link: "https://www.deezer.com/album/724935181" },
+				],
+			}),
+		);
+	await expect(search({ artist: "Bleed", title: "Bleed" })).resolves.toBe(
+		"https://www.deezer.com/album/724935181",
+	);
+	expect(vi.mocked(fetch).mock.lastCall?.[0]).toMatchObject({
+		url: "https://api.deezer.com/artist/128557/albums",
+		urlParameters: { index: "100" },
+	});
+});
+
+test("finds Косметика under its co-credited RYM artist", async () => {
+	const link = "https://www.deezer.com/album/624876011";
+	vi.mocked(fetch)
+		.mockResolvedValueOnce('{"data":[]}')
+		.mockResolvedValueOnce('{"data":[]}')
+		.mockResolvedValueOnce(
+			JSON.stringify({
+				data: [
+					{
+						title: "Косметика",
+						artist: { name: "Максим Тощо" },
+						link,
+					},
+				],
+			}),
+		)
+		.mockResolvedValueOnce(
+			JSON.stringify({ data: [{ id: 164771627, name: "Тощо" }] }),
+		)
+		.mockResolvedValueOnce(
+			JSON.stringify({
+				data: [{ title: "Косметика", link }],
+			}),
+		);
+	await expect(
+		search({
+			artist: "Тощо",
+			artistAlias: "Toshcho",
+			title: "Косметика",
+			serviceRegions: { deezer: "PL" },
+		}),
+	).resolves.toBe("https://www.deezer.com/pl/album/624876011");
+});
+
 test("finds bracketed artists and alternate EP labels through shared fallback", async () => {
 	vi.mocked(fetch).mockResolvedValue(
 		JSON.stringify({
@@ -234,6 +355,7 @@ test("still rejects a different album title", async () => {
 				],
 			}),
 		)
+		.mockResolvedValueOnce('{"data":[],"total":0}')
 		.mockResolvedValueOnce('{"data":[],"total":0}');
 	await expect(
 		search({ artist: "Svartidauði", title: "Album" }),

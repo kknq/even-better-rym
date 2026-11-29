@@ -14,6 +14,33 @@ describe("Apple Music search", () => {
 		vi.mocked(fetch).mockReset();
 	});
 
+	test("finds Дом Моделей's МИГ-25 with Apple's mixed-case EP title", async () => {
+		vi.mocked(fetch).mockResolvedValueOnce(
+			JSON.stringify({
+				results: [
+					{
+						artistId: 1800408416,
+						artistName: "Дом Моделей",
+						collectionName: "МиГ-25 - EP",
+						collectionViewUrl:
+							"https://music.apple.com/pl/album/%D0%BC%D0%B8%D0%B3-25-ep/6805863385?uo=4",
+					},
+				],
+			}),
+		);
+		await expect(
+			search({
+				artist: "Дом Моделей",
+				artistAlias: "Dom Modeley",
+				title: "МИГ-25",
+				releaseType: "ep",
+				serviceRegions: { applemusic: "pl" },
+			}),
+		).resolves.toBe(
+			"https://music.apple.com/pl/album/%D0%BC%D0%B8%D0%B3-25-ep/6805863385?uo=4",
+		);
+	});
+
 	test.each([
 		"King Dude & Chelsea Wolfe",
 		"Chelsea Wolfe & King Dude",

@@ -149,7 +149,12 @@ export function matchTracks(
 	voting: VotingTrack[],
 ): (VotingTrack | undefined)[] {
 	const normalize = (text: string) =>
-		text.normalize("NFKC").replace(/\s+/g, " ").trim().toLocaleLowerCase();
+		text
+			.replace(/^\[Artist\d+]\s*-\s*/, "")
+			.normalize("NFKC")
+			.replace(/\s+/g, " ")
+			.trim()
+			.toLocaleLowerCase();
 	// Match the complete ordered tracklist rather than guessing when titles repeat.
 	if (
 		displayed.length !== voting.length ||

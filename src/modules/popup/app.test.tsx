@@ -3,6 +3,7 @@
 import { render } from "preact";
 import { act } from "preact/test-utils";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import browser from "webextension-polyfill";
 
 import {
 	getExtensiveLogging,
@@ -10,12 +11,20 @@ import {
 } from "~/shared/debug-settings";
 import { getAllModulesEnabled, setModuleEnabled } from "~/shared/page-settings";
 import { type PageKey, pageLabels, pages } from "~/shared/pages";
+import { getSpotifyFailures } from "~/shared/spotify-diagnostics";
 import { App, Toggle } from "./app";
 
 vi.mock("webextension-polyfill", () => ({
 	default: {
-		runtime: { getURL: (path: string) => `moz-extension://test/${path}` },
+		runtime: {
+			getURL: (path: string) => `moz-extension://test/${path}`,
+			sendMessage: vi.fn(),
+		},
+		downloads: { download: vi.fn() },
 	},
+}));
+vi.mock("~/shared/spotify-diagnostics", () => ({
+	getSpotifyFailures: vi.fn(),
 }));
 vi.mock("~/shared/page-settings", () => ({
 	getAllModulesEnabled: vi.fn(),
@@ -53,6 +62,17 @@ vi.mock("./reference-links-view", () => ({
 	}) => (
 		<button type="button" onClick={onSettingsChange}>
 			Reference link settings
+		</button>
+	),
+}));
+vi.mock("./release-theme-view", () => ({
+	ReleaseThemeView: ({
+		onSettingsChange,
+	}: {
+		onSettingsChange: () => void;
+	}) => (
+		<button type="button" onClick={onSettingsChange}>
+			Release theme settings
 		</button>
 	),
 }));
@@ -120,6 +140,9 @@ beforeEach(() => {
 	vi.mocked(setModuleEnabled).mockResolvedValue();
 	vi.mocked(getExtensiveLogging).mockResolvedValue(false);
 	vi.mocked(setExtensiveLogging).mockResolvedValue();
+	vi.mocked(getSpotifyFailures).mockResolvedValue([]);
+	vi.mocked(browser.downloads.download).mockResolvedValue(1);
+	vi.mocked(browser.runtime.sendMessage).mockResolvedValue({ ok: true });
 	container = document.createElement("div");
 	document.body.appendChild(container);
 });
@@ -153,6 +176,88 @@ async function showApp() {
 }
 
 describe("App", () => {
+	test("exports saved Spotify logs even when logging is disabled", async () => {
+		const logs = [
+			{ requestId: "test", diagnostics: [{ stage: "error", details: "ć" }] },
+		];
+		vi.mocked(getSpotifyFailures).mockResolvedValue(logs);
+		await showApp();
+		await act(() => findButton("Debug Options").click());
+		await act(() => findButton("Export Spotify logs").click());
+		await vi.waitFor(() =>
+			expect(browser.downloads.download).toHaveBeenCalledOnce(),
+		);
+		const options = vi.mocked(browser.downloads.download).mock.calls[0][0];
+		expect(options.filename).toBe("even-better-rym-spotify-logs.txt");
+		expect(options.url.startsWith("data:text/plain;charset=utf-8,")).toBe(true);
+		expect(JSON.parse(decodeURIComponent(options.url.split(",")[1]))).toEqual(
+			logs,
+		);
+		await vi.waitFor(() =>
+			expect(container.querySelector("output")?.textContent).toBe(
+				"Spotify log download started.",
+			),
+		);
+	});
+
+	test("shows a message instead of exporting when no Spotify logs exist", async () => {
+		await showApp();
+		await act(() => findButton("Debug Options").click());
+		await act(() => findButton("Export Spotify logs").click());
+		await vi.waitFor(() =>
+			expect(container.querySelector("output")?.textContent).toBe(
+				"No Spotify logs to export.",
+			),
+		);
+		expect(browser.downloads.download).not.toHaveBeenCalled();
+	});
+
+	test("clears Spotify logs through the background", async () => {
+		await showApp();
+		await act(() => findButton("Debug Options").click());
+		await act(() => findButton("Clear Spotify logs").click());
+		await vi.waitFor(() =>
+			expect(container.querySelector("output")?.textContent).toBe(
+				"Spotify logs cleared.",
+			),
+		);
+		expect(browser.runtime.sendMessage).toHaveBeenCalledExactlyOnceWith({
+			type: "clearSpotifySearchFailures",
+		});
+		expect(setExtensiveLogging).not.toHaveBeenCalled();
+	});
+
+	test.each([
+		"read",
+		"download",
+		"clear",
+	] as const)("reports a Spotify log %s failure", async (operation) => {
+		const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+		vi.mocked(getSpotifyFailures).mockResolvedValue([{ requestId: "test" }]);
+		if (operation === "read")
+			vi.mocked(getSpotifyFailures).mockRejectedValue(new Error("storage"));
+		if (operation === "download")
+			vi.mocked(browser.downloads.download).mockRejectedValue(
+				new Error("download"),
+			);
+		if (operation === "clear")
+			vi.mocked(browser.runtime.sendMessage).mockResolvedValue({ ok: false });
+		await showApp();
+		await act(() => findButton("Debug Options").click());
+		await act(() =>
+			findButton(
+				operation === "clear" ? "Clear Spotify logs" : "Export Spotify logs",
+			).click(),
+		);
+		await vi.waitFor(() =>
+			expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+				`Could not ${operation === "clear" ? "clear" : "export"} Spotify logs.`,
+			),
+		);
+		expect(log).toHaveBeenCalled();
+		log.mockRestore();
+	});
+
 	test("opens Debug Options and saves the extensive logging switch", async () => {
 		await showApp();
 		await act(() => findButton("Debug Options").click());
@@ -402,6 +507,12 @@ describe("App", () => {
 			"trackTags",
 			"Track Genres and Descriptors (beta)",
 			"Track tag settings",
+		],
+		[
+			"Release Page",
+			"releaseTheme",
+			"Cover-Based Release Themes (beta)",
+			"Release theme settings",
 		],
 		[
 			"External reference links",

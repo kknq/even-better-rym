@@ -1,3 +1,4 @@
+import { getCanonicalSearchArtist } from "../search-artist";
 import type { ReleaseType, SearchFunction } from "./types";
 
 export const normalizeSearchText = (value: string): string =>
@@ -10,12 +11,30 @@ const stripTerminalPunctuation = (value: string): string => {
 	return trimmed.slice(0, end).trimEnd() || trimmed;
 };
 
+const replaceVolumeSeparator = (
+	value: string,
+	pattern: RegExp,
+	separator: string,
+): string => {
+	let result = "";
+	let end = 0;
+	for (const match of value.matchAll(pattern)) {
+		result += value.slice(end, match.index).trimEnd() + separator + match[1];
+		end = match.index + match[0].length;
+	}
+	return result + value.slice(end);
+};
+
 export const normalizeSearchTitle = (value: string): string =>
 	stripTerminalPunctuation(
-		normalizeSearchText(value)
-			.replace(/\b(?:volume|vol\.?)(?=\s*\d)/g, "vol.")
-			.replace(/\s*[:,]\s*(vol\.\s*\d+)\b/g, " $1")
-			.replace(/\b(vol\.\s*\d+)\s*(?:[:,]|\s[-–—])\s*/g, "$1 "),
+		replaceVolumeSeparator(
+			normalizeSearchText(value).replace(
+				/\b(?:volume|vol\.?)(?=\s*\d)/g,
+				"vol.",
+			),
+			/[:,]\s*(vol\.\s*\d+)\b/g,
+			" ",
+		).replace(/\b(vol\.\s*\d+)\s*(?:[:,]|\s[-–—])\s*/g, "$1 "),
 	);
 
 export const getSearchTitleSuffix = (
@@ -42,13 +61,17 @@ export const getSearchTitleVariants = (
 	releaseType?: ReleaseType,
 ): string[] => {
 	const abbreviated = title.replace(/\b(?:volume|vol\.?)(?=\s*\d)/gi, "Vol.");
-	const alternate = abbreviated
-		.replace(/\s*:\s*(Vol\.\s*\d+)\b/g, ", $1")
-		.replace(/\b(Vol\.\s*\d+)\s+[-–—]\s*/g, "$1: ");
+	const alternate = replaceVolumeSeparator(
+		abbreviated,
+		/:\s*(Vol\.\s*\d+)\b/g,
+		", ",
+	).replace(/\b(Vol\.\s*\d+)\s+[-–—]\s*/g, "$1: ");
 	const expanded = abbreviated.replace(/\bVol\.(?=\s*\d)/g, "Volume");
-	const expandedAlternate = expanded
-		.replace(/\s*,\s*(Volume\s*\d+)\b/g, ": $1")
-		.replace(/\b(Volume\s*\d+)\s*:\s*/g, "$1 - ");
+	const expandedAlternate = replaceVolumeSeparator(
+		expanded,
+		/,\s*(Volume\s*\d+)\b/g,
+		": ",
+	).replace(/\b(Volume\s*\d+)\s*:\s*/g, "$1 - ");
 	const variants = [title, abbreviated, alternate, expanded, expandedAlternate];
 	variants.push(...variants.map(stripTerminalPunctuation));
 	if (releaseType === "ep") {
@@ -120,7 +143,7 @@ export const matchesArtistCollaboration = (
 	artist: string,
 ): boolean => {
 	const split = (name: string) =>
-		name.split(/\s+&\s+/).map(normalizeSearchArtist);
+		normalizeSearchText(name).split(" & ").map(normalizeSearchArtist);
 	const expected = split(artist);
 	const actual = split(candidate);
 	return (
@@ -162,6 +185,17 @@ export const withArtistAlias =
 			});
 			if (result !== undefined) return result;
 		}
+		if (metadata.artistUrls?.length) {
+			const artist = await getCanonicalSearchArtist(metadata.artistUrls);
+			if (!attempted.has(normalizeSearchText(artist))) {
+				return withArtistAlias(search)({
+					...metadata,
+					artistUrls: undefined,
+					artist,
+					artistAlias: metadata.artist,
+				});
+			}
+		}
 		return undefined;
 	};
 
@@ -191,13 +225,22 @@ export const isExpandedTitle = (candidate: string, title: string): boolean => {
 
 export const isEditionSuffix = (suffix: string): boolean => {
 	const normalized = suffix.replace(/\s+/g, " ");
-	const edition =
-		/ *(?:[([] *|[-–—] )(?:(?:\d{4} )?remaster(?:ed)?(?: (?:version|\d{4}))?|deluxe(?: (?:edition|version))?)[)\]]?/y;
+	const prefix = / *(?:[([] *|[-–—] )/y;
+	const remaster = /(?:\d{4} )?remaster(?:ed)?(?: (?:version|\d{4}))?/y;
+	const label =
+		/(?:deluxe(?: (?:edition|version))?|(?:special|world tour) edition)/y;
 	let position = 0;
 	while (position < normalized.length) {
-		edition.lastIndex = position;
-		if (!edition.exec(normalized)) return false;
-		position = edition.lastIndex;
+		prefix.lastIndex = position;
+		if (!prefix.exec(normalized)) return false;
+		position = prefix.lastIndex;
+		remaster.lastIndex = position;
+		label.lastIndex = position;
+		if (remaster.exec(normalized)) position = remaster.lastIndex;
+		else if (label.exec(normalized)) position = label.lastIndex;
+		else return false;
+		if (normalized[position] === ")" || normalized[position] === "]")
+			position++;
 	}
 	return position > 0;
 };
@@ -218,11 +261,24 @@ export const isSoundtrackTitle = (
 ): boolean => {
 	const normalized = normalizeSearchTitle(candidate);
 	const original = normalizeSearchTitle(title);
+	const suffix = getSearchTitleSuffix(normalized, original);
+	let label: string;
+	if (suffix.startsWith(" (") && suffix.endsWith(")")) {
+		label = suffix.slice(2, -1);
+	} else if (/^ [-–—] /.test(suffix)) {
+		label = suffix.slice(3);
+	} else return false;
 	return (
 		original.length > 0 &&
 		normalized.startsWith(original) &&
-		/^\s+\((?:official |original (?:(?:motion picture|video game) )?)?soundtrack\)$/.test(
-			getSearchTitleSuffix(normalized, original),
-		)
+		[
+			"soundtrack",
+			"official soundtrack",
+			"original soundtrack",
+			"original motion picture soundtrack",
+			"original video game soundtrack",
+			"original score",
+			"music from the animated series",
+		].includes(label)
 	);
 };

@@ -1,3 +1,5 @@
+import { getBackgroundMode, type ReleaseBackgroundMode } from "./settings";
+
 type RGB = [number, number, number];
 
 const parseColor = (value: string): RGB | undefined => {
@@ -30,6 +32,19 @@ const toHex = ([red, green, blue]: RGB): string =>
 	`#${[red, green, blue]
 		.map((channel) => Math.round(channel).toString(16).padStart(2, "0"))
 		.join("")}`;
+
+const boostSaturation = ([red, green, blue]: RGB): RGB => {
+	const max = Math.max(red, green, blue);
+	const min = Math.min(red, green, blue);
+	if (max === min) return [red, green, blue];
+
+	const lightness = (max + min) / 2;
+	const saturation = (max - min) / (255 - Math.abs(2 * lightness - 255));
+	const scale = Math.min(1.2, 1 / saturation);
+	const boost = (channel: number): number =>
+		Math.round(lightness + (channel - lightness) * scale);
+	return [boost(red), boost(green), boost(blue)];
+};
 
 const getRelativeLuminance = ([red, green, blue]: RGB): number => {
 	const linearize = (channel: number): number => {
@@ -128,19 +143,98 @@ export const createReleasePalette = (accent: RGB): Record<string, string> => {
 	);
 };
 
-const getPaletteColor = (doc: Document): RGB | undefined => {
-	const cells = doc.querySelectorAll<HTMLTableCellElement>(
-		"#page_release .release_page .color_bar td",
+const getPaletteColors = (doc: Document): RGB[] => {
+	const tables = doc.querySelectorAll<HTMLTableElement>(
+		"#page_release .release_page table.color_bar",
 	);
-	for (const cell of cells) {
-		const color = parseColor(cell.style.backgroundColor);
-		if (color) return color;
+	for (const table of tables) {
+		const colors = [...table.querySelectorAll<HTMLTableCellElement>("td")]
+			.map((cell) => parseColor(cell.style.backgroundColor))
+			.filter((color): color is RGB => color !== undefined);
+		if (colors.length > 0) return colors;
 	}
-	return undefined;
+	return [];
 };
 
-export const applyReleaseTheme = (doc: Document = document): boolean => {
-	const color = getPaletteColor(doc);
+const getReleaseIdentity = (doc: Document): string => {
+	const title =
+		doc
+			.querySelector<HTMLMetaElement>(
+				"#page_release .release_page meta[itemprop='name']",
+			)
+			?.content.trim() ?? doc.title.trim();
+	const artists = [
+		...doc.querySelectorAll<HTMLAnchorElement>(
+			"#page_release .release_page .album_title a.artist",
+		),
+	]
+		.map((artist) => artist.textContent?.trim().toLowerCase())
+		.filter((artist): artist is string => Boolean(artist));
+	const artistIdentity =
+		artists.length > 0 ? artists.join("|") : doc.title.toLowerCase();
+	return `${title.toLowerCase()}|${artistIdentity}`;
+};
+
+const createSeededRandom = (value: string): (() => number) => {
+	let state = 2166136261;
+	for (let index = 0; index < value.length; index++) {
+		state = Math.imul(state ^ value.charCodeAt(index), 16777619);
+	}
+	if (state === 0) state = 0x9e3779b9;
+
+	return () => {
+		state ^= state << 13;
+		state ^= state >>> 17;
+		state ^= state << 5;
+		return (state >>> 0) / 4294967296;
+	};
+};
+
+const createBackgroundGradient = (colors: RGB[], identity: string): string => {
+	const palette = colors.map(boostSaturation);
+	const hexColors = palette.map(toHex);
+	const lastIndex = Math.max(hexColors.length - 1, 1);
+	const stops = [
+		...hexColors.map((color, index) => `${color} ${(index / lastIndex) * 50}%`),
+		...hexColors
+			.slice(0, -1)
+			.reverse()
+			.map(
+				(color, index) => `${color} ${50 + ((index + 1) / lastIndex) * 50}%`,
+			),
+	];
+	const layers: string[] = [];
+	const bloomColors = palette.slice(1);
+	if (bloomColors.length > 0) {
+		const dropsPerSide = 6;
+		const random = createSeededRandom(identity);
+		for (let index = 0; index < dropsPerSide * 2; index++) {
+			const color = bloomColors[Math.floor(random() * bloomColors.length)];
+			const [red, green, blue] = color;
+			const side = index % 2 === 0;
+			const x = side ? 2 + random() * 12 : 86 + random() * 12;
+			const verticalBand = Math.floor(index / 2);
+			const y = 4 + ((verticalBand + random()) / dropsPerSide) * 92;
+			const width = 15 + random() * 13;
+			const height = 18 + random() * 24;
+			const position = `${x.toFixed(1)}% ${y.toFixed(1)}%`;
+			const rgba = (alpha: number): string =>
+				`rgba(${red}, ${green}, ${blue}, ${alpha})`;
+			layers.push(
+				`radial-gradient(ellipse ${width.toFixed(1)}vw ${height.toFixed(1)}vh at ${position}, ${rgba(0.65)} 0%, ${rgba(0)} 100%)`,
+			);
+		}
+	}
+	layers.push(`linear-gradient(to right, ${stops.join(", ")})`);
+	return layers.join(", ");
+};
+
+export const applyReleaseTheme = (
+	doc: Document = document,
+	backgroundMode: ReleaseBackgroundMode = "gradient",
+): boolean => {
+	const colors = getPaletteColors(doc);
+	const color = colors[0];
 	if (!color) return false;
 
 	const root = doc.documentElement;
@@ -148,29 +242,63 @@ export const applyReleaseTheme = (doc: Document = document): boolean => {
 		root.style.setProperty(`--ebr-release-theme-${key}`, value);
 	}
 	root.classList.add("ebr-release-theme");
+	if (backgroundMode === "gradient") {
+		root.style.setProperty(
+			"--ebr-release-theme-background-gradient",
+			createBackgroundGradient(colors, getReleaseIdentity(doc)),
+		);
+	} else {
+		root.style.removeProperty("--ebr-release-theme-background-gradient");
+	}
+	root.classList.toggle(
+		"ebr-release-theme-background-gradient",
+		backgroundMode === "gradient",
+	);
+	if (backgroundMode === "solid") {
+		root.style.setProperty(
+			"--ebr-release-theme-background-solid",
+			toHex(boostSaturation(color)),
+		);
+	} else {
+		root.style.removeProperty("--ebr-release-theme-background-solid");
+	}
+	root.classList.toggle(
+		"ebr-release-theme-background-solid",
+		backgroundMode === "solid",
+	);
 	return true;
 };
 
 export const main = (): void => {
 	if (document.documentElement.id !== "page_release") return;
 
-	const observer = new MutationObserver(() => {
-		if (applyReleaseTheme()) observer.disconnect();
-	});
-	observer.observe(document.documentElement, {
-		attributes: true,
-		attributeFilter: ["style"],
-		childList: true,
-		subtree: true,
-	});
-	if (applyReleaseTheme()) {
-		observer.disconnect();
-		return;
-	}
+	void getBackgroundMode()
+		.then((backgroundMode) => {
+			const applyTheme = () => applyReleaseTheme(document, backgroundMode);
+			const observer = new MutationObserver(() => {
+				if (applyTheme()) observer.disconnect();
+			});
+			observer.observe(document.documentElement, {
+				attributes: true,
+				attributeFilter: ["style"],
+				childList: true,
+				subtree: true,
+			});
+			if (applyTheme()) {
+				observer.disconnect();
+				return;
+			}
 
-	if (document.readyState === "complete") observer.disconnect();
-	else
-		window.addEventListener("load", () => observer.disconnect(), {
-			once: true,
+			if (document.readyState === "complete") observer.disconnect();
+			else
+				window.addEventListener("load", () => observer.disconnect(), {
+					once: true,
+				});
+		})
+		.catch((error: unknown) => {
+			console.error(
+				"EvenBetterRYM: could not load release theme settings",
+				error,
+			);
 		});
 };

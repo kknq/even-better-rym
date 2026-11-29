@@ -6,11 +6,18 @@ import {
 	loadSection,
 } from "~/shared/artist-discography";
 import {
+	getFilters,
+	watchFilters,
+} from "~/shared/discography-filters/settings";
+import {
+	getExcludeHiddenReleases,
 	getHideZeroCoverage,
 	getSelectedTypes,
+	watchExcludeHiddenReleases,
 	watchHideZeroCoverage,
 	watchSelectedTypes,
 } from "~/shared/discography-progress/settings";
+import { getModuleEnabled } from "~/shared/page-settings";
 import { releaseTypes } from "~/shared/release-types";
 import { main } from "./app";
 
@@ -20,18 +27,29 @@ vi.mock("~/shared/artist-discography", async (importOriginal) => ({
 }));
 vi.mock("~/shared/discography-progress/settings", () => ({
 	getHideZeroCoverage: vi.fn(),
+	getExcludeHiddenReleases: vi.fn(),
 	getSelectedTypes: vi.fn(),
+	watchExcludeHiddenReleases: vi.fn(),
 	watchHideZeroCoverage: vi.fn(),
 	watchSelectedTypes: vi.fn(),
+}));
+vi.mock("~/shared/discography-filters/settings", () => ({
+	getFilters: vi.fn(),
+	watchFilters: vi.fn(),
+}));
+vi.mock("~/shared/page-settings", () => ({
+	getModuleEnabled: vi.fn(),
 }));
 vi.mock("~/shared/utils/messaging", () => ({
 	sendBackgroundMessage: vi.fn(),
 }));
 vi.mock("~/shared/utils/storage", () => ({ get: vi.fn(), set: vi.fn() }));
 
-function row(id: number, status = "Rate") {
+function row(id: number, status = "Rate", tags = "") {
 	return `<div class="disco_release" id="release_${id}">
-		<span class="disco_cat_inner">${status}</span></div>`;
+		<div class="disco_mainline"><a class="album">Release ${id}</a>${
+			tags ? `<span class="subtext"> [${tags}]</span>` : ""
+		}</div><span class="disco_cat_inner">${status}</span></div>`;
 }
 
 function section(type: string, rows: string, total: number) {
@@ -53,6 +71,13 @@ beforeEach(() => {
 		${section("e", row(3, "Listened"), 1)}</div>`;
 	vi.mocked(getSelectedTypes).mockResolvedValue(new Set(["s", "e"]));
 	vi.mocked(getHideZeroCoverage).mockResolvedValue(false);
+	vi.mocked(getExcludeHiddenReleases).mockResolvedValue(false);
+	vi.mocked(getFilters).mockResolvedValue({
+		soundtracks: false,
+		remixes: false,
+		archival: false,
+	});
+	vi.mocked(getModuleEnabled).mockResolvedValue(true);
 });
 
 afterEach(() => {
@@ -98,6 +123,60 @@ test("keeps settings in the popup and applies changes without hiding category ba
 			".ebr-discography-overall input, .ebr-discography-overall details",
 		),
 	).toHaveLength(0);
+});
+
+test("optionally excludes releases hidden by active discography filters from progress", async () => {
+	document.body.innerHTML = `<div id="discography">${section(
+		"s",
+		row(1, "4.0") +
+			row(2, "3.5", "film score") +
+			row(3, "Rate", "remixes") +
+			row(4, "4.5", "archival"),
+		4,
+	)}</div>`;
+	vi.mocked(getSelectedTypes).mockResolvedValue(new Set(["s"]));
+	vi.mocked(getExcludeHiddenReleases).mockResolvedValue(true);
+	vi.mocked(getFilters).mockResolvedValue({
+		soundtracks: true,
+		remixes: true,
+		archival: true,
+	});
+
+	await main();
+	expect(overall()?.getAttribute("max")).toBe("1");
+	expect(overall()?.getAttribute("value")).toBe("1");
+	expect(
+		document.querySelector<HTMLProgressElement>(
+			".ebr-discography-category progress",
+		)?.max,
+	).toBe(1);
+
+	vi.mocked(watchFilters).mock.calls[0][0]("remixes", false);
+	expect(overall()?.getAttribute("max")).toBe("2");
+	expect(overall()?.getAttribute("value")).toBe("1");
+	vi.mocked(watchExcludeHiddenReleases).mock.calls[0][0](false);
+	expect(overall()?.getAttribute("max")).toBe("4");
+	expect(overall()?.getAttribute("value")).toBe("3");
+});
+
+test("does not exclude filtered releases when Discography Filters is disabled", async () => {
+	document.body.innerHTML = `<div id="discography">${section(
+		"s",
+		row(1, "4.0") + row(2, "3.5", "film score"),
+		2,
+	)}</div>`;
+	vi.mocked(getSelectedTypes).mockResolvedValue(new Set(["s"]));
+	vi.mocked(getExcludeHiddenReleases).mockResolvedValue(true);
+	vi.mocked(getFilters).mockResolvedValue({
+		soundtracks: true,
+		remixes: false,
+		archival: false,
+	});
+	vi.mocked(getModuleEnabled).mockResolvedValue(false);
+
+	await main();
+	expect(overall()?.getAttribute("max")).toBe("2");
+	expect(overall()?.getAttribute("value")).toBe("2");
 });
 
 test("shows an explicit empty-selection state", async () => {
