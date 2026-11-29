@@ -1,28 +1,40 @@
 import { useCallback, useEffect, useState } from "preact/hooks";
 import {
+	getExcludeHiddenReleases,
 	getHideZeroCoverage,
 	getSelectedTypes,
+	setExcludeHiddenReleases,
 	setHideZeroCoverage,
 	setSelectedTypes,
 } from "~/shared/discography-progress/settings";
+import { getModuleEnabled } from "~/shared/page-settings";
 import { type ReleaseType, releaseTypes } from "~/shared/release-types";
 import { styles } from "./styles";
+import { Toggle } from "./toggle";
 
 export function DiscographyProgressView() {
 	const [selected, setSelected] = useState<Set<ReleaseType> | null>(null);
 	const [hideZeroCoverage, updateHideZeroCoverage] = useState(false);
+	const [excludeHiddenReleases, updateExcludeHiddenReleases] = useState(false);
+	const [discographyFiltersEnabled, setDiscographyFiltersEnabled] =
+		useState(false);
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState("");
 
 	const load = useCallback(async () => {
 		setError("");
 		try {
-			const [types, hideZero] = await Promise.all([
-				getSelectedTypes(),
-				getHideZeroCoverage(),
-			]);
+			const [types, hideZero, excludeHidden, filtersEnabled] =
+				await Promise.all([
+					getSelectedTypes(),
+					getHideZeroCoverage(),
+					getExcludeHiddenReleases(),
+					getModuleEnabled("discographyFilters"),
+				]);
 			setSelected(types);
 			updateHideZeroCoverage(hideZero);
+			updateExcludeHiddenReleases(excludeHidden);
+			setDiscographyFiltersEnabled(filtersEnabled);
 		} catch (error) {
 			console.error("EvenBetterRYM: could not load coverage settings", error);
 			setError("Could not load discography settings.");
@@ -66,6 +78,14 @@ export function DiscographyProgressView() {
 		}, "Could not save coverage visibility. Please try again.");
 	};
 
+	const toggleExcludeHiddenReleases = async () => {
+		const next = !excludeHiddenReleases;
+		await saveSetting(async () => {
+			await setExcludeHiddenReleases(next);
+			updateExcludeHiddenReleases(next);
+		}, "Could not save hidden-release coverage setting. Please try again.");
+	};
+
 	const loadingContent = error ? (
 		<button
 			type="button"
@@ -93,17 +113,36 @@ export function DiscographyProgressView() {
 						for selected types; other categories have a Load coverage button.
 					</p>
 					<div style={styles.card}>
-						<label style={styles.row}>
-							<span style={styles.label}>
+						<div
+							style={{
+								...styles.row,
+								...(discographyFiltersEnabled ? styles.rowDivider : {}),
+							}}
+						>
+							<span id="hide-zero-coverage-label" style={styles.label}>
 								Hide overall discography coverage when it is zero
 							</span>
-							<input
-								type="checkbox"
+							<Toggle
+								labelledBy="hide-zero-coverage-label"
 								checked={hideZeroCoverage}
 								disabled={saving}
 								onChange={() => void toggleHideZeroCoverage()}
 							/>
-						</label>
+						</div>
+						{discographyFiltersEnabled && (
+							<div style={styles.row}>
+								<span id="exclude-hidden-releases-label" style={styles.label}>
+									Exclude releases hidden by the artist-page soundtracks,
+									remixes, and archival filters from progress totals
+								</span>
+								<Toggle
+									labelledBy="exclude-hidden-releases-label"
+									checked={excludeHiddenReleases}
+									disabled={saving}
+									onChange={() => void toggleExcludeHiddenReleases()}
+								/>
+							</div>
+						)}
 					</div>
 					<div style={styles.card}>
 						<div style={styles.groupHeader}>Overall coverage release types</div>

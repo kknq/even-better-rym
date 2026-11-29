@@ -2,10 +2,13 @@ import { beforeEach, expect, test, vi } from "vitest";
 import browser from "webextension-polyfill";
 import * as storage from "~/shared/utils/storage";
 import {
+	getExcludeHiddenReleases,
 	getHideZeroCoverage,
 	getSelectedTypes,
+	setExcludeHiddenReleases,
 	setHideZeroCoverage,
 	setSelectedTypes,
+	watchExcludeHiddenReleases,
 	watchHideZeroCoverage,
 	watchSelectedTypes,
 } from "./settings";
@@ -109,6 +112,42 @@ test("persists choices across artists", async () => {
 		"s",
 		"l",
 	]);
+});
+
+test("excludes hidden releases from progress only when enabled", async () => {
+	expect(await getExcludeHiddenReleases()).toBe(false);
+	await setExcludeHiddenReleases(true);
+	expect(storage.set).toHaveBeenCalledWith(
+		"discography-progress.exclude-hidden-releases",
+		true,
+	);
+	vi.mocked(storage.get).mockResolvedValueOnce(true);
+	expect(await getExcludeHiddenReleases()).toBe(true);
+	await setExcludeHiddenReleases(false);
+	expect(storage.set).toHaveBeenLastCalledWith(
+		"discography-progress.exclude-hidden-releases",
+		false,
+	);
+});
+
+test("watches changes to excluding hidden releases", () => {
+	const changed = vi.fn();
+	const stop = watchExcludeHiddenReleases(changed);
+	const listener = vi.mocked(browser.storage.onChanged.addListener).mock
+		.calls[0][0];
+	listener(
+		{ "discography-progress.exclude-hidden-releases": { newValue: true } },
+		"sync",
+	);
+	expect(changed).not.toHaveBeenCalled();
+	listener(
+		{ "discography-progress.exclude-hidden-releases": { newValue: true } },
+		"local",
+	);
+	expect(changed).toHaveBeenCalledWith(true);
+	listener({ "discography-progress.exclude-hidden-releases": {} }, "local");
+	expect(changed).toHaveBeenLastCalledWith(false);
+	stop();
 });
 
 test("preserves saved mixtape and DJ mix choices", async () => {

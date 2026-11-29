@@ -53,6 +53,7 @@ export type PageData = {
 	metadata: {
 		artist: string;
 		artistAlias?: string;
+		artistUrls?: string[];
 		title: string;
 		releaseType?: ReleaseType;
 		serviceRegions: StreamingPreferences["service_regions"];
@@ -108,6 +109,19 @@ export async function getArtist() {
 	return {
 		artist,
 		...(artistAlias !== artist ? { artistAlias } : {}),
+		...(elements.every((element) =>
+			element.getAttribute("href")?.startsWith("/artist/"),
+		)
+			? {
+					artistUrls: elements.map(
+						(element) =>
+							new URL(
+								element.getAttribute("href") ?? "",
+								"https://rateyourmusic.com",
+							).href,
+					),
+				}
+			: {}),
 	};
 }
 

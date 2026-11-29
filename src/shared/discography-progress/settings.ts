@@ -4,6 +4,7 @@ import * as storage from "~/shared/utils/storage";
 
 const key = "discography-progress.types";
 const hideZeroCoverageKey = "discography-progress.hide-zero-coverage";
+const excludeHiddenReleasesKey = "discography-progress.exclude-hidden-releases";
 export const defaultSelectedTypes: readonly ReleaseType[] = ["s", "e", "m"];
 
 function parseSelectedTypes(stored: unknown): Set<ReleaseType> {
@@ -42,6 +43,24 @@ export function watchHideZeroCoverage(
 	callback: (hide: boolean) => void,
 ): () => void {
 	return watchSetting(hideZeroCoverageKey, (value) => value === true, callback);
+}
+
+export async function getExcludeHiddenReleases(): Promise<boolean> {
+	return (await storage.get<unknown>(excludeHiddenReleasesKey)) === true;
+}
+
+export function setExcludeHiddenReleases(exclude: boolean): Promise<void> {
+	return storage.set(excludeHiddenReleasesKey, exclude);
+}
+
+export function watchExcludeHiddenReleases(
+	callback: (exclude: boolean) => void,
+): () => void {
+	return watchSetting(
+		excludeHiddenReleasesKey,
+		(value) => value === true,
+		callback,
+	);
 }
 
 function watchSetting<T>(

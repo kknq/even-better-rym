@@ -7,7 +7,8 @@ EvenBetterRYM is a browser extension that adds a bunch of small (and some not so
 
 If you have the original BetterRYM installed, remove it first to avoid conflicts.
 
-[b]You can turn features on and off by clicking the extension icon.[/b] Some features have extra settings there too. Please check the description and comments before asking a question - there's a good chance someone already asked it.
+[h2][b]You can turn features on and off by clicking the extension icon[/b][/h2]
+Some features have extra settings there too. Please check the description and comments before asking a question - there's a good chance someone already asked it.
 
 [b]What does it do?[/b]
 
@@ -152,7 +153,7 @@ Show or hide user votes, with separate default settings for genres and descripto
 [h3][b]Search and navigation[/b][/h3]
 
 [b]Search Bar Shortcuts[/b]
-Use RYM markup like [Artist21] or [Album42] in the search bar to go straight to a page.
+Use RYM markup like [\Artist21\] or [\Album42\] (without \) in the search bar to go straight to a page.
 
 [b]Focus Search[/b]
 Press '/' to open and focus the search bar when you're not typing in another field.

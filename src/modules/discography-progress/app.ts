@@ -6,16 +6,29 @@ import {
 	readTotal,
 } from "~/shared/artist-discography";
 import {
+	isExcludedRelease,
+	readReleaseFilters,
+} from "~/shared/discography-filters/releases";
+import {
+	type Filter,
+	getFilters,
+	watchFilters,
+} from "~/shared/discography-filters/settings";
+import {
+	getExcludeHiddenReleases,
 	getHideZeroCoverage,
 	getSelectedTypes,
+	watchExcludeHiddenReleases,
 	watchHideZeroCoverage,
 	watchSelectedTypes,
 } from "~/shared/discography-progress/settings";
+import { getModuleEnabled } from "~/shared/page-settings";
 import { type ReleaseType, releaseTypes } from "~/shared/release-types";
 import { waitForDocumentReady } from "~/shared/utils/dom";
 
 type Section = {
 	releases: Releases;
+	releaseFilters: Map<string, Set<Filter>>;
 	total: number;
 	complete: boolean;
 	loading: boolean;
@@ -68,8 +81,23 @@ export async function main(): Promise<void> {
 	const element = document.querySelector<HTMLElement>("#discography");
 	if (!element || document.querySelector(".ebr-discography-overall")) return;
 	const root = element;
-	let selected = await getSelectedTypes();
-	let hideZeroCoverage = await getHideZeroCoverage();
+	const [
+		initialSelected,
+		initialHideZeroCoverage,
+		initialExcludeHiddenReleases,
+		initialHiddenFilters,
+		discographyFiltersEnabled,
+	] = await Promise.all([
+		getSelectedTypes(),
+		getHideZeroCoverage(),
+		getExcludeHiddenReleases(),
+		getFilters(),
+		getModuleEnabled("discographyFilters"),
+	]);
+	let selected = initialSelected;
+	let hideZeroCoverage = initialHideZeroCoverage;
+	let excludeHiddenReleases = initialExcludeHiddenReleases;
+	let hiddenFilters = initialHiddenFilters;
 	const sections = new Map<ReleaseType, Section>();
 	const overall = document.createElement("section");
 	overall.className = "ebr-discography-overall";
@@ -149,16 +177,48 @@ export async function main(): Promise<void> {
 	function renderCategory(type: ReleaseType, section: Section) {
 		const showing = root.querySelector(`#disco_header_showing_${type}`);
 		const header = showing?.closest(".disco_header_top");
+		const releases = filteredReleases(section);
 		const bar = createBar(
 			releaseTypes[type].label,
-			section.releases,
-			section.total,
+			releases,
+			filteredTotal(section),
 			type === "d" || type === "o" ? "watched" : "listened to",
 		);
 		bar.classList.add("ebr-discography-category");
 		if (!section.complete) bar.replaceChildren(createStatus(type, section));
 		header?.classList.add("ebr-discography-heading");
 		header?.append(bar);
+	}
+
+	function excluded(id: string, section: Section): boolean {
+		return (
+			excludeHiddenReleases &&
+			discographyFiltersEnabled &&
+			isExcludedRelease(
+				section.releaseFilters.get(id) ?? new Set(),
+				hiddenFilters,
+			)
+		);
+	}
+
+	function filteredReleases(section: Section): Releases {
+		return new Map(
+			[...section.releases].filter(([id]) => !excluded(id, section)),
+		);
+	}
+
+	function filteredTotal(section: Section): number {
+		return Math.max(
+			0,
+			section.total -
+				[...section.releaseFilters].filter(([, filters]) => {
+					return (
+						excludeHiddenReleases &&
+						discographyFiltersEnabled &&
+						isExcludedRelease(filters, hiddenFilters)
+					);
+				}).length,
+		);
 	}
 
 	function summaryText(incomplete: boolean): string | null {
@@ -207,7 +267,7 @@ export async function main(): Promise<void> {
 			renderCategory(type, section);
 			if (!selected.has(type)) continue;
 			incomplete ||= !section.complete;
-			for (const [id, listened] of section.releases) {
+			for (const [id, listened] of filteredReleases(section)) {
 				combined.set(id, listened);
 			}
 		}
@@ -216,18 +276,24 @@ export async function main(): Promise<void> {
 	}
 
 	async function loadCoverage(type: ReleaseType, section: Section) {
-		const releases = readReleases(await loadSection(type));
+		const loadedSection = await loadSection(type);
+		const releases = readReleases(loadedSection);
 		if (releases.size < section.total) {
 			throw new Error(`Incomplete ${releaseTypes[type].label} response`);
 		}
+		const releaseFilters = readReleaseFilters(loadedSection);
 		// Prefer any edits made on the page while the request was in flight.
 		const container = root.querySelector(`#disco_type_${type}`);
 		if (container) {
 			for (const [id, listened] of readReleases(container)) {
 				releases.set(id, listened);
 			}
+			for (const [id, filters] of readReleaseFilters(container)) {
+				releaseFilters.set(id, filters);
+			}
 		}
 		section.releases = releases;
+		section.releaseFilters = releaseFilters;
 		section.total = releases.size;
 		section.complete = true;
 	}
@@ -273,12 +339,14 @@ export async function main(): Promise<void> {
 			const container = root.querySelector(`#disco_type_${type}`);
 			if (!container) continue;
 			const releases = readReleases(container);
+			const releaseFilters = readReleaseFilters(container);
 			const total = readTotal(root, type);
 			if (total === null) continue;
 			let section = sections.get(type);
 			if (!section) {
 				section = {
 					releases,
+					releaseFilters,
 					total,
 					complete: releases.size >= total,
 					loading: false,
@@ -289,6 +357,9 @@ export async function main(): Promise<void> {
 			} else {
 				for (const [id, listened] of releases) {
 					section.releases.set(id, listened);
+				}
+				for (const [id, filters] of releaseFilters) {
+					section.releaseFilters.set(id, filters);
 				}
 				section.total = Math.max(section.total, total, section.releases.size);
 				section.complete = section.releases.size >= section.total;
@@ -305,6 +376,14 @@ export async function main(): Promise<void> {
 	});
 	watchHideZeroCoverage((next) => {
 		hideZeroCoverage = next;
+		render();
+	});
+	watchExcludeHiddenReleases((next) => {
+		excludeHiddenReleases = next;
+		render();
+	});
+	watchFilters((filter, enabled) => {
+		hiddenFilters = { ...hiddenFilters, [filter]: enabled };
 		render();
 	});
 }

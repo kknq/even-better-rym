@@ -7,6 +7,9 @@ export const moveAlbumId = (titleElement: HTMLElement): void => {
 			":scope > .album_info_outer",
 		)?.rows[0]?.cells[1];
 	const stickyAd = sidebarCell?.querySelector<HTMLElement>(":scope > div");
+	const artistName = titleElement.parentElement?.querySelector<HTMLElement>(
+		".album_info tr:first-child .artist",
+	);
 	if (!albumShortcut) return;
 	const albumId = albumShortcut.value.trim();
 	if (!albumId) return;
@@ -21,6 +24,16 @@ export const moveAlbumId = (titleElement: HTMLElement): void => {
 		sidebarCell.classList.add("ebr-album-id-sidebar");
 		stickyAd.classList.add("ebr-album-id-sticky-ad");
 		stickyAd.before(container);
+		if (artistName) {
+			const labelBounds = albumShortcut.getBoundingClientRect();
+			const artistBounds = artistName.getBoundingClientRect();
+			const verticalOffset =
+				artistBounds.top +
+				artistBounds.height / 2 -
+				labelBounds.top -
+				labelBounds.height / 2;
+			container.style.transform = `translateY(${verticalOffset}px)`;
+		}
 	} else {
 		container.classList.add("ebr-album-id-inline");
 		const colorBar = titleElement.parentElement?.querySelector(

@@ -1,11 +1,14 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-import { fetch } from "~/shared/utils/fetch";
+import { fetch, fetchInPage } from "~/shared/utils/fetch";
 import { withArtistAlias } from "../search-matching";
 import { requestToken } from "./auth";
 import { search } from "./search";
 
-vi.mock("~/shared/utils/fetch", () => ({ fetch: vi.fn() }));
+vi.mock("~/shared/utils/fetch", () => ({
+	fetch: vi.fn(),
+	fetchInPage: vi.fn(),
+}));
 vi.mock("./auth", () => ({ requestToken: vi.fn() }));
 
 const result = (
@@ -45,6 +48,179 @@ const result = (
 	});
 
 describe("Tidal search", () => {
+	test("finds The Dead Don't Die with Tidal's Original Score suffix", async () => {
+		vi.mocked(fetch).mockResolvedValueOnce(
+			result([
+				{
+					id: "wrong-artist",
+					title: "The Dead Don't Die (Original Score)",
+					artist: "Another Artist",
+				},
+				{
+					id: "136402251",
+					title: "The Dead Don't Die (Original Score)",
+					artist: "SQÜRL",
+				},
+			]),
+		);
+		await expect(
+			search({ artist: "SQÜRL", title: "The Dead Don't Die" }),
+		).resolves.toBe("https://tidal.com/browse/album/136402251");
+	});
+
+	test.each([
+		false,
+		true,
+	])("finds Avatar Book 1's animated-series soundtrack (standard=%s)", async (standard) => {
+		const title = "Avatar: The Last Airbender - Book 1: Water";
+		vi.mocked(fetch).mockResolvedValueOnce(
+			result([
+				{
+					id: "wrong-book",
+					title:
+						"Avatar: The Last Airbender - Book 2: Earth (Music From The Animated Series)",
+					artist: "Jeremy Zuckerman",
+				},
+				{
+					id: "wrong-artist",
+					title: `${title} (Music From The Animated Series)`,
+					artist: "Another Artist",
+				},
+				{
+					id: "328090390",
+					title: `${title} (Music From The Animated Series)`,
+					artist: "Jeremy Zuckerman",
+				},
+				...(standard
+					? [{ id: "standard", title, artist: "Jeremy Zuckerman" }]
+					: []),
+			]),
+		);
+		await expect(
+			search({
+				artist: "Jeremy Zuckerman",
+				title,
+				serviceRegions: { tidal: "PL" },
+			}),
+		).resolves.toBe(
+			`https://tidal.com/browse/album/${standard ? "standard" : "328090390"}`,
+		);
+	});
+
+	test("finds Thirtytwobitwhore using the linked artist page's canonical name", async () => {
+		vi.mocked(fetch).mockResolvedValue(
+			result([
+				{
+					id: "327869628",
+					title: "trust me, one day this will all make sense.",
+					artist: "32bitwhore",
+				},
+			]),
+		);
+		vi.mocked(fetchInPage).mockResolvedValueOnce(
+			'<meta itemprop="name" content="32bitwhore"><h1 class="artist_name_hdr">32bitwhore</h1>',
+		);
+		await expect(
+			withArtistAlias(search)({
+				artist: "Thirtytwobitwhore.",
+				title: "Trust Me, One Day This Will All Make Sense.",
+				artistUrls: ["https://rateyourmusic.com/artist/32bitwhore"],
+				serviceRegions: { tidal: "PL" },
+			}),
+		).resolves.toBe("https://tidal.com/browse/album/327869628");
+		expect(
+			vi.mocked(fetch).mock.lastCall?.[0].urlParameters?.["filter[query]"],
+		).toBe("32bitwhore Trust Me, One Day This Will All Make Sense.");
+	});
+
+	test.each([
+		[
+			"Korn",
+			"Korn III: Remember Who You Are",
+			"Korn III: Remember Who You Are (Special Edition)",
+			"4138604",
+		],
+		[
+			"Korn",
+			"The Paradigm Shift",
+			"The Paradigm Shift (World Tour Edition)",
+			"496186890",
+		],
+		[
+			"Korn",
+			"The Path of Totality",
+			"The Path of Totality (Special Edition)",
+			"10695511",
+		],
+		[
+			"Various Artists",
+			"Lost in Translation",
+			"Lost In Translation - Original Soundtrack",
+			"327630",
+		],
+	])("finds the reported Tidal variant for %s / %s", async (artist, title, candidate, id) => {
+		vi.mocked(fetch).mockResolvedValueOnce(
+			result([
+				{ id: "wrong", title: candidate, artist: "Unrelated Artist" },
+				{ id, title: candidate, artist },
+			]),
+		);
+		await expect(
+			search({ artist, title, serviceRegions: { tidal: "PL" } }),
+		).resolves.toBe(`https://tidal.com/browse/album/${id}`);
+	});
+
+	test.each([
+		"(Special Edition)",
+		"(World Tour Edition)",
+		"(Deluxe Edition)",
+		"(2024 Remaster)",
+	])("prefers the standard album over %s", async (suffix) => {
+		vi.mocked(fetch).mockResolvedValueOnce(
+			result([
+				{ id: "edition", title: `Album ${suffix}`, artist: "Artist" },
+				{ id: "standard", title: "Album", artist: "Artist" },
+			]),
+		);
+		await expect(search({ artist: "Artist", title: "Album" })).resolves.toBe(
+			"https://tidal.com/browse/album/standard",
+		);
+	});
+
+	test.each([
+		"Album (World Tour Live)",
+		"Album (Special Edition) Live",
+		"Another Album (Special Edition)",
+		"Album - Original Soundtrack Remix",
+	])("rejects non-equivalent edition or soundtrack titles: %s", async (title) => {
+		vi.mocked(fetch).mockResolvedValue(
+			result([{ id: "1", title, artist: "Artist" }]),
+		);
+		await expect(
+			search({ artist: "Artist", title: "Album" }),
+		).resolves.toBeUndefined();
+	});
+
+	test("does not guess a renamed artist but accepts a supplied alias", async () => {
+		vi.mocked(fetch).mockResolvedValue(
+			result([
+				{
+					id: "327869628",
+					title: "trust me, one day this will all make sense.",
+					artist: "32bitwhore",
+				},
+			]),
+		);
+		const metadata = {
+			artist: "Thirtytwobitwhore.",
+			title: "Trust Me, One Day This Will All Make Sense.",
+		};
+		await expect(search(metadata)).resolves.toBeUndefined();
+		await expect(
+			search({ ...metadata, artistAlias: "32bitwhore" }),
+		).resolves.toBe("https://tidal.com/browse/album/327869628");
+	});
+
 	test("matches EP label formatting but prefers an exact title", async () => {
 		vi.mocked(fetch).mockResolvedValueOnce(
 			result([
@@ -756,3 +932,4 @@ describe("Tidal search", () => {
 		);
 	});
 });
+// @vitest-environment jsdom

@@ -1,4 +1,7 @@
+// @vitest-environment jsdom
+
 import { describe, expect, test, vi } from "vitest";
+import { waitForElement } from "~/shared/utils/dom";
 
 vi.mock("~/shared/services", () => ({ SEARCHABLES: [] }));
 vi.mock("~/shared/utils/dom", () => ({
@@ -8,7 +11,20 @@ vi.mock("~/shared/utils/dom", () => ({
 }));
 vi.mock("~/shared/utils/fetch", () => ({ fetchInPage: vi.fn() }));
 
-import { getFullLink } from "./use-page-data";
+import { getArtist, getFullLink } from "./use-page-data";
+
+test("retains linked artist URLs for lazy canonical-name fallback", async () => {
+	document.body.innerHTML =
+		'<div class="album_artist_small"><a class="artist" href="/artist/32bitwhore">Thirtytwobitwhore.</a></div>';
+	const element = document.querySelector<HTMLAnchorElement>("a.artist");
+	if (!element) throw new Error("Missing test artist");
+	vi.mocked(waitForElement).mockResolvedValueOnce(element);
+	await expect(getArtist()).resolves.toEqual({
+		artist: "Thirtytwobitwhore.",
+		artistUrls: ["https://rateyourmusic.com/artist/32bitwhore"],
+	});
+	document.body.innerHTML = "";
+});
 
 const appleMusicLink = {
 	album: "album-name",

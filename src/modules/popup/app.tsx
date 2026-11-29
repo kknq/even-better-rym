@@ -10,6 +10,7 @@ import { DebugOptions } from "./debug-options";
 import { DiscographyOrderView } from "./discography-order-view";
 import { DiscographyProgressView } from "./discography-progress-view";
 import { ReferenceLinksView } from "./reference-links-view";
+import { ReleaseThemeView } from "./release-theme-view";
 import { ShortcutView } from "./shortcut-view";
 import { StreamLinksView } from "./stream-links-view";
 import { styles } from "./styles";
@@ -26,6 +27,7 @@ type View =
 	| "hideReviews"
 	| "hideVotes"
 	| "referenceLinks"
+	| "releaseTheme"
 	| "streamLinks"
 	| "trackTags"
 	| "discographyProgress"
@@ -40,6 +42,7 @@ const viewTitles: Record<View, string> = {
 	hideReviews: "Hide Reviews",
 	hideVotes: "Hide Votes",
 	referenceLinks: "External Reference Links",
+	releaseTheme: "Cover-Based Release Themes (beta)",
 	streamLinks: "Suggested Streaming Links",
 	trackTags: "Track Genres and Descriptors (beta)",
 	discographyProgress: "Discography Progress",
@@ -55,6 +58,7 @@ const viewSubtitles: Record<View, string> = {
 	hideReviews: "Configure visibility",
 	hideVotes: "Configure visibility",
 	referenceLinks: "Customize button colors",
+	releaseTheme: "Customize release page backgrounds",
 	streamLinks: "Customize streaming icon colors",
 	trackTags: "Choose when to load",
 	discographyProgress: "Choose overall coverage release types",
@@ -230,6 +234,8 @@ function SettingsContent({
 			return <ReferenceLinksView onSettingsChange={onSettingsChange} />;
 		case "streamLinks":
 			return <StreamLinksView onSettingsChange={onSettingsChange} />;
+		case "releaseTheme":
+			return <ReleaseThemeView onSettingsChange={onSettingsChange} />;
 		case "trackTags":
 			return <TrackTagsView onSettingsChange={onSettingsChange} />;
 		case "hideRatings":
@@ -316,6 +322,7 @@ function FeatureList({
 										key === "wikipedia" ||
 										key === "discogsSearch" ||
 										key === "streamLinks" ||
+										key === "releaseTheme" ||
 										key === "trackTags" ||
 										key === "discographyProgress" ||
 										key === "discographyOrder" ||

@@ -1,5 +1,5 @@
 import { expect, test, vi } from "vitest";
-
+import { getCanonicalSearchArtist } from "../search-artist";
 import {
 	getAlbumSearchQuery,
 	getSearchTitleVariants,
@@ -10,6 +10,7 @@ import {
 	isExpandedTitle,
 	isReissueTitle,
 	isSoundtrackTitle,
+	matchesArtistCollaboration,
 	normalizeSearchArtist,
 	normalizeSearchText,
 	normalizeSearchTitle,
@@ -17,6 +18,122 @@ import {
 	withSearchTitleVariants,
 } from "./search-matching";
 import type { SearchFunction } from "./types";
+
+test("recognizes only the complete animated-series soundtrack label", () => {
+	const title = "Avatar: The Last Airbender - Book 1: Water";
+	expect(
+		isSoundtrackTitle(`${title} (Music From The Animated Series)`, title),
+	).toBe(true);
+	expect(
+		isSoundtrackTitle(
+			`${title} (Music From The Animated Series) Deluxe`,
+			title,
+		),
+	).toBe(false);
+	expect(
+		isSoundtrackTitle(`${title} (Music From Another Animated Series)`, title),
+	).toBe(false);
+	expect(
+		isSoundtrackTitle(
+			"Avatar: The Last Airbender - Book 2: Earth (Music From The Animated Series)",
+			title,
+		),
+	).toBe(false);
+});
+
+test("handles long whitespace runs in volume titles and collaboration credits", () => {
+	const spaces = " ".repeat(200_000);
+	expect(normalizeSearchTitle(`Album${spaces}: Volume 1 - Music`)).toBe(
+		"album vol. 1 music",
+	);
+	expect(getSearchTitleVariants(`Album${spaces}: Volume 1 - Music`)).toContain(
+		"Album, Vol. 1: Music",
+	);
+	expect(getSearchTitleVariants(`Album${spaces}, Vol. 1: Music`)).toContain(
+		"Album: Volume 1 - Music",
+	);
+	expect(
+		matchesArtistCollaboration(
+			`First${spaces}&${spaces}Second`,
+			"Second & First",
+		),
+	).toBe(true);
+	expect(
+		matchesArtistCollaboration(`First${spaces}Second`, "First & Second"),
+	).toBe(false);
+});
+
+vi.mock("../search-artist", () => ({ getCanonicalSearchArtist: vi.fn() }));
+
+test("resolves canonical artists only after existing searches fail", async () => {
+	vi.mocked(getCanonicalSearchArtist).mockResolvedValueOnce("32bitwhore");
+	const search = vi
+		.fn<SearchFunction>()
+		.mockResolvedValueOnce(undefined)
+		.mockResolvedValueOnce("found");
+	const urls = ["https://rateyourmusic.com/artist/32bitwhore"];
+	await expect(
+		withArtistAlias(search)({
+			artist: "Thirtytwobitwhore.",
+			title: "Album",
+			artistUrls: urls,
+		}),
+	).resolves.toBe("found");
+	expect(getCanonicalSearchArtist).toHaveBeenCalledWith(urls);
+	expect(search.mock.calls[1][0]).toMatchObject({
+		artist: "32bitwhore",
+		artistAlias: "Thirtytwobitwhore.",
+		title: "Album",
+	});
+});
+
+test("does not resolve a canonical name when the credited name matches", async () => {
+	vi.mocked(getCanonicalSearchArtist).mockClear();
+	const search = vi.fn<SearchFunction>().mockResolvedValue("found");
+	await expect(
+		withArtistAlias(search)({
+			artist: "Artist",
+			title: "Album",
+			artistUrls: ["https://rateyourmusic.com/artist/artist"],
+		}),
+	).resolves.toBe("found");
+	expect(getCanonicalSearchArtist).not.toHaveBeenCalled();
+});
+
+test("surfaces canonical artist lookup failures", async () => {
+	vi.mocked(getCanonicalSearchArtist).mockRejectedValueOnce(
+		new Error("Request failed"),
+	);
+	await expect(
+		withArtistAlias(vi.fn<SearchFunction>().mockResolvedValue(undefined))({
+			artist: "Artist",
+			title: "Album",
+			artistUrls: ["https://rateyourmusic.com/artist/artist"],
+		}),
+	).rejects.toThrow("Request failed");
+});
+
+test.each([
+	"(Special Edition)",
+	"[World Tour Edition]",
+	"- Special Edition",
+])("recognizes constrained edition labels: %s", (suffix) => {
+	expect(isEditionTitle(`Album ${suffix}`, "Album")).toBe(true);
+	expect(isEditionTitle(`Other Album ${suffix}`, "Album")).toBe(false);
+	expect(isEditionTitle(`Album ${suffix} Live`, "Album")).toBe(false);
+});
+
+test.each([
+	"Original Soundtrack",
+	"Official Soundtrack",
+	"Original Motion Picture Soundtrack",
+	"Original Video Game Soundtrack",
+])("recognizes dash-separated soundtrack labels: %s", (label) => {
+	expect(isSoundtrackTitle(`Album - ${label}`, "Album")).toBe(true);
+	expect(isSoundtrackTitle(`Album – ${label}`, "Album")).toBe(true);
+	expect(isSoundtrackTitle(`Album - ${label} Remixes`, "Album")).toBe(false);
+	expect(isSoundtrackTitle(`Album - Unofficial ${label}`, "Album")).toBe(false);
+});
 
 test.each([
 	"Pass Down EP",
@@ -157,6 +274,7 @@ test.each([
 	"Official Soundtrack",
 	"Original Motion Picture Soundtrack",
 	"Original Video Game Soundtrack",
+	"Original Score",
 ])("recognizes shared soundtrack titles: %s", (label) => {
 	expect(isSoundtrackTitle(`Album (${label})`, "Album")).toBe(true);
 });

@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useState } from "preact/hooks";
 import {
 	getLoadOnDemand,
+	getTrackTagContent,
+	isTrackTagContent,
 	setLoadOnDemand,
+	setTrackTagContent,
+	type TrackTagContent,
 } from "~/modules/track-tags/settings";
 import { styles } from "./styles";
 import { Toggle } from "./toggle";
@@ -10,13 +14,19 @@ export function TrackTagsView({
 	onSettingsChange,
 }: Readonly<{ onSettingsChange: () => void }>) {
 	const [onDemand, setOnDemand] = useState<boolean | null>(null);
+	const [content, setContent] = useState<TrackTagContent>("both");
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState("");
 
 	const load = useCallback(async () => {
 		setError("");
 		try {
-			setOnDemand(await getLoadOnDemand());
+			const [demand, selectedContent] = await Promise.all([
+				getLoadOnDemand(),
+				getTrackTagContent(),
+			]);
+			setContent(selectedContent);
+			setOnDemand(demand);
 		} catch (error) {
 			console.error("EvenBetterRYM: could not load track tag settings", error);
 			setError("Could not load track tag settings.");
@@ -34,6 +44,22 @@ export function TrackTagsView({
 		try {
 			await setLoadOnDemand(!onDemand);
 			setOnDemand(!onDemand);
+			onSettingsChange();
+		} catch (error) {
+			console.error("EvenBetterRYM: could not save track tag settings", error);
+			setError("Could not save track tag settings. Please try again.");
+		} finally {
+			setSaving(false);
+		}
+	};
+
+	const changeContent = async (value: string) => {
+		if (!isTrackTagContent(value) || saving) return;
+		setSaving(true);
+		setError("");
+		try {
+			await setTrackTagContent(value);
+			setContent(value);
 			onSettingsChange();
 		} catch (error) {
 			console.error("EvenBetterRYM: could not save track tag settings", error);
@@ -62,11 +88,23 @@ export function TrackTagsView({
 				loadingContent
 			) : (
 				<>
-					<p>
-						Choose when track genres and descriptors load on release and song
-						pages.
-					</p>
+					<p>Choose what to load and when on release and song pages.</p>
 					<div style={styles.card}>
+						<label style={{ ...styles.selectRow, ...styles.rowDivider }}>
+							<span style={styles.label}>Track metadata</span>
+							<select
+								style={styles.select}
+								value={content}
+								disabled={saving}
+								onChange={(event) =>
+									void changeContent(event.currentTarget.value)
+								}
+							>
+								<option value="both">Genres and descriptors</option>
+								<option value="genres">Genres only</option>
+								<option value="descriptors">Descriptors only</option>
+							</select>
+						</label>
 						<label style={styles.row}>
 							<span id="track-tags-on-demand-label" style={styles.label}>
 								Load only after clicking a button

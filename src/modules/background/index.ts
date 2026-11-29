@@ -15,12 +15,18 @@ import { discogsSearch } from "./discogs-search";
 import { download } from "./download";
 import { backgroundFetch } from "./fetch";
 import { script } from "./script";
-import { spotifySearch } from "./spotify-search";
+import { clearSpotifySearchFailures, spotifySearch } from "./spotify-search";
 import { tidalCredits } from "./tidal-credits";
 import { wikipediaSearch } from "./wikipedia-search";
 
 const CHART_PAGE_PATTERN = "*://*.rateyourmusic.com/charts/*";
 const CHANGELOG_PATH = "changelog.html";
+
+const isClearSpotifyLogsMessage = (message: unknown): boolean =>
+	typeof message === "object" &&
+	message !== null &&
+	"type" in message &&
+	message.type === "clearSpotifySearchFailures";
 
 browser.runtime.onInstalled.addListener((details) => {
 	if (details.reason !== "update") return;
@@ -63,6 +69,15 @@ const broadcastKeybindingsChanged = async (value: string): Promise<void> => {
 };
 
 browser.runtime.onMessage.addListener((message, sender) => {
+	if (isClearSpotifyLogsMessage(message) && sender.id === browser.runtime.id) {
+		return clearSpotifySearchFailures().then(
+			() => ({ ok: true }),
+			(error: unknown) => {
+				console.error("EvenBetterRYM: could not clear Spotify logs", error);
+				return { ok: false };
+			},
+		);
+	}
 	if (isKeybindingsChangedMessage(message)) {
 		void broadcastKeybindingsChanged(message.data.value);
 		return undefined;

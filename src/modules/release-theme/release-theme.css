@@ -9,6 +9,20 @@ html#page_release.ebr-release-theme {
 	--ebr-theme-link: var(--ebr-release-theme-light-link);
 }
 
+html#page_release.ebr-release-theme-background-gradient
+	body#page_body.has_background_image {
+	background-image: var(--ebr-release-theme-background-gradient) !important;
+	background-size: 100% 100% !important;
+	background-position: center top !important;
+	background-repeat: no-repeat !important;
+}
+
+html#page_release.ebr-release-theme-background-solid
+	body#page_body.has_background_image {
+	background-color: var(--ebr-release-theme-background-solid) !important;
+	background-image: none !important;
+}
+
 html#page_release.ebr-release-theme:is(
 		.theme_night,
 		.theme_eve,

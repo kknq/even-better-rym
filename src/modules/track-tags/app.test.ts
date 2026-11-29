@@ -8,13 +8,17 @@ const mocks = vi.hoisted(() => ({
 	get: vi.fn(),
 	set: vi.fn(),
 	onDemand: vi.fn(),
+	content: vi.fn(),
 }));
 vi.mock("~/shared/utils/cache", () => ({ get: mocks.get, set: mocks.set }));
 vi.mock("~/shared/utils/fetch", () => ({ fetchInPage: mocks.fetch }));
 vi.mock("~/shared/utils/dom", () => ({
 	waitForDocumentReady: () => Promise.resolve(),
 }));
-vi.mock("./settings", () => ({ getLoadOnDemand: mocks.onDemand }));
+vi.mock("./settings", () => ({
+	getLoadOnDemand: mocks.onDemand,
+	getTrackTagContent: mocks.content,
+}));
 
 import { main } from "./app";
 
@@ -35,6 +39,22 @@ const track = `<li class="track"><div class="tracklist_title"><a class="song" hr
 const release = `<a href="/rgenre/set?album_id=123">Genres</a>
 	<div class="section_tracklisting"><div class="release_page_header"><h2>Track listing</h2><div class="track_credit_show_link">Show track credits</div></div><ul id="tracks">${track}</ul></div>
 	<div class="section_tracklisting"><div class="release_page_header"><h2>Track listing</h2><div class="track_credit_show_link">Show track credits</div></div><ul id="tracks_mobile">${track}</ul></div>`;
+const splitSongs = [
+	{ artistId: "21095", artist: "Color Filter", title: "Painter From New York" },
+	{ artistId: "14287", artist: "Sweet Trip", title: "Aah! Sealife" },
+	{ artistId: "53440", artist: "Junior Varsity KM", title: "Flotation Nation" },
+	{ artistId: "37486", artist: "Technicolor", title: "Paper or Plastic?" },
+];
+const splitTrack = (
+	{ artistId, artist, title }: (typeof splitSongs)[number],
+	index: number,
+) =>
+	`<li class="track"><div class="tracklist_title"><span><span class="rendered_text"><a class="artist" title="[Artist${artistId}]">${artist}</a></span><a class="song" href="/song/artist/track-${index}"> - ${title}</a></span></div></li>`;
+const splitRelease = `<a href="/rgenre/set?album_id=123">Genres</a>
+	<div class="section_tracklisting"><div class="release_page_header"><h2>Track listing</h2></div><ul id="tracks">${splitSongs.map(splitTrack).join("")}</ul></div>
+	<div class="section_tracklisting"><div class="release_page_header"><h2>Track listing</h2></div><ul id="tracks_mobile">${splitSongs.map(splitTrack).join("")}</ul></div>`;
+const splitVotingPage = `${page.slice(0, page.indexOf("<ul"))}
+	<ul class="trackselector">${splitSongs.map(({ artistId, title }, index) => `<li class="trackselect_btn" id="trackselect_btn_${index + 1}"><span class="tracknum">${index + 1}</span> [Artist${artistId}] - ${title}</li>`).join("")}</ul>`;
 const song = `<section id="page_song_temp_section_header"><div class="page_song_header_art"></div><div class="page_song_header_main_info"><div class="page_song_header_info"><h2 class="page_song_header_info_artist">Artist</h2>
 	<div class="page_song_header_info_genre"><div class="page_song_header_info_genre_item_primary"><a href="/genre/old/">Old genre</a></div></div>
 	<div class="page_song_header_info_rest">Song details</div></div></div><div class="page_song_temp_section_media_links"></div></section>
@@ -47,6 +67,7 @@ beforeEach(() => {
 	mocks.values.clear();
 	mocks.fetch.mockReset();
 	mocks.onDemand.mockReset().mockResolvedValue(false);
+	mocks.content.mockReset().mockResolvedValue("both");
 	mocks.get
 		.mockReset()
 		.mockImplementation((key: string) =>
@@ -66,6 +87,154 @@ afterEach(() => {
 });
 
 describe("track tags", () => {
+	test("matches split-release tracks when RYM prefixes artist IDs", async () => {
+		window.history.replaceState({}, "", "/release/ep/artist/drum-and-bliss/");
+		document.body.innerHTML = splitRelease;
+		mocks.fetch.mockImplementation(
+			(request: { method?: string; body?: string }) => {
+				if (!request.method) return Promise.resolve(splitVotingPage);
+				const action = new URLSearchParams(request.body).get("action");
+				return Promise.resolve(
+					action?.startsWith("RefreshGenre2|") ? genres : descriptors,
+				);
+			},
+		);
+
+		const loading = main();
+		await vi.advanceTimersByTimeAsync(12_000);
+		await loading;
+
+		expect(mocks.fetch).toHaveBeenCalledTimes(9);
+		expect(mocks.values.get("track-tags.v1.index.123")).toEqual(
+			splitSongs.map(({ artistId, title }, index) => ({
+				id: String(index + 1),
+				title: `[Artist${artistId}] - ${title}`,
+			})),
+		);
+		expect(
+			document.querySelectorAll("#tracks > .track > .ebr-track-tags"),
+		).toHaveLength(4);
+		expect(
+			document.querySelectorAll("#tracks_mobile > .track > .ebr-track-tags"),
+		).toHaveLength(4);
+		for (const tags of document.querySelectorAll(".track > .ebr-track-tags")) {
+			expect(tags.textContent).toBe("Rockenergetic");
+		}
+		const actions = mocks.fetch.mock.calls
+			.slice(1)
+			.map(([request]) => new URLSearchParams(request.body).get("action"));
+		expect(actions).toEqual(
+			splitSongs.flatMap((_, index) => [
+				`RefreshGenre2|example|123|l|g|${index + 1}`,
+				`RefreshDescriptor2|example|123|l|${index + 1}`,
+			]),
+		);
+	});
+
+	test.each([
+		"genres",
+		"descriptors",
+	] as const)("requests only %s, then reuses that cache when both are selected", async (content) => {
+		mocks.content.mockResolvedValue(content);
+		mocks.fetch.mockImplementation(
+			(request: { method?: string; body?: string }) =>
+				Promise.resolve(
+					!request.method
+						? page
+						: new URLSearchParams(request.body)
+									.get("action")
+									?.startsWith("RefreshGenre2|")
+							? genres
+							: descriptors,
+				),
+		);
+		const first = main();
+		await vi.advanceTimersByTimeAsync(3000);
+		await first;
+		expect(mocks.fetch).toHaveBeenCalledTimes(2);
+		const action = new URLSearchParams(mocks.fetch.mock.calls[1][0].body).get(
+			"action",
+		);
+		expect(action).toContain(
+			content === "genres" ? "RefreshGenre2|" : "RefreshDescriptor2|",
+		);
+		expect(
+			document.querySelector(".track > .ebr-track-tags")?.textContent,
+		).toBe(content === "genres" ? "Rock" : "energetic");
+
+		window.history.replaceState({}, "", "/song/artist/first/");
+		document.body.innerHTML = song;
+		mocks.content.mockResolvedValue("both");
+		const second = main();
+		await vi.advanceTimersByTimeAsync(3000);
+		await second;
+		expect(mocks.fetch).toHaveBeenCalledTimes(4);
+		expect(
+			new URLSearchParams(mocks.fetch.mock.calls[3][0].body).get("action"),
+		).toContain(
+			content === "genres" ? "RefreshDescriptor2|" : "RefreshGenre2|",
+		);
+		expect(
+			document.querySelector(".page_song_header_info > .ebr-track-tags")
+				?.textContent,
+		).toBe("Rockenergetic");
+	});
+
+	test("keeps the original song genre when loading only descriptors", async () => {
+		mocks.content.mockResolvedValue("descriptors");
+		mocks.values.set("track-tags.v1.index.123", [{ id: "1", title: "First" }]);
+		mocks.values.set("track-tags.v2.123.1", {
+			primary: [{ name: "Rock", path: "/genre/rock/", isScene: false }],
+			secondary: [],
+			descriptors: ["warm"],
+		});
+		window.history.replaceState({}, "", "/song/artist/first/");
+		document.body.innerHTML = song;
+		await main();
+		const original = document.querySelector(".page_song_header_info_genre");
+		expect(original?.textContent).toBe("Old genre");
+		expect(original?.nextElementSibling?.textContent).toBe("warm");
+		expect(mocks.fetch).not.toHaveBeenCalled();
+	});
+
+	test("keeps successfully fetched genres cached if descriptors fail", async () => {
+		mocks.fetch.mockImplementation(
+			(request: { method?: string; body?: string }) => {
+				if (!request.method) return Promise.resolve(page);
+				if (
+					new URLSearchParams(request.body)
+						.get("action")
+						?.startsWith("RefreshGenre2|")
+				) {
+					return Promise.resolve(genres);
+				}
+				return Promise.reject(new Error("HTTP 429"));
+			},
+		);
+		vi.spyOn(console, "error").mockImplementation(() => undefined);
+		const loading = main();
+		await vi.advanceTimersByTimeAsync(3000);
+		await loading;
+		expect(mocks.values.has("track-tags.v2.123.1.genres")).toBe(true);
+		expect(mocks.values.has("track-tags.v2.123.1.descriptors")).toBe(false);
+		expect(
+			document.querySelector(".ebr-track-tags-status")?.textContent,
+		).toContain("HTTP 429");
+	});
+
+	test.each([
+		"genres",
+		"descriptors",
+	] as const)("uses the selected content in the on-demand button", async (content) => {
+		mocks.content.mockResolvedValue(content);
+		mocks.onDemand.mockResolvedValue(true);
+		await main();
+		expect(document.querySelector(".ebr-track-tags-load")?.textContent).toBe(
+			`Load track ${content}`,
+		);
+		expect(mocks.fetch).not.toHaveBeenCalled();
+	});
+
 	test("loads requests sequentially, renders both layouts, and reuses the week-long cache", async () => {
 		const times: number[] = [];
 		mocks.fetch.mockImplementation(
@@ -89,7 +258,7 @@ describe("track tags", () => {
 		expect(times[1] - times[0]).toBeGreaterThanOrEqual(1050);
 		expect(times[2] - times[1]).toBeGreaterThanOrEqual(750);
 		expect(mocks.set).toHaveBeenCalledWith(
-			"track-tags.v2.123.1",
+			"track-tags.v2.123.1.descriptors",
 			expect.objectContaining({ descriptors: ["energetic"] }),
 			604800000,
 		);
@@ -225,7 +394,8 @@ describe("track tags", () => {
 		await vi.advanceTimersByTimeAsync(3000);
 		await loading;
 		expect(mocks.fetch).toHaveBeenCalledTimes(3);
-		expect(mocks.values.has("track-tags.v2.123.1")).toBe(true);
+		expect(mocks.values.has("track-tags.v2.123.1.genres")).toBe(true);
+		expect(mocks.values.has("track-tags.v2.123.1.descriptors")).toBe(true);
 
 		if (firstPage === "song") {
 			window.history.replaceState({}, "", "/release/album/artist/example/");
@@ -535,7 +705,7 @@ describe("track tags", () => {
 		await loading;
 		expect(mocks.fetch).toHaveBeenCalledTimes(3);
 		expect(mocks.set).toHaveBeenCalledWith(
-			"track-tags.v2.123.1",
+			"track-tags.v2.123.1.genres",
 			expect.objectContaining({
 				primary: [{ name: "Rock", path: "/genre/rock/", isScene: false }],
 			}),
