@@ -10,7 +10,7 @@ export function ServiceSelector<S extends Service>({
 }: Readonly<{
 	services: S[];
 	selected: S | undefined;
-	onSelect: (service: S) => void;
+	onSelect?: (service: S) => void;
 }>): VNode {
 	return (
 		<div
@@ -23,27 +23,48 @@ export function ServiceSelector<S extends Service>({
 			}}
 		>
 			{services.map((service) => (
-				<ServiceButton
+				<ServiceIcon
 					key={service.id}
 					service={service}
 					isSelected={service.id === selected?.id}
-					onClick={() => onSelect(service)}
+					onClick={onSelect ? () => onSelect(service) : undefined}
 				/>
 			))}
 		</div>
 	);
 }
 
-function ServiceButton<S extends Service>({
+function ServiceIcon<S extends Service>({
 	service,
 	isSelected,
 	onClick,
 }: Readonly<{
 	service: S;
 	isSelected: boolean;
-	onClick: () => void;
+	onClick?: () => void;
 }>) {
 	const [isHovered, setHovered] = useState<boolean>(false);
+
+	if (!onClick) {
+		return (
+			<span
+				role="img"
+				aria-label={`${service.name}${isSelected ? " (recognized)" : ""}`}
+				title={service.name}
+				style={{
+					width: 32,
+					height: 32,
+					flexShrink: 0,
+					color: "var(--mono-3)",
+					fontSize: 0,
+					opacity: isSelected ? 0.8 : 0.2,
+					transition: "opacity 0.2s",
+				}}
+			>
+				{service.icon({ "aria-hidden": true })}
+			</span>
+		);
+	}
 
 	const selectedOpacity = isHovered ? 1 : 0.8;
 	const unselectedOpacity = isHovered ? 0.3 : 0.2;

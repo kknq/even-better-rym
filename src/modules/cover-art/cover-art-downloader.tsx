@@ -4,6 +4,7 @@ import { ServiceLinkForm } from "~/shared/components/service-link-form";
 import { RESOLVABLES } from "~/shared/services";
 import type { ResolveData } from "~/shared/services/types";
 import { useReleaseInfo } from "~/shared/use-release-info";
+import { getCoverArtFilename } from "~/shared/utils/cover-art-filename";
 import { download } from "~/shared/utils/download";
 import type { OneShot } from "~/shared/utils/one-shot";
 import {
@@ -23,7 +24,7 @@ export function CoverArtDownloader() {
 		const handleDownload = async (data: ResolveData) => {
 			const { coverArt, url } = data;
 			if (coverArt) {
-				const filename = getFilename(data);
+				const filename = getCoverArtFilename(data);
 				await download(coverArt.map((url) => ({ url, filename })));
 
 				if (url) {
@@ -77,13 +78,3 @@ export function CoverArtDownloader() {
 		</>
 	);
 }
-
-const getFilename = ({ title, artists }: ResolveData) => {
-	let filename = "";
-	if (artists && artists.length > 0) filename += artists.join(", ");
-	if (title) {
-		if (artists && artists.length > 0) filename += " - ";
-		filename += title;
-	}
-	return filename.length === 0 ? "cover" : filename;
-};

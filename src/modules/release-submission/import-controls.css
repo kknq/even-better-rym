@@ -1,0 +1,69 @@
+#even-better-rym .submit_step_box form > input[type="submit"] {
+	align-self: flex-start;
+	box-sizing: border-box;
+	height: 96px;
+}
+
+.ebr-import-capitalization,
+.ebr-import-extra-options label {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.ebr-import-summary {
+	text-align: center;
+	cursor: pointer;
+}
+
+#brym-release-options {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	align-items: center;
+	width: 100%;
+	margin-top: 0.5em;
+}
+
+#brym-release-options table {
+	border-collapse: collapse;
+}
+
+#brym-release-options th,
+#brym-release-options td {
+	border: 1px solid currentColor;
+	padding: 0.25em 0.5em;
+}
+
+#brym-release-options th:first-child,
+#brym-release-options td:first-child {
+	text-align: left;
+}
+
+#brym-release-options td:nth-child(2) {
+	text-align: center;
+}
+
+#brym-release-options .ebr-import-table-header th {
+	background-color: rgba(0, 0, 0, 0.12);
+	font-weight: bold;
+}
+
+#brym-release-options tbody label {
+	font-weight: normal;
+}
+
+.ebr-import-extra-options {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex-wrap: wrap;
+	gap: 0.5em;
+}
+
+html:is(.theme_night, .theme_eve, .theme_darkgray)
+	#brym-release-options
+	.ebr-import-table-header
+	th {
+	background-color: rgba(0, 0, 0, 0.25);
+}
