@@ -1,10 +1,11 @@
 import { render } from "preact";
-import { useCallback, useState } from "preact/hooks";
+import { useCallback, useLayoutEffect, useRef, useState } from "preact/hooks";
 
 import { ServiceLinkForm } from "~/shared/components/service-link-form";
 import { RESOLVABLES } from "~/shared/services";
-import type { Resolvable, ResolveData, Service } from "~/shared/services/types";
+import type { Resolvable, Service } from "~/shared/services/types";
 import { useReleaseInfo } from "~/shared/use-release-info";
+import { getCoverArtFilename } from "~/shared/utils/cover-art-filename";
 import { waitForElement } from "~/shared/utils/dom";
 import { download } from "~/shared/utils/download";
 import { isComplete } from "~/shared/utils/one-shot";
@@ -46,7 +47,7 @@ function Import() {
 				setImportWarnings(info.data.warnings ?? []);
 
 				if (formOptions.downloadArt && info.data.coverArt) {
-					const filename = getFilename(info.data);
+					const filename = getCoverArtFilename(info.data);
 					await download(info.data.coverArt.map((url) => ({ url, filename })));
 				}
 			}
@@ -63,6 +64,7 @@ function Import() {
 				<ServiceLinkForm
 					services={RESOLVABLES}
 					submitText="Import"
+					autoDetectOnly
 					data={info}
 					onSubmit={fetchInfoOuter}
 				>
@@ -79,22 +81,24 @@ function Import() {
 	);
 }
 
-function getFilename({ title, artists }: ResolveData) {
-	let filename = "";
-	if (artists && artists.length > 0) filename += artists.join(", ");
-	if (title) {
-		if (artists && artists.length > 0) filename += " - ";
-		filename += title;
-	}
-	return filename.length === 0 ? "cover" : filename;
-}
-
-function ImportOptionsForm({
+export function ImportOptionsForm({
 	onOptionsUpdate,
 }: Readonly<{
 	onOptionsUpdate?: (options: ImportOptions) => void;
 }>) {
 	const [options, setOptions_] = useState(DEFAULT_FORM_OPTIONS);
+	const selectAllRef = useRef<HTMLInputElement>(null);
+	const selectedFields = Object.values(options.fillFields).filter(
+		Boolean,
+	).length;
+	const allSelected = selectedFields === Object.keys(FIELDS_MAP).length;
+	const partiallySelected = selectedFields > 0 && !allSelected;
+
+	useLayoutEffect(() => {
+		if (selectAllRef.current) {
+			selectAllRef.current.indeterminate = partiallySelected;
+		}
+	}, [partiallySelected]);
 
 	const setOptions = (newOptions: ImportOptions) => {
 		setOptions_(newOptions);
@@ -105,10 +109,7 @@ function ImportOptionsForm({
 
 	return (
 		<>
-			<label
-				htmlFor="brym-capitalize"
-				style={{ display: "flex", alignItems: "center", gap: 4 }}
-			>
+			<label htmlFor="brym-capitalize" className="ebr-import-capitalization">
 				<span>Capitalization:</span>
 				<select
 					value={options.capitalization}
@@ -128,86 +129,89 @@ function ImportOptionsForm({
 				</select>
 			</label>
 			<details>
-				<summary
-					style={{
-						textAlign: "center",
-						cursor: "pointer",
-					}}
-				>
-					Advanced Options
-				</summary>
-				<div
-					id="brym-release-options"
-					style={{
-						display: "flex",
-						flexDirection: "column",
-						gap: 4,
-						alignItems: "center",
-						width: "100%",
-						marginTop: "0.5em",
-					}}
-				>
-					<hr style="width:100%;margin-bottom:0.5em" />
-					<label
-						htmlFor="brym-downloadart"
-						style={{ display: "flex", alignItems: "center", gap: 4 }}
-					>
-						<span>Download Cover Art:</span>
-						<input
-							type="checkbox"
-							checked={options.downloadArt}
-							onChange={(event) =>
-								setOptions({
-									...options,
-									downloadArt: (event.target as HTMLInputElement).checked,
-								})
-							}
-						/>
-					</label>
-					<label
-						htmlFor="brym-preserve-track-lengths"
-						style={{ display: "flex", alignItems: "center", gap: 4 }}
-					>
-						<span>Preserve Track Lengths:</span>
-						<input
-							id="brym-preserve-track-lengths"
-							type="checkbox"
-							checked={options.preserveTrackLengths}
-							onChange={(event) =>
-								setOptions({
-									...options,
-									preserveTrackLengths: (event.target as HTMLInputElement)
-										.checked,
-								})
-							}
-						/>
-					</label>
-					<hr style="width:100%;margin-bottom:0.5em" />
-					{(Object.keys(FIELDS_MAP) as FillField[]).map((field) => (
-						<label
-							key={field}
-							style={{ display: "flex", alignItems: "center", gap: 4 }}
-						>
-							<span>{FIELDS_MAP[field]}:</span>
+				<summary className="ebr-import-summary">Advanced Options</summary>
+				<div id="brym-release-options">
+					<table>
+						<thead className="ebr-import-table-header">
+							<tr>
+								<th scope="col">To Import</th>
+								<th scope="col">
+									<input
+										ref={selectAllRef}
+										type="checkbox"
+										aria-label="Select all fields to import"
+										checked={allSelected}
+										onChange={(event) =>
+											setOptions({
+												...options,
+												fillFields: Object.fromEntries(
+													Object.keys(FIELDS_MAP).map((field) => [
+														field,
+														event.currentTarget.checked,
+													]),
+												) as ReleaseOptions["fillFields"],
+											})
+										}
+									/>
+								</th>
+							</tr>
+						</thead>
+						<tbody>
+							{(Object.keys(FIELDS_MAP) as FillField[]).map((field) => (
+								<tr key={field}>
+									<td>
+										<label htmlFor={`brym-${field}`}>{FIELDS_MAP[field]}</label>
+									</td>
+									<td>
+										<input
+											id={`brym-${field}`}
+											type="checkbox"
+											checked={options.fillFields[field]}
+											onChange={(event) =>
+												setOptions({
+													...options,
+													fillFields: {
+														...options.fillFields,
+														[field]: event.currentTarget.checked,
+													},
+												})
+											}
+										/>
+									</td>
+								</tr>
+							))}
+						</tbody>
+					</table>
+					<div className="ebr-import-extra-options">
+						<label>
+							<span>Download Cover Art:</span>
 							<input
-								id={`brym-${field}`}
 								type="checkbox"
-								checked={options.fillFields[field]}
-								onChange={(event) => {
-									const field = event.currentTarget.id.slice(5) as FillField;
-									const value = event.currentTarget.checked;
-
+								checked={options.downloadArt}
+								onChange={(event) =>
 									setOptions({
 										...options,
-										fillFields: {
-											...options.fillFields,
-											[field]: value,
-										},
-									});
-								}}
+										downloadArt: event.currentTarget.checked,
+									})
+								}
 							/>
 						</label>
-					))}
+						<span aria-hidden="true">|</span>
+						<label>
+							<span>Preserve Track Lengths:</span>
+							<input
+								id="brym-preserve-track-lengths"
+								type="checkbox"
+								checked={options.preserveTrackLengths}
+								onChange={(event) =>
+									setOptions({
+										...options,
+										preserveTrackLengths: event.currentTarget.checked,
+									})
+								}
+							/>
+						</label>
+					</div>
 				</div>
 			</details>
 		</>

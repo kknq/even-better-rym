@@ -83,3 +83,72 @@ test.each([
 	});
 	expect(onSubmit).toHaveBeenCalledWith(url, expect.objectContaining({ id }));
 });
+
+test("auto-detect-only mode shows noninteractive icons and submits only the recognized service", async () => {
+	const onSubmit = vi.fn();
+	await act(() => {
+		render(
+			<ServiceLinkForm
+				data={initial}
+				services={RESOLVABLES}
+				onSubmit={onSubmit}
+				autoDetectOnly
+			/>,
+			document.body,
+		);
+	});
+
+	const input = document.querySelector<HTMLInputElement>('input[type="url"]');
+	const form = document.querySelector("form");
+	const spotify = document.querySelector<HTMLElement>('[title="Spotify"]');
+	const deezer = document.querySelector<HTMLElement>('[title="Deezer"]');
+	if (!input || !form || !spotify || !deezer)
+		throw new Error("Missing import form controls");
+	expect(document.querySelectorAll("button")).toHaveLength(0);
+	expect(spotify.getAttribute("role")).toBe("img");
+	expect(spotify.getAttribute("tabindex")).toBeNull();
+
+	const setUrl = async (url: string) => {
+		await act(() => {
+			input.value = url;
+			input.dispatchEvent(new Event("input", { bubbles: true }));
+		});
+	};
+	const submit = async () => {
+		await act(() => {
+			form.dispatchEvent(
+				new Event("submit", { bubbles: true, cancelable: true }),
+			);
+		});
+	};
+	const spotifyUrl = "https://open.spotify.com/album/4aawyAB9vmqN3uQ7FjRGTy";
+	await setUrl(spotifyUrl);
+	expect(spotify.getAttribute("aria-label")).toBe("Spotify (recognized)");
+	expect(spotify.style.opacity).toBe("0.8");
+	await act(() => deezer.click());
+	expect(deezer.getAttribute("aria-label")).toBe("Deezer");
+	await submit();
+	expect(onSubmit).toHaveBeenCalledWith(
+		spotifyUrl,
+		expect.objectContaining({ id: "spotify" }),
+	);
+
+	await setUrl("https://example.com/album");
+	expect(spotify.getAttribute("aria-label")).toBe("Spotify");
+	expect(spotify.style.opacity).toBe("0.2");
+	await submit();
+	expect(onSubmit).toHaveBeenCalledTimes(1);
+	expect(document.body.textContent).toContain("Enter a supported import URL");
+
+	const deezerUrl = "https://www.deezer.com/en/album/302127";
+	await setUrl(deezerUrl);
+	expect(deezer.getAttribute("aria-label")).toBe("Deezer (recognized)");
+	expect(document.body.textContent).not.toContain(
+		"Enter a supported import URL",
+	);
+	await submit();
+	expect(onSubmit).toHaveBeenLastCalledWith(
+		deezerUrl,
+		expect.objectContaining({ id: "deezer" }),
+	);
+});

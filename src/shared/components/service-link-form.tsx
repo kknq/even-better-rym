@@ -17,12 +17,14 @@ export function ServiceLinkForm<E extends Error, T, S extends Service>({
 	onSubmit,
 	submitText = "Submit",
 	children,
+	autoDetectOnly = false,
 }: {
 	readonly data: OneShot<E, T>;
 	readonly services: S[];
 	readonly onSubmit: (url: string, service: S) => void | Promise<void>;
 	readonly submitText?: string;
 	readonly children?: VNode;
+	readonly autoDetectOnly?: boolean;
 }): VNode {
 	return (
 		<div
@@ -36,6 +38,7 @@ export function ServiceLinkForm<E extends Error, T, S extends Service>({
 			<ServiceLinkInput
 				services={services}
 				submitText={submitText}
+				autoDetectOnly={autoDetectOnly}
 				onSubmit={(url, service) => void onSubmit(url, service)}
 			>
 				{children}
@@ -58,28 +61,35 @@ function ServiceLinkInput<S extends Service>({
 	submitText,
 	onSubmit,
 	children,
+	autoDetectOnly,
 }: {
 	readonly services: S[];
 	readonly submitText: string;
 	readonly onSubmit: (url: string, service: S) => void;
 	readonly children?: VNode;
+	readonly autoDetectOnly: boolean;
 }): VNode {
 	const [url, setUrl] = useState("");
 	const [selectedService, setSelectedService] = useState<S | undefined>(
 		undefined,
 	);
 	const [showMissingServiceError, setShowMissingServiceError] = useState(false);
+	const matchingService = autoDetectOnly
+		? getMatchingService(services)(url)
+		: undefined;
+	const activeService = autoDetectOnly ? matchingService : selectedService;
 
 	useEffect(() => {
+		if (autoDetectOnly) return;
 		const service = getMatchingService(services)(url);
 		if (service !== undefined) {
 			setSelectedService(service);
 		}
-	}, [services, url]);
+	}, [autoDetectOnly, services, url]);
 
 	useEffect(() => {
-		if (selectedService !== undefined) setShowMissingServiceError(false);
-	}, [selectedService]);
+		if (activeService !== undefined) setShowMissingServiceError(false);
+	}, [activeService]);
 
 	return (
 		<form
@@ -90,10 +100,10 @@ function ServiceLinkInput<S extends Service>({
 			}}
 			onSubmit={(event) => {
 				event.preventDefault();
-				if (selectedService === undefined) {
+				if (activeService === undefined) {
 					setShowMissingServiceError(true);
 				} else {
-					onSubmit(url, selectedService);
+					onSubmit(url, activeService);
 				}
 			}}
 		>
@@ -116,12 +126,14 @@ function ServiceLinkInput<S extends Service>({
 				/>
 				<ServiceSelector
 					services={services}
-					selected={selectedService}
-					onSelect={setSelectedService}
+					selected={activeService}
+					onSelect={autoDetectOnly ? undefined : setSelectedService}
 				/>
 				{showMissingServiceError && (
 					<div style={{ color: "var(--gen-text-red)" }}>
-						Select an import source
+						{autoDetectOnly
+							? "Enter a supported import URL"
+							: "Select an import source"}
 					</div>
 				)}
 				{children}

@@ -71,6 +71,7 @@ const sharedManifest = {
 		},
 		{
 			js: ["src/modules/release-submission/main.ts"],
+			css: ["src/modules/release-submission/import-controls.css"],
 			matches: ["*://*.rateyourmusic.com/releases/ac*"],
 			run_at: "document_start",
 		},
