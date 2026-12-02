@@ -1,0 +1,22 @@
+.ebr-track-rating-average {
+	display: flex;
+	flex-wrap: wrap;
+	box-sizing: border-box;
+	width: fit-content;
+	max-width: 100%;
+	align-items: center;
+	gap: 8px;
+	margin: 10px 0;
+	padding: 8px 12px;
+	border: 1px solid var(--mono-d);
+	border-radius: 6px;
+	background: var(--mono-f);
+	color: var(--mono-4);
+	font-size: 14px;
+	line-height: 1.5;
+}
+
+.ebr-track-rating-average-apply:disabled {
+	opacity: 0.6;
+	cursor: default;
+}

@@ -12,6 +12,7 @@ const modulesDisabledByDefault = new Set<PageKey>([
 	"hideCommentBoxes",
 	"releaseTheme",
 	"trackTags",
+	"trackRatingAverage",
 ]);
 
 export const getModuleEnabled = async (key: PageKey): Promise<boolean> => {

@@ -130,6 +130,12 @@ const sharedManifest = {
 			run_at: "document_start",
 		},
 		{
+			js: ["src/modules/track-rating-average/main.ts"],
+			css: ["src/modules/track-rating-average/track-rating-average.css"],
+			matches: ["*://*.rateyourmusic.com/release/*"],
+			run_at: "document_start",
+		},
+		{
 			js: ["src/modules/track-tags/main.ts"],
 			css: ["src/modules/track-tags/track-tags.css"],
 			matches: [
