@@ -282,6 +282,7 @@ const sharedManifest = {
 			css: [
 				"src/modules/genre-chart-controls/film-controls.css",
 				"src/modules/genre-chart-controls/music-genre-controls.css",
+				"src/modules/chart-date-filter/chart-date-filter.css",
 			],
 			matches: [
 				"*://*.rateyourmusic.com/charts/*/film/*",
@@ -308,6 +309,12 @@ const sharedManifest = {
 		},
 		{
 			js: ["src/modules/chart-shortcuts/main.ts"],
+			matches: ["*://*.rateyourmusic.com/charts/*"],
+			run_at: "document_start",
+		},
+		{
+			js: ["src/modules/chart-date-filter/main.ts"],
+			css: ["src/modules/chart-date-filter/chart-date-filter.css"],
 			matches: ["*://*.rateyourmusic.com/charts/*"],
 			run_at: "document_start",
 		},

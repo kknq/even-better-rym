@@ -502,7 +502,10 @@ describe("background section loading", () => {
 		expect(storage.set).not.toHaveBeenCalled();
 	});
 
-	test("falls back to the network for invalid cached issue data", async () => {
+	test.each([
+		["incomplete HTML", "<ul></ul>"],
+		["a non-string value", 42],
+	])("falls back to the network for cached issue data containing %s", async (_label, data) => {
 		document.body.innerHTML =
 			'<div class="header_profile_logged_in"><a class="header_profile_main" href="/~Alice"></a></div>';
 		const key = JSON.stringify([
@@ -512,7 +515,7 @@ describe("background section loading", () => {
 			location.pathname,
 			"1",
 		]);
-		saved.set(key, { expire: Date.now() + 30_000, data: "<ul></ul>" });
+		saved.set(key, { expire: Date.now() + 30_000, data });
 		const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
 		reply(
 			`RYMartistPage._expandIssuesCallback(1, ${JSON.stringify(editions(1, ["3.5"]))})`,

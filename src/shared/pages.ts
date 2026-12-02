@@ -42,6 +42,7 @@ export const pages = {
 	hideReviews: "/",
 	hideCommentBoxes: "/release/",
 	chartShortcuts: "/charts/",
+	chartDateFilter: "/charts/",
 	imageCropper: "/admin/imaq/crop",
 } as const;
 
@@ -91,13 +92,14 @@ export const pageLabels: Record<PageKey, string> = {
 	hideReviews: "Hide Reviews",
 	hideCommentBoxes: "Hide Comment Boxes",
 	chartShortcuts: "Chart Shortcuts",
+	chartDateFilter: "Chart Date Filter",
 	imageCropper: "Image Cropper Controls",
 };
 
 export const featureGroups: readonly (readonly [string, readonly PageKey[]])[] =
 	[
 		["Search and navigation", ["searchBar", "searchFocus"]],
-		["Charts", ["genreChartControls", "chartShortcuts"]],
+		["Charts", ["genreChartControls", "chartShortcuts", "chartDateFilter"]],
 		[
 			"Release Page",
 			[
@@ -232,6 +234,8 @@ export const pageHints: Record<PageKey, string> = {
 	hideCommentBoxes: "Hides comment boxes on release pages.",
 	chartShortcuts:
 		"Adds keyboard shortcuts for applying genre/descriptor matches, toggling sub-genre and 'must contain all' options, and updating the chart to chart pages.",
+	chartDateFilter:
+		"Adds month, day, and custom date ranges to chart and genre-page date controls.",
 	imageCropper: "Adds +/- 10 and 50 pixel controls to the image crop editor.",
 };
 

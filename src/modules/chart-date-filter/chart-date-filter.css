@@ -1,0 +1,234 @@
+.ebr-chart-date-option {
+	display: block;
+	width: 100%;
+	background: transparent;
+	border: 0;
+	border-top: 1px solid var(--mono-d);
+	text-align: left;
+	font: inherit;
+}
+
+.ebr-chart-date-option .page_chart_query_item_option_label,
+.ebr-chart-date-option .page_chart_query_item_option_description,
+.ebr-chart-date-option .ebr-film-chart-option-title,
+.ebr-chart-date-option .ebr-film-chart-option-description {
+	display: block;
+}
+
+.date_type_custom_range .ebr-chart-date-option .fa.fa-circle {
+	display: inline;
+}
+
+.date_type_custom_range .ebr-chart-date-option .far.fa-circle {
+	display: none;
+}
+
+#page_chart_query_item_date_select.ebr-chart-date-editing .fa.fa-circle,
+#ebr-film-chart-date-menu.ebr-chart-date-editing .fa.fa-circle {
+	display: none;
+}
+
+#page_chart_query_item_date_select.ebr-chart-date-editing .far.fa-circle,
+#ebr-film-chart-date-menu.ebr-chart-date-editing .far.fa-circle {
+	display: inline;
+}
+
+#page_chart_query_item_date_select.ebr-chart-date-editing
+	.ebr-chart-date-option
+	.fa.fa-circle,
+#ebr-film-chart-date-menu.ebr-chart-date-editing
+	.ebr-chart-date-option
+	.fa.fa-circle {
+	display: inline;
+}
+
+#page_chart_query_item_date_select.ebr-chart-date-editing
+	.ebr-chart-date-option
+	.far.fa-circle,
+#ebr-film-chart-date-menu.ebr-chart-date-editing
+	.ebr-chart-date-option
+	.far.fa-circle {
+	display: none;
+}
+
+.ebr-chart-date-fields {
+	padding: 1em;
+	color: var(--text-primary);
+	line-height: 1.4;
+}
+
+.ebr-chart-date-fields[hidden] {
+	display: none;
+}
+
+.ebr-chart-date-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1em;
+	margin-top: 0.6em;
+}
+
+.ebr-chart-date-entry {
+	position: relative;
+	width: 12em;
+	max-width: 60%;
+}
+
+.ebr-chart-date-entry > input {
+	width: 100%;
+	min-width: 0;
+	box-sizing: border-box;
+	padding-right: 2em;
+}
+
+.ebr-chart-date-calendar-toggle {
+	position: absolute;
+	top: 50%;
+	right: 0.3em;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 1.5em;
+	height: calc(100% - 0.3em);
+	max-height: 1.5em;
+	padding: 0;
+	transform: translateY(-50%);
+	border: 0;
+	background: transparent;
+	color: var(--text-secondary, #888);
+	font: inherit;
+	cursor: pointer;
+}
+
+.ebr-chart-date-calendar-toggle:focus-visible {
+	outline: 2px solid var(--link-text-default);
+	outline-offset: 1px;
+}
+
+.ebr-chart-date-calendar-toggle svg,
+.ebr-chart-date-calendar-close svg {
+	width: 1.2em;
+	height: 1.2em;
+	max-height: 100%;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.7;
+	pointer-events: none;
+}
+
+.ebr-chart-date-popover {
+	position: absolute;
+	top: calc(100% + 0.3em);
+	right: 0;
+	z-index: 1;
+	box-sizing: border-box;
+	width: 21em;
+	max-width: calc(100vw - 2em);
+	padding: 0.6em;
+	overflow: auto;
+	border: 1px solid var(--ui-divider-line);
+	border-radius: 4px;
+	background: var(--surface-primary, #fff);
+	color: var(--text-primary, #222);
+	box-shadow: 0 3px 12px rgb(0 0 0 / 20%);
+	font-size: 13px;
+	line-height: 1.4;
+	text-align: center;
+}
+
+.ebr-chart-date-popover[hidden] {
+	display: none;
+}
+
+.ebr-chart-date-popover-above {
+	top: auto;
+	bottom: calc(100% + 0.3em);
+}
+
+.ebr-chart-date-calendar-header {
+	display: grid;
+	grid-template-columns: 1.8em minmax(0, 1fr) 4.5em 1.8em 1.8em;
+	align-items: center;
+	gap: 0.2em;
+	margin-bottom: 0.5em;
+}
+
+.ebr-chart-date-popover button,
+.ebr-chart-date-popover select {
+	box-sizing: border-box;
+	width: 100%;
+	min-width: 0;
+	min-height: 2em;
+	padding: 0.2em;
+	border: 0;
+	border-radius: 3px;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+
+.ebr-chart-date-popover select {
+	background: var(--surface-secondary, #eee);
+}
+
+.ebr-chart-date-popover button:hover:not(:disabled) {
+	background: var(--surface-tertiary, #eee);
+}
+
+.ebr-chart-date-popover button:disabled {
+	opacity: 0.4;
+	cursor: default;
+}
+
+.ebr-chart-date-weekdays,
+.ebr-chart-date-days {
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	gap: 0.15em;
+}
+
+.ebr-chart-date-weekdays {
+	margin-bottom: 0.25em;
+	color: var(--text-secondary, #888);
+}
+
+.ebr-chart-date-days button[aria-pressed="true"],
+.ebr-chart-date-days button[aria-pressed="true"]:hover {
+	background: var(--btn-primary-background-default, #285590);
+	color: var(--btn-primary-text, #fff);
+}
+
+.ebr-chart-date-error:not(:empty) {
+	color: var(--text-error, #c33);
+	margin-top: 0.5em;
+}
+
+.ebr-chart-date-fields > .ebr-chart-date-apply {
+	display: block;
+	margin: 0.8em auto 0;
+}
+
+#page_chart_query_item_date_select.ebr-chart-date-editing .date_year_chooser,
+#page_chart_query_item_date_select.ebr-chart-date-editing
+	.date_year_chooser_toggle,
+#page_chart_query_item_date_select.ebr-chart-date-editing
+	.page_chart_query_item_option_help_frame_year_decade,
+#page_chart_query_item_date_select.ebr-chart-date-editing
+	.page_chart_query_item_option_help_frame_year_range {
+	display: none;
+}
+
+.ebr-film-chart-date-menu.ebr-chart-date-editing[data-mode]
+	.ebr-film-chart-year-chooser,
+.ebr-chart-date-editing .ebr-film-chart-date-help,
+.ebr-chart-date-editing .ebr-chart-date-help {
+	display: none;
+}
+
+#page_chart_query_item_date_select.ebr-chart-date-editing
+	.page_chart_query_date_close,
+#ebr-film-chart-date-menu.ebr-chart-date-editing .ebr-film-chart-close {
+	display: none;
+}

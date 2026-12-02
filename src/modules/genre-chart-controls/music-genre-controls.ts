@@ -1,3 +1,9 @@
+import { mountDateControls } from "~/modules/chart-date-filter/controls";
+import {
+	datePathFromBounds,
+	parseDateRange,
+	rangeFromPath,
+} from "~/modules/chart-date-filter/date";
 import {
 	combineYearRanges,
 	decadeRange,
@@ -52,6 +58,8 @@ type RYMChartLike = {
 	onMouseDownDateChooserYear?: (event: Event, year: number) => void;
 	onMouseUpDateChooserYear?: (event: Event, year: number) => void;
 	onMouseOverDateChooserYear?: (event: Event, year: number) => void;
+	resetDateSelection?: () => void;
+	in_date_selection?: boolean;
 };
 
 const FIRST_CHART_YEAR = 1890;
@@ -318,6 +326,9 @@ function ensureRYMChartController(initialState: RYMChartState): RYMChartLike {
 				controller.closeDateSelect?.(),
 			),
 		closeDateSelect: () => closeChartMenus(),
+		resetDateSelection: () => {
+			rangeStart = null;
+		},
 		onClickDateType: (_event, option) => {
 			const element = getOptionElement(option);
 			if (!element) return false;
@@ -453,6 +464,15 @@ function parseInitialChartState(
 		startDate = year * 10000;
 		endDate = (year + 9) * 10000 + 9999;
 		dateRangeType = "year_decade";
+	} else {
+		const parts = datePart.split("-");
+		const range =
+			parts.length <= 2 ? parseDateRange(parts[0], parts[1] ?? "") : null;
+		if (range) {
+			startDate = range.start;
+			endDate = range.end;
+			dateRangeType = datePart.includes(".") ? "custom_range" : "year_range";
+		}
 	}
 
 	return {
@@ -496,6 +516,21 @@ function initializeRYMChart(seeChartButton: HTMLAnchorElement): void {
 			(initialState.chart_type ?? "top").charAt(0).toUpperCase() +
 			(initialState.chart_type ?? "top").slice(1);
 	}
+	if (initialState.chart_date_range_type !== "all_time") {
+		const title = document.getElementById(
+			"page_chart_query_item_chart_date_type_title",
+		);
+		if (
+			title &&
+			initialState.start_date !== undefined &&
+			initialState.end_date !== undefined
+		) {
+			title.textContent = datePathFromBounds(
+				initialState.start_date,
+				initialState.end_date,
+			).replace("-", " - ");
+		}
+	}
 
 	rymChart._updateReleaseTypeValue?.();
 	rymChart._updateFrameClass?.();
@@ -519,18 +554,7 @@ function getDatePath(state: RYMChartState): string {
 		return "all-time";
 	}
 
-	const startYear = Math.floor(start / 10000);
-	const endYear = Math.floor(end / 10000);
-
-	if (startYear === endYear) {
-		return String(startYear);
-	}
-
-	if (startYear % 10 === 0 && endYear === startYear + 9) {
-		return `${startYear}s`;
-	}
-
-	return `${startYear}-${endYear}`;
+	return datePathFromBounds(start, end);
 }
 
 function getReleaseTypeTarget(selectedReleaseTypes: string[]): {
@@ -763,6 +787,8 @@ function wireGenreChartControls(seeChartButton: HTMLAnchorElement): void {
 				const chart = getRYMChart();
 				if (!chart) return;
 				const value = option.dataset.value ?? "all_time";
+				chart.resetDateSelection?.();
+				chart.in_date_selection = false;
 				chart.state.chart_date_range_type = value;
 				if (value === "all_time") {
 					chart.state.start_date = 18000000;
@@ -819,7 +845,7 @@ function wireGenreChartControls(seeChartButton: HTMLAnchorElement): void {
 		?.addEventListener("click", closeAllMenus);
 }
 
-export async function mainMusicGenre(): Promise<void> {
+export async function mainMusicGenre(dateFilterEnabled = false): Promise<void> {
 	void isExtensiveLoggingEnabled().then((enabled) => {
 		if (enabled) console.log("Even Better RYM: Genre pages script loaded");
 	});
@@ -886,6 +912,33 @@ export async function mainMusicGenre(): Promise<void> {
 	ensureRYMChartController(parseInitialChartState(seeChartButton));
 	initializeRYMChart(seeChartButton);
 	wireGenreChartControls(seeChartButton);
+	const dateMenu = document.getElementById("page_chart_query_item_date_select");
+	if (dateFilterEnabled && dateMenu) {
+		mountDateControls(dateMenu, {
+			initialRange: rangeFromPath(new URL(seeChartButton.href).pathname),
+			applyRange: (range) => {
+				const chart = getRYMChart();
+				if (!chart)
+					throw new Error(
+						"The chart controls are not ready. Please try again.",
+					);
+				chart.resetDateSelection?.();
+				chart.in_date_selection = false;
+				chart.state.chart_date_range_type = "custom_range";
+				chart.state.start_date = range.start;
+				chart.state.end_date = range.end;
+				chart._updateFrameClass?.();
+				const title = document.getElementById(
+					"page_chart_query_item_chart_date_type_title",
+				);
+				if (title) title.textContent = range.label;
+				updateSeeChartButton(seeChartButton);
+				dateMenu.style.display = "none";
+				const overlay = document.getElementById("overlay_invisible");
+				if (overlay) overlay.style.display = "none";
+			},
+		});
+	}
 	updateSeeChartButton(seeChartButton);
 	watchChartState(seeChartButton);
 }

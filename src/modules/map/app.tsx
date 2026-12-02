@@ -65,7 +65,6 @@ function createMarker(point: CityPoint, index: number) {
 		circle.cy.baseVal.value = cy;
 		circle.setAttribute("stroke-width", String(strokeW));
 	} catch (error) {
-		// TODO: Decide whether SVG DOM property failures should be reported.
 		console.warn("Failed to set SVG marker DOM properties", error);
 	}
 
@@ -104,7 +103,7 @@ function removePreRenderedMarkers(root: HTMLDivElement): void {
 	);
 	for (const group of preGroups) {
 		try {
-			group.innerHTML = "";
+			group.replaceChildren();
 		} catch (error) {
 			console.warn("Failed to clear pre-rendered marker group", error);
 			group.remove();
@@ -118,27 +117,29 @@ function removePreRenderedMarkers(root: HTMLDivElement): void {
 	}
 }
 
-async function appendCityPoints(
+function appendCityPoints(
 	cities: readonly (string | CityPoint)[],
 	points: CityPoint[],
 	isActive: () => boolean,
 ): Promise<void> {
-	for (const city of cities) {
+	return cities.reduce<Promise<void>>(async (previous, city) => {
+		// Keep lookups sequential to respect the geocoder's rate limit.
+		await previous;
 		if (!isActive()) return;
 		if (typeof city !== "string") {
 			points.push(city);
-			continue;
+			return;
 		}
 
 		const cached = await getCachedCity(city);
 		if (cached) {
 			points.push(cached);
-			continue;
+			return;
 		}
 
 		const geocoded = await geocodeCity(city);
 		if (geocoded) points.push(geocoded);
-	}
+	}, Promise.resolve());
 }
 
 function renderMarkers(
@@ -146,7 +147,7 @@ function renderMarkers(
 	points: readonly CityPoint[],
 	overlay: HTMLDivElement | null,
 ): void {
-	markerGroup.innerHTML = "";
+	markerGroup.replaceChildren();
 	for (const [index, point] of points.entries()) {
 		markerGroup.appendChild(createMarker(point, index));
 	}
@@ -184,7 +185,7 @@ function loadMapEffect(
 
 	fillMapContainer(svg);
 	const markerGroup = getMarkerGroup(svg);
-	markerGroup.innerHTML = "";
+	markerGroup.replaceChildren();
 
 	let active = true;
 	loadMapMarkers(cities, markerGroup, overlay, () => active);
