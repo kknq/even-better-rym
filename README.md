@@ -93,6 +93,12 @@ Shows accepted track genres and descriptors on release and song pages when the d
 
 ---
 
+### Track Rating Average
+
+Shows the average of your track ratings and a suggested release rating rounded to the nearest half-star. Unrated tracks count as zero, and the average updates as you edit. Click **Set release rating** to apply the suggestion. Disabled by default, enable it under **Release Page** in the extension popup.
+
+---
+
 ### Load All Release Comments
 
 Adds a **Load all comments** button beside the Comments heading on release pages. Loads batches one at a time with a random 750-850 ms pause between requests and stops if loading stalls. Click **Stop loading** to prevent further requests; any in-flight request can finish. This does not guarantee avoiding site rate limits.

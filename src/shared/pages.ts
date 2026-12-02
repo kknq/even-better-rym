@@ -2,6 +2,7 @@ export const pages = {
 	streamLinks: "/release/",
 	descriptorLinks: "/release/",
 	trackTime: "/release/",
+	trackRatingAverage: "/release/",
 	trackTags: ["/release/", "/song/"],
 	releaseComments: "/release/",
 	releaseTheme: "/release/",
@@ -52,6 +53,7 @@ export const pageLabels: Record<PageKey, string> = {
 	streamLinks: "Suggested Streaming Links",
 	descriptorLinks: "Descriptor Links",
 	trackTime: "Release Length to Hours Conversion",
+	trackRatingAverage: "Suggested Rating Based on Track Average",
 	trackTags: "Track Genres and Descriptors (beta)",
 	releaseComments: "Load All Release Comments",
 	releaseTheme: "Cover-Based Release Themes (beta)",
@@ -107,6 +109,7 @@ export const featureGroups: readonly (readonly [string, readonly PageKey[]])[] =
 				"descriptorLinks",
 				"switchGenreDescriptor",
 				"trackTime",
+				"trackRatingAverage",
 				"trackTags",
 				"releaseTheme",
 				"albumIdCopy",
@@ -162,6 +165,8 @@ export const pageHints: Record<PageKey, string> = {
 		"Turns each descriptor tag into a clickable link to the RYM top charts filtered by that descriptor.",
 	trackTime:
 		"Reformats the tracklist total length from MM:SS to H:MM:SS when the total exceeds one hour.",
+	trackRatingAverage:
+		"Shows your track-rating average and a suggested release rating rounded to the nearest half-star, with a button to apply it. Unrated tracks count as zero.",
 	trackTags:
 		"Shows accepted track genres and descriptors on release and song pages. Choose automatic or on-demand loading; results are cached for one week.",
 	releaseComments:

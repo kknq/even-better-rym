@@ -102,6 +102,21 @@ test("disables Hide Ratings by default but preserves a saved switch", async () =
 	expect((await getAllModulesEnabled()).hideRatings).toBe(true);
 });
 
+test("track rating averages are opt-in and honor the saved switch", async () => {
+	const callback = vi.fn();
+	expect(await getModuleEnabled("trackRatingAverage")).toBe(false);
+	expect((await getAllModulesEnabled()).trackRatingAverage).toBe(false);
+	await runModule("trackRatingAverage", callback);
+	expect(callback).not.toHaveBeenCalled();
+	await setModuleEnabled("trackRatingAverage", true);
+	expect(await getModuleEnabled("trackRatingAverage")).toBe(true);
+	expect((await getAllModulesEnabled()).trackRatingAverage).toBe(true);
+	await runModule("trackRatingAverage", callback);
+	expect(callback).toHaveBeenCalledOnce();
+	await setModuleEnabled("trackRatingAverage", false);
+	expect(await getModuleEnabled("trackRatingAverage")).toBe(false);
+});
+
 test("can toggle follow status independently of profile editing", async () => {
 	saved.set("pages.userPage", false);
 	await setModuleEnabled("followStatus", true);
