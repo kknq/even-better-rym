@@ -75,6 +75,12 @@ Adds chart type, release type, and date controls to music genre pages; adds char
 
 ---
 
+### Chart Date Filter
+
+Choose a month, day or date range using a calendar or manual entry on the Charts pages. If Genre Chart Controls is enabled also adds this to those.
+
+---
+
 ### Track Time Conversion on Release Pages
 
 Displays album lengths over an hour in a clearer hours-and-minutes format.

@@ -7,6 +7,7 @@ import { type PageKey, pages } from "./pages";
 import * as storage from "./utils/storage";
 
 const modulesDisabledByDefault = new Set<PageKey>([
+	"hideRatings",
 	"hideReviews",
 	"hideCommentBoxes",
 	"releaseTheme",

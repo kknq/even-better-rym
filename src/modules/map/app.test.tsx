@@ -128,6 +128,23 @@ describe("MapApp", () => {
 		expect(markers()[0].dataset.city).toBe(point.name);
 	});
 
+	test("finishes each geocoding lookup before starting the next city", async () => {
+		let resolveCity!: (value: CityPoint | null) => void;
+		vi.mocked(geocodeCity).mockReturnValueOnce(
+			new Promise((resolve) => {
+				resolveCity = resolve;
+			}),
+		);
+		await showMap(["First City", "Second City"]);
+		expect(getCachedCity).toHaveBeenCalledExactlyOnceWith("First City");
+		expect(geocodeCity).toHaveBeenCalledExactlyOnceWith("First City");
+
+		await act(() => resolveCity(point));
+		await waitForReady();
+		expect(getCachedCity).toHaveBeenNthCalledWith(2, "Second City");
+		expect(geocodeCity).toHaveBeenNthCalledWith(2, "Second City");
+	});
+
 	test.each([
 		false,
 		true,
@@ -178,7 +195,7 @@ describe("MapApp", () => {
 				resolveCity = resolve;
 			}),
 		);
-		await showMap(["Old City"]);
+		await showMap(["Old City", "Queued City"]);
 		const replacement = { name: "New City", lat: 30, lon: 40 };
 		await showMap([replacement]);
 		await waitForReady();
@@ -189,5 +206,7 @@ describe("MapApp", () => {
 
 		expect(markers()).toHaveLength(1);
 		expect(markers()[0].dataset.city).toBe("New City");
+		expect(getCachedCity).not.toHaveBeenCalledWith("Queued City");
+		expect(geocodeCity).not.toHaveBeenCalledWith("Queued City");
 	});
 });

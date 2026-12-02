@@ -232,6 +232,35 @@ async function performPacedRequest(
 	}
 }
 
+async function readCachedIssues(key: string): Promise<Document | null> {
+	try {
+		const html = await cache.get<unknown>(key);
+		if (html === undefined) return null;
+		if (typeof html !== "string") {
+			console.error(
+				"EvenBetterRYM: could not read issue ratings cache",
+				new TypeError("Invalid cached issue response"),
+			);
+			return null;
+		}
+		const issues = new DOMParser().parseFromString(html, "text/html");
+		if (
+			issues.querySelector(
+				'.disco_cat_inner_issue [id^="disco_cat_catalog_msg_"]',
+			)
+		) {
+			return issues;
+		}
+		console.error(
+			"EvenBetterRYM: could not read issue ratings cache",
+			new Error("Incomplete cached issue response"),
+		);
+	} catch (error) {
+		console.error("EvenBetterRYM: could not read issue ratings cache", error);
+	}
+	return null;
+}
+
 export function loadIssues(releaseId: string): Promise<Document> {
 	if (!/^\d+$/.test(releaseId)) {
 		return Promise.reject(new Error("Invalid release ID"));
@@ -248,28 +277,8 @@ export function loadIssues(releaseId: string): Promise<Document> {
 	if (existing) return existing;
 	const request = (async () => {
 		if (username !== null) {
-			try {
-				const html = await cache.get<unknown>(key);
-				if (html !== undefined) {
-					if (typeof html !== "string") {
-						throw new TypeError("Invalid cached issue response");
-					}
-					const issues = new DOMParser().parseFromString(html, "text/html");
-					if (
-						!issues.querySelector(
-							'.disco_cat_inner_issue [id^="disco_cat_catalog_msg_"]',
-						)
-					) {
-						throw new Error("Incomplete cached issue response");
-					}
-					return issues;
-				}
-			} catch (error) {
-				console.error(
-					"EvenBetterRYM: could not read issue ratings cache",
-					error,
-				);
-			}
+			const cached = await readCachedIssues(key);
+			if (cached !== null) return cached;
 		}
 		const body = await pacedRequest({
 			action: "ExpandDiscographyIssues",
@@ -324,13 +333,20 @@ async function loadCompleteSection(type: ReleaseType): Promise<Document> {
 			if (!releaseId || editionCatalogs(section, releaseId).length > 0) return;
 			const issues = await loadIssues(releaseId);
 			const panel = section.querySelector(`#issues_${releaseId}`);
-			const html = issues.body.innerHTML;
 			if (panel) {
-				panel.innerHTML = html;
+				panel.replaceChildren(
+					...Array.from(issues.body.childNodes, (node) =>
+						section.importNode(node, true),
+					),
+				);
 			} else {
 				const container = section.createElement("div");
 				container.id = `issues_${releaseId}`;
-				container.innerHTML = html;
+				container.append(
+					...Array.from(issues.body.childNodes, (node) =>
+						section.importNode(node, true),
+					),
+				);
 				row.after(container);
 			}
 		},
@@ -356,7 +372,11 @@ async function readCachedSection(
 		const html = await cache.get<unknown>(key);
 		if (html === undefined) return null;
 		if (typeof html !== "string") {
-			throw new TypeError("Invalid cached discography response");
+			console.error(
+				"EvenBetterRYM: could not read discography cache",
+				new TypeError("Invalid cached discography response"),
+			);
+			return null;
 		}
 		const section = new DOMParser().parseFromString(html, "text/html");
 		validateSection(section, type);
@@ -378,7 +398,7 @@ async function cacheSection(key: string, section: Document): Promise<void> {
 async function fetchResponse(params: Record<string, string>): Promise<string> {
 	const id = crypto.randomUUID();
 	const origin = location.origin;
-	const body = await new Promise<string>((resolve, reject) => {
+	return new Promise<string>((resolve, reject) => {
 		const cleanup = () => {
 			clearTimeout(timeout);
 			window.removeEventListener("message", listener);
@@ -466,5 +486,4 @@ async function fetchResponse(params: Record<string, string>): Promise<string> {
 			reject(new Error(message, { cause: error }));
 		});
 	});
-	return body;
 }

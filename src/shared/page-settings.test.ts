@@ -94,6 +94,14 @@ test("honors explicitly saved standalone switches", async () => {
 	expect(storage.set).not.toHaveBeenCalled();
 });
 
+test("disables Hide Ratings by default but preserves a saved switch", async () => {
+	expect(await getModuleEnabled("hideRatings")).toBe(false);
+
+	saved.set("pages.hideRatings", true);
+	expect(await getModuleEnabled("hideRatings")).toBe(true);
+	expect((await getAllModulesEnabled()).hideRatings).toBe(true);
+});
+
 test("can toggle follow status independently of profile editing", async () => {
 	saved.set("pages.userPage", false);
 	await setModuleEnabled("followStatus", true);
@@ -120,7 +128,7 @@ test("retains other module settings and defaults", async () => {
 	const enabled = await getAllModulesEnabled();
 	expect(enabled.searchFocus).toBe(false);
 	expect(enabled.hideReviews).toBe(false);
-	expect(enabled.hideRatings).toBe(true);
+	expect(enabled.hideRatings).toBe(false);
 	expect(await getModuleEnabled("hideCommentBoxes")).toBe(false);
 	expect(await getModuleEnabled("releaseTheme")).toBe(false);
 	expect((await getAllModulesEnabled()).releaseTheme).toBe(false);

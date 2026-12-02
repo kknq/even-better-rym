@@ -134,7 +134,10 @@ let features: Record<PageKey, boolean>;
 beforeEach(() => {
 	vi.resetAllMocks();
 	features = Object.fromEntries(
-		Object.keys(pages).map((key) => [key, key !== "hideReviews"]),
+		Object.keys(pages).map((key) => [
+			key,
+			!["hideRatings", "hideReviews"].includes(key),
+		]),
 	) as Record<PageKey, boolean>;
 	vi.mocked(getAllModulesEnabled).mockResolvedValue(features);
 	vi.mocked(setModuleEnabled).mockResolvedValue();
@@ -400,7 +403,7 @@ describe("App", () => {
 	});
 
 	test.each([
-		["hideRatings", true, false],
+		["hideRatings", false, true],
 		["hideReviews", false, true],
 	] as const)("persists %s changes and offers a dismissible reload notice", async (key, initial, next) => {
 		await showApp();

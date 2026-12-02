@@ -88,7 +88,7 @@ async function renderIntoPanel(
 		? disbandedYear
 		: Math.max(latestReleaseOrNone, mentionedYear, nowDecimal);
 
-	panelEl.innerHTML = "";
+	panelEl.replaceChildren();
 	buildGraph(panelEl, parsed.members, {
 		formedYear,
 		endYear,

@@ -1,4 +1,9 @@
 import DOMPurify from "dompurify";
+import { mountDateControls } from "~/modules/chart-date-filter/controls";
+import {
+	type ChartDateRange,
+	dateRangePath,
+} from "~/modules/chart-date-filter/date";
 import {
 	combineYearRanges,
 	decadeRange,
@@ -18,13 +23,14 @@ const MIN_YEAR = 1890;
 const MAX_YEAR = new Date().getFullYear();
 
 type ChartType = "top" | "popular" | "esoteric" | "diverse";
-type DateMode = "all_time" | "year_decade" | "year_range";
+type DateMode = "all_time" | "year_decade" | "year_range" | "custom_range";
 
 type FilmChartState = {
 	chartType: ChartType;
 	dateMode: DateMode;
 	startYear: number | null;
 	endYear: number | null;
+	customRange: ChartDateRange | null;
 };
 
 function formatGenreName(path: string, toFilmGenre = false): string {
@@ -41,6 +47,7 @@ function chartTypeLabel(chartType: ChartType): string {
 }
 
 function datePath(state: FilmChartState): string {
+	if (state.customRange) return dateRangePath(state.customRange);
 	if (state.startYear === null || state.endYear === null) {
 		return "all-time";
 	}
@@ -54,6 +61,7 @@ function datePath(state: FilmChartState): string {
 }
 
 function dateLabel(state: FilmChartState): string {
+	if (state.customRange) return state.customRange.label;
 	const path = datePath(state);
 	return path === "all-time" ? "All-time" : path;
 }
@@ -66,6 +74,8 @@ function dateHelpText(dateMode: DateMode): string {
 			return "Choose the first year or decade, then choose the second.";
 		case "year_decade":
 			return "Choose a single year or an entire decade.";
+		case "custom_range":
+			return "Choose a month, day, or date range.";
 	}
 }
 
@@ -82,10 +92,9 @@ function makeYearChooser(): string {
 			}
 		}
 
-		const yearWidth = validYears.length === 10 ? 8 : 80 / validYears.length;
 		const years = validYears.map(
 			(year) =>
-				`<button type="button" class="ebr-film-chart-year" data-year="${year}" style="width:${yearWidth.toFixed(2)}%">${String(year).slice(-2)}</button>`,
+				`<button type="button" class="ebr-film-chart-year" data-year="${year}">${String(year).slice(-2)}</button>`,
 		);
 
 		rows.push(`
@@ -193,6 +202,9 @@ function updateControls(
 				option.dataset.dateMode === state.dateMode,
 			);
 		});
+	document
+		.querySelector(".ebr-film-chart-date-menu .ebr-chart-date-option")
+		?.classList.toggle("is-selected", state.dateMode === "custom_range");
 
 	const dateMenu = document.getElementById("ebr-film-chart-date-menu");
 	if (dateMenu) dateMenu.dataset.mode = state.dateMode;
@@ -230,6 +242,7 @@ function wireControls(
 	state: FilmChartState,
 	button: HTMLAnchorElement,
 	genre: string,
+	dateFilterEnabled: boolean,
 ): void {
 	const chartTypeMenu = controls.querySelector<HTMLElement>(
 		"#ebr-film-chart-type-menu",
@@ -291,6 +304,7 @@ function wireControls(
 
 		if (option.dataset.dateMode) {
 			state.dateMode = option.dataset.dateMode as DateMode;
+			state.customRange = null;
 			rangeStart = null;
 			if (state.dateMode === "all_time") {
 				state.startYear = null;
@@ -304,16 +318,22 @@ function wireControls(
 	});
 
 	controls
-		.querySelectorAll<HTMLElement>("[data-year]")
-		.forEach((yearButton) => {
-			yearButton.addEventListener("click", (event) => {
+		.querySelectorAll<HTMLElement>("[data-year], [data-decade]")
+		.forEach((dateButton) => {
+			dateButton.addEventListener("click", (event) => {
 				event.preventDefault();
 				event.stopPropagation();
-				const year = Number(yearButton.dataset.year);
+				const year = Number(
+					dateButton.dataset.year ?? dateButton.dataset.decade,
+				);
 				if (!Number.isFinite(year)) return;
+				const selectedRange =
+					dateButton.dataset.decade === undefined
+						? yearRange(year)
+						: decadeRange(year);
+				state.customRange = null;
 
 				if (state.dateMode === "year_range") {
-					const selectedRange = yearRange(year);
 					if (rangeStart === null) {
 						rangeStart = selectedRange;
 						state.startYear = selectedRange.start;
@@ -325,37 +345,8 @@ function wireControls(
 						rangeStart = null;
 					}
 				} else {
-					state.startYear = year;
-					state.endYear = year;
-				}
-				updateControls(state, button, genre);
-			});
-		});
-
-	controls
-		.querySelectorAll<HTMLElement>("[data-decade]")
-		.forEach((decadeButton) => {
-			decadeButton.addEventListener("click", (event) => {
-				event.preventDefault();
-				event.stopPropagation();
-				const decade = Number(decadeButton.dataset.decade);
-				if (!Number.isFinite(decade)) return;
-
-				if (state.dateMode === "year_range") {
-					const selectedRange = decadeRange(decade);
-					if (rangeStart === null) {
-						rangeStart = selectedRange;
-						state.startYear = selectedRange.start;
-						state.endYear = selectedRange.end;
-					} else {
-						const range = combineYearRanges(rangeStart, selectedRange);
-						state.startYear = range.start;
-						state.endYear = range.end;
-						rangeStart = null;
-					}
-				} else {
-					state.startYear = decade;
-					state.endYear = decade + 9;
+					state.startYear = selectedRange.start;
+					state.endYear = selectedRange.end;
 				}
 				updateControls(state, button, genre);
 			});
@@ -373,6 +364,19 @@ function wireControls(
 		const target = event.target as Node | null;
 		if (target && !controls.contains(target)) closeMenus();
 	});
+
+	if (dateFilterEnabled && dateMenu) {
+		mountDateControls(dateMenu, {
+			film: true,
+			applyRange: (range) => {
+				state.dateMode = "custom_range";
+				state.customRange = range;
+				rangeStart = null;
+				updateControls(state, button, genre);
+				closeMenus();
+			},
+		});
+	}
 }
 
 export async function mainChart(): Promise<void> {
@@ -382,7 +386,7 @@ export async function mainChart(): Promise<void> {
 	});
 }
 
-export async function mainFilmGenre(): Promise<void> {
+export async function mainFilmGenre(dateFilterEnabled = false): Promise<void> {
 	const breadcrumb = await waitForElement<HTMLElement>("#page_breadcrumb");
 
 	if (breadcrumb.querySelector(".ebr-film-genre-chart-controls")) {
@@ -395,6 +399,7 @@ export async function mainFilmGenre(): Promise<void> {
 		dateMode: "all_time",
 		startYear: null,
 		endYear: null,
+		customRange: null,
 	};
 
 	const controls = document.createElement("span");
@@ -409,6 +414,6 @@ export async function mainFilmGenre(): Promise<void> {
 	controls.appendChild(button);
 
 	breadcrumb.appendChild(controls);
-	wireControls(controls, state, button, genre);
+	wireControls(controls, state, button, genre, dateFilterEnabled);
 	updateControls(state, button, genre);
 }
