@@ -2,6 +2,7 @@ import { fetch } from "~/shared/utils/fetch";
 import {
 	getAlbumSearchQuery,
 	getSearchArtists,
+	isAlternateSearchTitle,
 	isEditionTitle,
 	isEpTitle,
 	isExpandedTitle,
@@ -173,6 +174,11 @@ const searchTitle: SearchFunction = async ({
 				normalizedTitle.length > 0 &&
 				hasExactTitle(candidate) &&
 				hasMatchingCollaborator(candidate),
+		) ??
+		albums.find(
+			(candidate) =>
+				isAlternateSearchTitle(candidate.attributes?.title ?? "", title) &&
+				(matches.includes(candidate) || hasMatchingCollaborator(candidate)),
 		) ??
 		exactArtists.find((candidate) =>
 			isExpandedTitle(candidate.attributes?.title ?? "", title),

@@ -37,6 +37,42 @@ export const normalizeSearchTitle = (value: string): string =>
 		).replace(/\b(vol\.\s*\d+)\s*(?:[:,]|\s[-–—])\s*/g, "$1 "),
 	);
 
+const getTitleScript = (title: string): "latin" | "non-latin" | undefined => {
+	let script: "latin" | "non-latin" | undefined;
+	for (const character of title) {
+		if (!/\p{L}/u.test(character)) continue;
+		const next = /\p{Script=Latin}/u.test(character) ? "latin" : "non-latin";
+		if (script && script !== next) return undefined;
+		script = next;
+	}
+	return script;
+};
+
+export const isAlternateSearchTitle = (
+	candidate: string,
+	title: string,
+): boolean => {
+	const actual = normalizeSearchTitle(candidate);
+	const original = normalizeSearchTitle(title);
+	if (!actual || !original || actual === original) return false;
+
+	const opening = original.lastIndexOf(" (");
+	if (opening < 1 || !original.endsWith(")")) return false;
+	const main = original.slice(0, opening);
+	const subtitle = original.slice(opening + 2, -1);
+	if (!subtitle || /[()]/.test(subtitle)) return false;
+	if (actual === `${main} - ${subtitle}`) return true;
+
+	const mainScript = getTitleScript(main);
+	const subtitleScript = getTitleScript(subtitle);
+	return (
+		mainScript !== undefined &&
+		subtitleScript !== undefined &&
+		mainScript !== subtitleScript &&
+		(actual === main || actual === subtitle)
+	);
+};
+
 export const getSearchTitleSuffix = (
 	candidate: string,
 	title: string,
@@ -133,7 +169,7 @@ export const getSearchArtists = (artist: string, alias?: string): string[] => {
 };
 
 export const getUnbracketedArtist = (artist: string): string | undefined => {
-	const name = /^\[([^[\]]+)\]$/.exec(artist.trim())?.[1].trim();
+	const name = /^\[([^[\]]+)]$/.exec(artist.trim())?.[1].trim();
 	if (!name) return undefined;
 	return name;
 };
@@ -217,7 +253,7 @@ export const isExpandedTitle = (candidate: string, title: string): boolean => {
 	return (
 		original.length > 0 &&
 		normalized.startsWith(original) &&
-		/^(?: \[expanded(?: edition)?\]| \(expanded(?: edition)?\)| [-–—] expanded(?: edition)?)$/.test(
+		/^(?: \[expanded(?: edition)?]| \(expanded(?: edition)?\)| [-–—] expanded(?: edition)?)$/.test(
 			getSearchTitleSuffix(normalized, original),
 		)
 	);
@@ -228,7 +264,7 @@ export const isEditionSuffix = (suffix: string): boolean => {
 	const prefix = / *(?:[([] *|[-–—] )/y;
 	const remaster = /(?:\d{4} )?remaster(?:ed)?(?: (?:version|\d{4}))?/y;
 	const label =
-		/(?:deluxe(?: (?:edition|version))?|(?:special|world tour) edition)/y;
+		/deluxe(?: (?:edition|version))?|(?:special|world tour) edition/y;
 	let position = 0;
 	while (position < normalized.length) {
 		prefix.lastIndex = position;
@@ -268,10 +304,13 @@ export const isSoundtrackTitle = (
 	} else if (/^ [-–—] /.test(suffix)) {
 		label = suffix.slice(3);
 	} else return false;
+	const namedGameSoundtrack = label.endsWith(" original game soundtrack")
+		? label.slice(0, -" original game soundtrack".length).trim()
+		: "";
 	return (
 		original.length > 0 &&
 		normalized.startsWith(original) &&
-		[
+		([
 			"soundtrack",
 			"official soundtrack",
 			"original soundtrack",
@@ -279,6 +318,9 @@ export const isSoundtrackTitle = (
 			"original video game soundtrack",
 			"original score",
 			"music from the animated series",
-		].includes(label)
+		].includes(label) ||
+			(namedGameSoundtrack.length > 0 &&
+				!/[()[\]]/.test(namedGameSoundtrack) &&
+				!/\b(?:unofficial|remix(?:es)?)\b/.test(namedGameSoundtrack)))
 	);
 };
