@@ -235,7 +235,7 @@ export const pageHints: Record<PageKey, string> = {
 	chartShortcuts:
 		"Adds keyboard shortcuts for applying genre/descriptor matches, toggling sub-genre and 'must contain all' options, and updating the chart to chart pages.",
 	chartDateFilter:
-		"Adds month, day, and custom date ranges to chart and genre-page date controls.",
+		"Adds month, day and custom date ranges to chart and genre-page date controls.",
 	imageCropper: "Adds +/- 10 and 50 pixel controls to the image crop editor.",
 };
 
