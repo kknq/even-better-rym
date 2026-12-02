@@ -8,6 +8,105 @@ vi.mock("~/shared/utils/fetch", () => ({ fetch: vi.fn() }));
 
 beforeEach(() => vi.mocked(fetch).mockReset());
 
+test("finds NAD by its Arabic title and one credited collaborator", async () => {
+	vi.mocked(fetch)
+		.mockResolvedValueOnce('{"data":[]}')
+		.mockResolvedValueOnce('{"data":[]}')
+		.mockResolvedValueOnce(
+			JSON.stringify({
+				data: [
+					{
+						title: "ناض",
+						artist: { name: "Another Artist" },
+						link: "https://www.deezer.com/album/1",
+					},
+					{
+						title: "ناض Remix",
+						artist: { name: "Temir Alcy" },
+						link: "https://www.deezer.com/album/2",
+					},
+					{
+						title: "ناض",
+						artist: { name: "Temir Alcy" },
+						link: "https://www.deezer.com/album/1052609642",
+					},
+				],
+			}),
+		);
+	await expect(
+		search({
+			artist: "Basma & Temir Alcy",
+			title: "NAD (ناض)",
+			serviceRegions: { deezer: "PL" },
+		}),
+	).resolves.toBe("https://www.deezer.com/pl/album/1052609642");
+});
+
+test("finds Schlachtgott with its parenthetical subtitle after a dash", async () => {
+	vi.mocked(fetch).mockResolvedValueOnce(
+		JSON.stringify({
+			data: [
+				{
+					title: "Schlachtgott - 310 P raedominium K yrii 824",
+					artist: { name: "Abigor" },
+					link: "https://www.deezer.com/album/1148852301",
+				},
+			],
+		}),
+	);
+	await expect(
+		search({
+			artist: "Abigor",
+			title: "Schlachtgott (310 P raedominium K yrii 824)",
+			serviceRegions: { deezer: "PL" },
+		}),
+	).resolves.toBe("https://www.deezer.com/pl/album/1148852301");
+});
+
+test("prefers an exact collaborative credit and title over the NAD fallback", async () => {
+	vi.mocked(fetch).mockResolvedValueOnce(
+		JSON.stringify({
+			data: [
+				{
+					title: "ناض",
+					artist: { name: "Temir Alcy" },
+					link: "https://www.deezer.com/album/1",
+				},
+				{
+					title: "NAD (ناض)",
+					artist: { name: "Basma & Temir Alcy" },
+					link: "https://www.deezer.com/album/2",
+				},
+			],
+		}),
+	);
+	await expect(
+		search({ artist: "Basma & Temir Alcy", title: "NAD (ناض)" }),
+	).resolves.toBe("https://www.deezer.com/album/2");
+});
+
+test("does not accept unrelated artists or altered bilingual titles", async () => {
+	vi.mocked(fetch).mockResolvedValue(
+		JSON.stringify({
+			data: [
+				{
+					title: "ناض",
+					artist: { name: "Another Artist" },
+					link: "https://www.deezer.com/album/1",
+				},
+				{
+					title: "ناض Remix",
+					artist: { name: "Temir Alcy" },
+					link: "https://www.deezer.com/album/2",
+				},
+			],
+		}),
+	);
+	await expect(
+		search({ artist: "Basma & Temir Alcy", title: "NAD (ناض)" }),
+	).resolves.toBeUndefined();
+});
+
 test("finds Avatar's animated-series soundtrack without accepting another book", async () => {
 	const title = "Avatar: The Last Airbender - Book 1: Water";
 	vi.mocked(fetch).mockResolvedValueOnce(

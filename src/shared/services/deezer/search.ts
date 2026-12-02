@@ -3,6 +3,7 @@ import { fetch } from "~/shared/utils/fetch";
 import {
 	getSearchArtists,
 	getSearchTitleVariants,
+	isAlternateSearchTitle,
 	isEpTitle,
 	isExpandedTitle,
 	isSoundtrackTitle,
@@ -161,6 +162,14 @@ export const search: SearchFunction = async ({
 	) =>
 		normalizeSearchText(artist) === "various artists" ||
 		artistNames.has(normalizeSearchArtist(candidate.artist.name));
+	const collaborators = new Set(
+		getSearchArtists(artist, artistAlias).flatMap((name) =>
+			normalizeSearchText(name).split(" & ").map(normalizeSearchArtist),
+		),
+	);
+	const hasMatchingCollaborator = (candidate: DeezerAlbum) =>
+		artist.includes(" & ") &&
+		collaborators.has(normalizeSearchArtist(candidate.artist.name));
 	const findAlbum = (results: DeezerSearchResponse) => {
 		const albums = results.data?.filter(isMatchingArtist) ?? [];
 		return (
@@ -171,7 +180,12 @@ export const search: SearchFunction = async ({
 				isEpTitle(candidate.title, title, releaseType),
 			) ??
 			albums.find((candidate) => isExpandedTitle(candidate.title, title)) ??
-			albums.find((candidate) => isSoundtrackTitle(candidate.title, title))
+			albums.find((candidate) => isSoundtrackTitle(candidate.title, title)) ??
+			results.data?.find(
+				(candidate) =>
+					(isMatchingArtist(candidate) || hasMatchingCollaborator(candidate)) &&
+					isAlternateSearchTitle(candidate.title, title),
+			)
 		);
 	};
 	const album = await searchQueries(

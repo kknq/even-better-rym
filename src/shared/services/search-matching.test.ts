@@ -4,6 +4,7 @@ import {
 	getAlbumSearchQuery,
 	getSearchTitleVariants,
 	getUnbracketedArtist,
+	isAlternateSearchTitle,
 	isEditionSuffix,
 	isEditionTitle,
 	isEpTitle,
@@ -18,6 +19,39 @@ import {
 	withSearchTitleVariants,
 } from "./search-matching";
 import type { SearchFunction } from "./types";
+
+test.each([
+	["NAD", "ناض"],
+	["Dom", "Дом"],
+	["Tokyo", "東京"],
+	["Hana", "はな"],
+	["Hanguk", "한국"],
+	["Athina", "Αθήνα"],
+	["Shalom", "שלום"],
+	["Namaste", "नमस्ते"],
+	["Sakura", "さくら 2"],
+	["Cafe", "cafe\u0301"],
+])("compares complete title alternatives across scripts: %s / %s", (latin, alternate) => {
+	const differentScript = latin !== "Cafe";
+	expect(isAlternateSearchTitle(alternate, `${latin} (${alternate})`)).toBe(
+		differentScript,
+	);
+	expect(isAlternateSearchTitle(latin, `${alternate} (${latin})`)).toBe(
+		differentScript,
+	);
+});
+
+test.each([
+	["Album", "Album (Deluxe)"],
+	["123", "Album (123)"],
+	["Album", "Album (東京 Remix)"],
+	["東京", "Album (東京 Remix)"],
+	["Album", "Album 東京 (東京)"],
+	["東京 Remix", "Album (東京)"],
+	["Album", "Album (東京) Live"],
+])("rejects incomplete or mixed-script title alternatives: %s / %s", (candidate, title) => {
+	expect(isAlternateSearchTitle(candidate, title)).toBe(false);
+});
 
 test("recognizes only the complete animated-series soundtrack label", () => {
 	const title = "Avatar: The Last Airbender - Book 1: Water";
