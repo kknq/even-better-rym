@@ -10,7 +10,7 @@ import type {
 	ResolveFunction,
 } from "../types";
 import { stripDiscogsArtistDisambiguator } from "./artist-name";
-import { client_key, client_secret } from "./auth";
+import { getDiscogsAuthHeaders } from "./auth";
 import type { Format, FormatDescription, Master, Release } from "./codec";
 import { getDiscogsCredits } from "./credits";
 import { regex } from "./regex";
@@ -408,10 +408,7 @@ const resolveRelease = async (id: string): Promise<ResolveData> => {
 	const response = JSON.parse(
 		await fetch({
 			url: `https://api.discogs.com/releases/${id}`,
-			urlParameters: {
-				key: client_key,
-				secret: client_secret,
-			},
+			headers: getDiscogsAuthHeaders(),
 		}),
 	) as Release;
 
@@ -497,10 +494,7 @@ const getMasterPrimaryReleaseId = async (masterId: string) => {
 	const response = JSON.parse(
 		await fetch({
 			url: `https://api.discogs.com/masters/${masterId}`,
-			urlParameters: {
-				key: client_key,
-				secret: client_secret,
-			},
+			headers: getDiscogsAuthHeaders(),
 		}),
 	) as Master;
 	return response.main_release;

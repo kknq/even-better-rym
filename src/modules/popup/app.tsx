@@ -33,7 +33,8 @@ type View =
 	| "discographyProgress"
 	| "discographyOrder"
 	| "userCollection"
-	| "filmCollection";
+	| "filmCollection"
+	| "disclosures";
 
 const viewTitles: Record<View, string> = {
 	features: "EvenBetterRYM",
@@ -49,6 +50,7 @@ const viewTitles: Record<View, string> = {
 	discographyOrder: "Discography Section Order",
 	userCollection: "Music Collection",
 	filmCollection: "Film Collection",
+	disclosures: "Disclosures",
 };
 
 const viewSubtitles: Record<View, string> = {
@@ -65,6 +67,7 @@ const viewSubtitles: Record<View, string> = {
 	discographyOrder: "Arrange artist page sections",
 	userCollection: "Customize filters and columns",
 	filmCollection: "Customize filters and columns",
+	disclosures: "Third-party notices",
 };
 
 export function App() {
@@ -147,37 +150,64 @@ export function App() {
 				onToggleFeature={toggle}
 				onChangeView={setView}
 			/>
-			<nav aria-label="External links" style={styles.externalLinks}>
-				<a
-					href="https://github.com/kknq/even-better-rym"
-					target="_blank"
-					rel="noreferrer"
-					style={styles.externalLink}
-				>
-					<ExternalLinkIcon kind="github" />
-					GitHub
-				</a>
+			<footer style={styles.externalLinks}>
+				<nav aria-label="External links" style={styles.externalLinkGroup}>
+					<a
+						href="https://github.com/kknq/even-better-rym"
+						target="_blank"
+						rel="noreferrer"
+						style={styles.externalLink}
+					>
+						<ExternalLinkIcon kind="github" />
+						GitHub
+					</a>
+					<span aria-hidden="true">|</span>
+					<a
+						href="https://rateyourmusic.com/list/kknq/evenbetterrym-browser-extension/"
+						target="_blank"
+						rel="noreferrer"
+						style={styles.externalLink}
+					>
+						<ExternalLinkIcon kind="rym" />
+						RYM List
+					</a>
+					<span aria-hidden="true">|</span>
+					<a
+						href="https://ko-fi.com/kknqqq"
+						target="_blank"
+						rel="noreferrer"
+						style={styles.externalLink}
+					>
+						<ExternalLinkIcon kind="kofi" />
+						Donate
+					</a>
+				</nav>
 				<span aria-hidden="true">|</span>
-				<a
-					href="https://rateyourmusic.com/list/kknq/evenbetterrym-browser-extension/"
-					target="_blank"
-					rel="noreferrer"
-					style={styles.externalLink}
+				<button
+					type="button"
+					onClick={() => setView("disclosures")}
+					style={styles.disclosuresButton}
 				>
-					<ExternalLinkIcon kind="rym" />
-					RYM List
-				</a>
-				<span aria-hidden="true">|</span>
-				<a
-					href="https://ko-fi.com/kknqqq"
-					target="_blank"
-					rel="noreferrer"
-					style={styles.externalLink}
-				>
-					<ExternalLinkIcon kind="kofi" />
-					Donate
-				</a>
-			</nav>
+					<svg
+						aria-hidden="true"
+						focusable="false"
+						width={14}
+						height={14}
+						viewBox="0 0 16 16"
+						fill="none"
+						stroke="currentColor"
+						strokeWidth="1.25"
+						strokeLinecap="round"
+						strokeLinejoin="round"
+						style={styles.externalLinkIcon}
+					>
+						<path d="M3 1.5h6l4 4v9H3z" />
+						<path d="M9 1.5v4h4" />
+						<path d="M5.5 8h5M5.5 10.5h5" />
+					</svg>
+					Disclosures
+				</button>
+			</footer>
 		</div>
 	);
 }
@@ -216,6 +246,8 @@ function SettingsContent({
 	onChangeView: (view: View) => void;
 }>) {
 	switch (view) {
+		case "disclosures":
+			return <DisclosuresView />;
 		case "discographyProgress":
 			return <DiscographyProgressView />;
 		case "discographyOrder":
@@ -255,6 +287,84 @@ function SettingsContent({
 				/>
 			);
 	}
+}
+
+function DisclosuresView() {
+	return (
+		<main style={styles.list}>
+			<section style={styles.card}>
+				<h2 style={styles.disclosureHeading}>External lookups</h2>
+				<p style={styles.disclosureText}>
+					When enabled, suggested links can automatically send the current
+					release’s artist and title to third-party services. Reference searches
+					and release-image lookups may also send artist, title or catalogue
+					number.
+				</p>
+			</section>
+			<section style={styles.card}>
+				<h2 style={styles.disclosureHeading}>Discogs</h2>
+				<p style={styles.disclosureText}>
+					This application uses Discogs’ API but is not affiliated with,
+					sponsored or endorsed by Discogs. ‘Discogs’ is a trademark of Zink
+					Media, LLC.
+				</p>
+			</section>
+			<section style={styles.card}>
+				<h2 style={styles.disclosureHeading}>Deezer</h2>
+				<p style={styles.disclosureText}>
+					Release lookups and imports can use Deezer data:{" "}
+					<a
+						href="https://developers.deezer.com/termsofuse"
+						target="_blank"
+						rel="noreferrer"
+						style={styles.disclosureLink}
+					>
+						Deezer’s developer terms
+					</a>{" "}
+				</p>
+			</section>
+			<section style={styles.card}>
+				<h2 style={styles.disclosureHeading}>YouTube</h2>
+				<p style={styles.disclosureText}>
+					This application uses YouTube API Services. See the{" "}
+					<a
+						href="https://www.youtube.com/t/terms"
+						target="_blank"
+						rel="noreferrer"
+						style={styles.disclosureLink}
+					>
+						YouTube Terms of Service
+					</a>{" "}
+					and{" "}
+					<a
+						href="https://policies.google.com/privacy"
+						target="_blank"
+						rel="noreferrer"
+						style={styles.disclosureLink}
+					>
+						Google Privacy Policy
+					</a>
+					.
+				</p>
+			</section>
+			<section style={styles.card}>
+				<h2 style={styles.disclosureHeading}>OpenStreetMap</h2>
+				<p style={styles.disclosureText}>
+					The shows map can use OpenStreetMap’s Nominatim service to locate
+					cities. Geocoding data ©{" "}
+					<a
+						href="https://www.openstreetmap.org/copyright"
+						target="_blank"
+						rel="noreferrer"
+						style={styles.disclosureLink}
+					>
+						OpenStreetMap contributors
+					</a>
+					.
+				</p>
+			</section>
+		</main>
+	);
 }
 
 function FeatureList({

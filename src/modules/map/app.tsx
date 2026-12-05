@@ -206,59 +206,80 @@ export default function MapApp({ cities = [] }: Readonly<Props>) {
 	);
 
 	return (
-		<div
-			class="rymmt-small-map-wrapper"
-			style={{
-				position: "relative",
-				width: "100%",
-				height: "0",
-				paddingBottom: "55%",
-				overflow: "hidden",
-				borderRadius: "3px",
-			}}
-		>
+		<>
 			<div
-				class="rymmt-small-map-root"
-				ref={containerRef}
+				class="rymmt-small-map-wrapper"
 				style={{
-					position: "absolute",
-					top: "0",
-					left: "0",
+					position: "relative",
 					width: "100%",
-					height: "100%",
-				}}
-				dangerouslySetInnerHTML={{ __html: mapHtml }}
-			/>
-			<div
-				class="rymmt-map-loading-overlay"
-				ref={overlayRef}
-				style={{
-					display: "none",
-					position: "absolute",
-					top: "0",
-					right: "0",
-					bottom: "0",
-					left: "0",
-					flexDirection: "column",
-					alignItems: "center",
-					justifyContent: "center",
-					zIndex: 10,
+					height: "0",
+					paddingBottom: "55%",
+					overflow: "hidden",
 					borderRadius: "3px",
 				}}
 			>
 				<div
-					class="rymmt-map-loading-content"
+					class="rymmt-small-map-root"
+					ref={containerRef}
 					style={{
-						display: "flex",
+						position: "absolute",
+						top: "0",
+						left: "0",
+						width: "100%",
+						height: "100%",
+					}}
+					dangerouslySetInnerHTML={{ __html: mapHtml }}
+				/>
+				<div
+					class="rymmt-map-loading-overlay"
+					ref={overlayRef}
+					style={{
+						display: "none",
+						position: "absolute",
+						top: "0",
+						right: "0",
+						bottom: "0",
+						left: "0",
 						flexDirection: "column",
 						alignItems: "center",
-						gap: "12px",
+						justifyContent: "center",
+						zIndex: 10,
+						borderRadius: "3px",
 					}}
 				>
-					<Loader width="48" height="48" />
-					<div class="rymmt-map-loading-text">Building map...</div>
+					<div
+						class="rymmt-map-loading-content"
+						style={{
+							display: "flex",
+							flexDirection: "column",
+							alignItems: "center",
+							gap: "12px",
+						}}
+					>
+						<Loader width="48" height="48" />
+						<div class="rymmt-map-loading-text">Building map...</div>
+					</div>
 				</div>
 			</div>
-		</div>
+			<div
+				class="rymmt-map-attribution"
+				style={{
+					margin: "4px 0 1.5em",
+					fontSize: "11px",
+					lineHeight: 1.3,
+					textAlign: "center",
+				}}
+			>
+				Geocoding:{" "}
+				<a
+					href="https://www.openstreetmap.org/copyright"
+					target="_blank"
+					rel="noreferrer"
+					style={{ textDecoration: "underline" }}
+				>
+					© OpenStreetMap contributors
+				</a>
+			</div>
+		</>
 	);
 }

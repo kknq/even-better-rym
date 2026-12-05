@@ -1,19 +1,24 @@
+export type LoadedImages<T> = {
+	images: T[];
+	sourceUrl: string;
+};
+
 export const createSecondaryImageLoader = <T>(
-	load: () => Promise<T[]>,
-): (() => Promise<T[]>) => {
-	let cachedImages: T[] | undefined;
-	let imageRequest: Promise<T[]> | undefined;
+	load: () => Promise<LoadedImages<T> | undefined>,
+): (() => Promise<LoadedImages<T> | undefined>) => {
+	let cachedImages: LoadedImages<T> | undefined;
+	let imageRequest: Promise<LoadedImages<T> | undefined> | undefined;
 
 	return () => {
 		if (cachedImages) return Promise.resolve(cachedImages);
 		imageRequest ??= load()
-			.then((images) => {
-				if (images.length > 0) {
-					cachedImages = images;
+			.then((result) => {
+				if (result?.images.length) {
+					cachedImages = result;
 				} else {
 					imageRequest = undefined;
 				}
-				return images;
+				return result;
 			})
 			.catch((error: unknown) => {
 				imageRequest = undefined;

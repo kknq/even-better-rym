@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { ReleaseIssue } from "~/shared/release-data";
 import type { FetchRequest, FetchResponse } from "~/shared/utils/messaging";
 import { createDiscogsSearch } from "./search";
@@ -35,7 +35,12 @@ const respond = (body: unknown, status = 200) =>
 		data: { body: JSON.stringify(body), status, statusText: "OK" },
 	});
 
-beforeEach(() => vi.resetAllMocks());
+beforeEach(() => {
+	vi.resetAllMocks();
+	vi.stubEnv("VITE_DISCOGS_KEY", "test-key");
+	vi.stubEnv("VITE_DISCOGS_SECRET", "test-secret");
+});
+afterEach(() => vi.unstubAllEnvs());
 
 test("finds the Sokrovishche CD without a RYM catalogue number", async () => {
 	respond({
@@ -62,7 +67,10 @@ test("finds the Sokrovishche CD without a RYM catalogue number", async () => {
 			year: 2025,
 			country: "",
 		}),
-	).resolves.toEqual({ images });
+	).resolves.toEqual({
+		images,
+		sourceUrl: "https://www.discogs.com/release/35915692",
+	});
 	const query = new URL(request.mock.calls[0][0].url).searchParams;
 	expect(query.has("catno")).toBe(false);
 	expect(query.get("artist")).toBe("АукцЫон");
@@ -93,7 +101,10 @@ test("loads Oxxxymiron images using the full catalogue number and Unicode-equiva
 			country: "",
 			year: 2011,
 		}),
-	).resolves.toEqual({ images });
+	).resolves.toEqual({
+		images,
+		sourceUrl: "https://www.discogs.com/release/3764853",
+	});
 	expect(new URL(request.mock.calls[0][0].url).searchParams.get("catno")).toBe(
 		"МДС-CD 047/11",
 	);
@@ -202,7 +213,30 @@ describe("Discogs search", () => {
 			images: [{ type: "secondary", uri: "https://example.com/image.jpg" }],
 		};
 		respond(details);
-		await expect(search.findRelease(issue)).resolves.toEqual(details);
+		await expect(search.findRelease(issue)).resolves.toEqual({
+			...details,
+			sourceUrl: "https://www.discogs.com/release/38269599",
+		});
+		expect(request).toHaveBeenCalledTimes(2);
+		for (const [data] of request.mock.calls) {
+			expect(data.headers).toEqual({
+				Accept: "application/json",
+				Authorization: "Discogs key=test-key, secret=test-secret",
+			});
+		}
+	});
+
+	test("does not fetch release details when no validated match exists", async () => {
+		respond({
+			results: [
+				{
+					...candidate,
+					resource_url: "https://example.com/releases/38269599",
+				},
+			],
+		});
+		await expect(search.findRelease(issue)).resolves.toBeUndefined();
+		expect(request).toHaveBeenCalledTimes(1);
 	});
 
 	test("narrows reused catalogue numbers by artist and title to find Marschak images", async () => {
@@ -237,7 +271,10 @@ describe("Discogs search", () => {
 				country: "Russian Federation",
 				year: 2003,
 			}),
-		).resolves.toEqual({ images });
+		).resolves.toEqual({
+			images,
+			sourceUrl: "https://www.discogs.com/release/15501675",
+		});
 		const query = new URL(request.mock.calls[0][0].url).searchParams;
 		expect(query.get("catno")).toBe("hs007");
 		expect(query.get("artist")).toBe("Marschak");
@@ -252,6 +289,30 @@ describe("Discogs search", () => {
 		await expect(search.findDestination(release)).rejects.toThrow(
 			status === 429 ? "Discogs rate limit" : "Discogs request failed",
 		);
+	});
+
+	test("reports invalid application credentials", async () => {
+		request.mockResolvedValueOnce({
+			id: "request",
+			type: "fetch",
+			data: {
+				body: "",
+				status: 401,
+				statusText: "Unauthorized",
+				error: "HTTP 401: Unauthorized",
+			},
+		});
+		await expect(search.findDestination(release)).rejects.toThrow(
+			"Discogs authentication failed (HTTP 401)",
+		);
+	});
+
+	test("reports missing application credentials without making a request", async () => {
+		vi.stubEnv("VITE_DISCOGS_SECRET", "");
+		await expect(search.findDestination(release)).rejects.toThrow(
+			"Discogs application credentials are missing",
+		);
+		expect(request).not.toHaveBeenCalled();
 	});
 
 	test("surfaces transport errors", async () => {

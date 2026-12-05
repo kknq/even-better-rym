@@ -1,20 +1,22 @@
 import { createPortal } from "preact/compat";
 import { useState } from "preact/hooks";
+import type { LoadedImages } from "./image-loader";
 
 type Props = {
 	initialImage?: string;
-	loadImages: () => Promise<HTMLImageElement[]>;
+	loadImages: () => Promise<LoadedImages<HTMLImageElement> | undefined>;
 	controlsTarget: HTMLElement;
+	attributionTarget: HTMLElement;
 };
 
 export function DiscogsCarousel({
 	initialImage,
 	loadImages,
 	controlsTarget,
+	attributionTarget,
 }: Props) {
-	const [secondaryImages, setSecondaryImages] = useState<
-		HTMLImageElement[] | undefined
-	>();
+	const [secondaryImages, setSecondaryImages] =
+		useState<LoadedImages<HTMLImageElement>>();
 	const [index, setIndex] = useState(0);
 	const [isOpen, setIsOpen] = useState(false);
 	const [loading, setLoading] = useState(false);
@@ -25,9 +27,8 @@ export function DiscogsCarousel({
 		setLoading(true);
 		setMessage("");
 		void loadImages()
-			.then((nextImages) => {
-				setSecondaryImages(nextImages);
-				if (nextImages.length === 0) {
+			.then((result) => {
+				if (!result?.images.length) {
 					setMessage(
 						initialImage
 							? "No secondary Discogs images found."
@@ -35,6 +36,7 @@ export function DiscogsCarousel({
 					);
 					return;
 				}
+				setSecondaryImages(result);
 				setIndex(initialImage ? 1 : 0);
 				setIsOpen(true);
 			})
@@ -51,10 +53,10 @@ export function DiscogsCarousel({
 	const images = secondaryImages
 		? [
 				...(initialImage ? [initialImage] : []),
-				...secondaryImages.map((image) => image.src),
+				...secondaryImages.images.map((image) => image.src),
 			]
 		: undefined;
-	const canOpen = Boolean(secondaryImages?.length);
+	const canOpen = Boolean(secondaryImages?.images.length);
 
 	const navigate = (direction: -1 | 1) => {
 		if (!images) return;
@@ -129,6 +131,17 @@ export function DiscogsCarousel({
 				</>,
 				controlsTarget,
 			)}
+			{isOpen &&
+				secondaryImages &&
+				(!initialImage || index > 0) &&
+				createPortal(
+					<div className="ebr-discogs-carousel-attribution">
+						<a href={secondaryImages.sourceUrl} target="_blank" rel="noopener">
+							Data provided by Discogs.
+						</a>
+					</div>,
+					attributionTarget,
+				)}
 			{isOpen && images && (
 				<section
 					className="ebr-discogs-carousel"

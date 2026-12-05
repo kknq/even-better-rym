@@ -1,4 +1,4 @@
-import { beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { getSuggestedCredits } from "~/modules/release-submission/utils/suggested-credits";
 import { fetch } from "~/shared/utils/fetch";
 import { resolve } from "./resolve";
@@ -39,8 +39,11 @@ const release = {
 };
 
 beforeEach(() => {
+	vi.stubEnv("VITE_DISCOGS_KEY", "test-key");
+	vi.stubEnv("VITE_DISCOGS_SECRET", "test-secret");
 	vi.mocked(fetch).mockReset().mockResolvedValue(JSON.stringify(release));
 });
+afterEach(() => vi.unstubAllEnvs());
 
 test("imports track-local, explicitly scoped, and album-wide release credits", async () => {
 	const result = await resolve("https://www.discogs.com/release/123-Example");
@@ -300,12 +303,20 @@ test("keeps the existing master-to-primary-release lookup", async () => {
 
 	await resolve("https://www.discogs.com/master/456-Example");
 
-	expect(fetch).toHaveBeenNthCalledWith(
-		1,
-		expect.objectContaining({ url: "https://api.discogs.com/masters/456" }),
-	);
-	expect(fetch).toHaveBeenNthCalledWith(
-		2,
-		expect.objectContaining({ url: "https://api.discogs.com/releases/123" }),
-	);
+	expect(fetch).toHaveBeenNthCalledWith(1, {
+		url: "https://api.discogs.com/masters/456",
+		headers: { Authorization: "Discogs key=test-key, secret=test-secret" },
+	});
+	expect(fetch).toHaveBeenNthCalledWith(2, {
+		url: "https://api.discogs.com/releases/123",
+		headers: { Authorization: "Discogs key=test-key, secret=test-secret" },
+	});
+});
+
+test("reports missing application credentials without requesting a release", async () => {
+	vi.stubEnv("VITE_DISCOGS_KEY", "");
+	await expect(
+		resolve("https://www.discogs.com/release/123-Example"),
+	).rejects.toThrow("Discogs application credentials are missing");
+	expect(fetch).not.toHaveBeenCalled();
 });

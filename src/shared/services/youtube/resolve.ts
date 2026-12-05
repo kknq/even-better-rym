@@ -6,7 +6,7 @@ import type { FetchRequest } from "~/shared/utils/messaging";
 import { getReleaseType } from "~/shared/utils/music";
 
 import type { ResolveData, ResolveFunction, Track } from "../types";
-import { YOUTUBE_KEY } from "./auth";
+import { getYouTubeKey } from "./auth";
 import type { Playlist, PlaylistItems, Video } from "./codecs";
 import { regex } from "./regex";
 
@@ -38,7 +38,7 @@ const getTrack = async (videoId: string): Promise<Track> => {
 			urlParameters: {
 				id: videoId,
 				part: "snippet,contentDetails",
-				key: YOUTUBE_KEY,
+				key: getYouTubeKey(),
 			},
 		}),
 	) as Video;
@@ -59,7 +59,7 @@ const getTracks = async (playlistId: string): Promise<Track[]> => {
 		const urlParameters: FetchRequest["data"]["urlParameters"] = {
 			playlistId,
 			part: "contentDetails",
-			key: YOUTUBE_KEY,
+			key: getYouTubeKey(),
 		};
 		if (pageToken) {
 			urlParameters.pageToken = pageToken;
@@ -87,7 +87,7 @@ const resolvePlaylist = async (id: string): Promise<ResolveData> => {
 	} = JSON.parse(
 		await fetch({
 			url: "https://www.googleapis.com/youtube/v3/playlists",
-			urlParameters: { id, part: "snippet", key: YOUTUBE_KEY },
+			urlParameters: { id, part: "snippet", key: getYouTubeKey() },
 		}),
 	) as Playlist;
 
@@ -121,7 +121,11 @@ const resolveVideo = async (id: string): Promise<ResolveData> => {
 	} = JSON.parse(
 		await fetch({
 			url: "https://youtube.googleapis.com/youtube/v3/videos",
-			urlParameters: { id, part: "snippet,contentDetails", key: YOUTUBE_KEY },
+			urlParameters: {
+				id,
+				part: "snippet,contentDetails",
+				key: getYouTubeKey(),
+			},
 		}),
 	) as Video;
 

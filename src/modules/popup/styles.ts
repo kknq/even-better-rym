@@ -29,10 +29,48 @@ export const styles = {
 		textDecoration: "none",
 	} satisfies CSSProperties,
 
+	externalLinkGroup: {
+		display: "flex",
+		alignItems: "center",
+		gap: 8,
+	} satisfies CSSProperties,
+
 	externalLinkIcon: {
 		display: "block",
 		flexShrink: 0,
 		objectFit: "contain",
+	} satisfies CSSProperties,
+
+	disclosuresButton: {
+		display: "inline-flex",
+		alignItems: "center",
+		gap: 4,
+		border: 0,
+		padding: 0,
+		background: "transparent",
+		color: "#4286c4",
+		font: "inherit",
+		cursor: "pointer",
+	} satisfies CSSProperties,
+
+	disclosureHeading: {
+		margin: 0,
+		padding: "10px 12px",
+		borderBottom: "1px solid #f0f0f0",
+		color: "#2a2a2a",
+		fontSize: 13,
+	} satisfies CSSProperties,
+
+	disclosureText: {
+		margin: 0,
+		padding: "10px 12px 12px",
+		color: "#2a2a2a",
+		lineHeight: 1.4,
+	} satisfies CSSProperties,
+
+	disclosureLink: {
+		color: "#286da8",
+		textDecoration: "underline",
 	} satisfies CSSProperties,
 
 	header: {
