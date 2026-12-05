@@ -61,6 +61,12 @@
 	margin: 0.5em auto;
 }
 
+.ebr-discogs-carousel-attribution {
+	margin: 0.5em 0;
+	text-align: center;
+	font-size: 0.9em;
+}
+
 .ebr-discogs-carousel-controls button {
 	margin: 0;
 }

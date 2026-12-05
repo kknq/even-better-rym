@@ -1,4 +1,4 @@
-import { beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import browser from "webextension-polyfill";
 import { discogsSearch } from "./discogs-search";
 import { backgroundFetch } from "./fetch";
@@ -19,7 +19,12 @@ const request = {
 	},
 } as const;
 
-beforeEach(() => vi.resetAllMocks());
+beforeEach(() => {
+	vi.resetAllMocks();
+	vi.stubEnv("VITE_DISCOGS_KEY", "test-key");
+	vi.stubEnv("VITE_DISCOGS_SECRET", "test-secret");
+});
+afterEach(() => vi.unstubAllEnvs());
 
 test("opens the matching issue instead of its master", async () => {
 	vi.mocked(backgroundFetch).mockResolvedValue({
@@ -64,6 +69,10 @@ test("opens the matching issue instead of its master", async () => {
 		url: "https://www.discogs.com/release/38269599",
 	});
 	expect(backgroundFetch).toHaveBeenCalledTimes(1);
+	expect(vi.mocked(backgroundFetch).mock.calls[0]?.[0].data.headers).toEqual({
+		Accept: "application/json",
+		Authorization: "Discogs key=test-key, secret=test-secret",
+	});
 });
 
 test("opens only the matching master in a new tab", async () => {

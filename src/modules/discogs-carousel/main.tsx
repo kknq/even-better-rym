@@ -18,9 +18,14 @@ async function getSecondaryImages(
 	hasCover: boolean,
 ) {
 	const details = await discogsSearch.findRelease(issue);
-	return (details?.images ?? [])
+	if (!details) return undefined;
+	const imageUrls = (details.images ?? [])
 		.filter((image) => (!hasCover || image.type === "secondary") && image.uri)
 		.map((image) => image.uri!);
+	return {
+		images: await preloadImages(imageUrls),
+		sourceUrl: details.sourceUrl,
+	};
 }
 
 async function main(): Promise<void> {
@@ -44,15 +49,24 @@ async function main(): Promise<void> {
 
 	const loadImages = createSecondaryImageLoader(async () => {
 		const issue = findReleaseIssue();
-		const imageUrls = issue
-			? await getSecondaryImages(issue, Boolean(coverImage))
-			: [];
-		return preloadImages(imageUrls);
+		return issue ? getSecondaryImages(issue, Boolean(coverImage)) : undefined;
 	});
 	const carouselContainer = document.createElement("div");
 	carouselContainer.id = "even-better-rym-discogs-carousel";
 	coverArt.append(carouselContainer);
 	const coverLink = coverArt.closest("a");
+	const attributionTarget = document.createElement("div");
+	attributionTarget.className = "ebr-discogs-carousel-attribution-target";
+	(coverLink ?? coverArt).after(attributionTarget);
+	const streamLinks = releaseFrame.querySelector(".ebr-stream-links");
+	if (
+		streamLinks &&
+		(streamLinks.compareDocumentPosition(attributionTarget) &
+			Node.DOCUMENT_POSITION_FOLLOWING) !==
+			0
+	) {
+		attributionTarget.after(streamLinks);
+	}
 	coverLink?.addEventListener("click", (event) => {
 		if (
 			event.target instanceof Node &&
@@ -77,6 +91,7 @@ async function main(): Promise<void> {
 			}
 			loadImages={loadImages}
 			controlsTarget={releaseFrame}
+			attributionTarget={attributionTarget}
 		/>,
 		carouselContainer,
 	);

@@ -179,6 +179,30 @@ async function showApp() {
 }
 
 describe("App", () => {
+	test("opens the Discogs disclaimer in a separate Disclosures view", async () => {
+		await showApp();
+		expect(container.querySelector("main")?.textContent).not.toContain(
+			"This application uses Discogs’ API",
+		);
+		const disclosures = findButton("Disclosures");
+		expect(disclosures.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+		await act(() => disclosures.click());
+		expect(container.querySelector("header")?.textContent).toContain(
+			"Disclosures",
+		);
+		expect(container.querySelector("main")?.textContent).toContain(
+			"This application uses Discogs’ API but is not affiliated with, sponsored or endorsed by Discogs. ‘Discogs’ is a trademark of Zink Media, LLC.",
+		);
+		await act(() =>
+			container
+				.querySelector<HTMLButtonElement>('[aria-label="Back"]')
+				?.click(),
+		);
+		expect(container.querySelector("header")?.textContent).toContain(
+			"EvenBetterRYM",
+		);
+	});
+
 	test("exports saved Spotify logs even when logging is disabled", async () => {
 		const logs = [
 			{ requestId: "test", diagnostics: [{ stage: "error", details: "ć" }] },

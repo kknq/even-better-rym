@@ -295,7 +295,7 @@ npm install
 
 ### Environment Variables
 
-Create a `.env` file in the project root. The following variables are required for Spotify, Tidal and YouTube features to work:
+Create a `.env` file in the project root. The following variables are required for Spotify, Tidal, Discgos and YouTube features to work:
 
 ```
 VITE_SPOTIFY_ID=
@@ -303,9 +303,9 @@ VITE_SPOTIFY_SECRET=
 VITE_TIDAL_ID=
 VITE_TIDAL_SECRET=
 VITE_YOUTUBE_KEY=
+VITE_DISCOGS_KEY=
+VITE_DISCOGS_SECRET=
 ```
-
-Discogs release imports work without credentials. Optionally set `VITE_DISCOGS_KEY` and `VITE_DISCOGS_SECRET` to use application credentials; unset values are omitted from API query parameters.
 
 ### Manifest Version
 
@@ -454,3 +454,15 @@ Service icons are co-located with their service (`services/spotify/icon.tsx`, `i
 Forked from the original [better-rym](https://github.com/jgchk/better-rym) by [jgchk](https://github.com/jgchk). Thanks to all contributors over the years.
 
 Refer to [@samrum/vite-plugin-web-extension](https://github.com/samrum/vite-plugin-web-extension) for build plugin documentation, and [Vite](https://vitejs.dev/config/) for general configuration reference.
+
+## Disclosures
+
+When enabled, suggested links can automatically send the current release’s artist and title to third-party services. Reference searches and release-image lookups may also send artist, title or catalogue number.
+
+This application uses Discogs’ API but is not affiliated with, sponsored or endorsed by Discogs. ‘Discogs’ is a trademark of Zink Media, LLC.
+
+Release lookups and imports can use Deezer data: [Deezer’s developer terms](https://developers.deezer.com/termsofuse)
+
+This application uses YouTube API Services. See the [YouTube Terms of Service](https://www.youtube.com/t/terms) and [Google Privacy Policy](https://policies.google.com/privacy).
+
+The shows map can use OpenStreetMap’s Nominatim service to locate cities. Geocoding data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).

@@ -2,6 +2,7 @@ import type { ReleaseIssue } from "~/shared/release-data";
 import type { ReleaseTitleData } from "~/shared/release-title";
 import type { FetchRequest, FetchResponse } from "~/shared/utils/messaging";
 import { sendBackgroundMessage } from "~/shared/utils/messaging";
+import { getDiscogsAuthHeaders } from "./auth";
 import {
 	findBestReleaseMatch,
 	matchesReleaseIdentity,
@@ -17,6 +18,12 @@ export type ReleaseResponse = {
 type SearchResponse = { results?: SearchResult[] };
 type FetchDiscogs = (data: FetchRequest["data"]) => Promise<FetchResponse>;
 
+const getReleasePageUrl = (resourceUrl: string) =>
+	resourceUrl.replace(
+		`${DISCOGS_API}/releases/`,
+		"https://www.discogs.com/release/",
+	);
+
 export const createDiscogsSearch = (
 	request: FetchDiscogs = (data) =>
 		sendBackgroundMessage<FetchRequest, FetchResponse>({ type: "fetch", data }),
@@ -26,8 +33,14 @@ export const createDiscogsSearch = (
 			url,
 			headers: {
 				Accept: "application/json",
+				...getDiscogsAuthHeaders(),
 			},
 		});
+		if (response.data.status === 401) {
+			throw new Error(
+				"Discogs authentication failed (HTTP 401). Check VITE_DISCOGS_KEY and VITE_DISCOGS_SECRET.",
+			);
+		}
 		if (response.data.status === 429) {
 			throw new Error("Discogs rate limit reached. Please try again later.");
 		}
@@ -76,9 +89,11 @@ export const createDiscogsSearch = (
 
 	const findRelease = async (
 		issue: ReleaseIssue,
-	): Promise<ReleaseResponse | undefined> => {
+	): Promise<(ReleaseResponse & { sourceUrl: string }) | undefined> => {
 		const match = await findReleaseMatch(issue);
-		return match ? fetchJson<ReleaseResponse>(match.resource_url) : undefined;
+		if (!match) return undefined;
+		const response = await fetchJson<ReleaseResponse>(match.resource_url);
+		return { ...response, sourceUrl: getReleasePageUrl(match.resource_url) };
 	};
 
 	const findDestination = async (
@@ -87,11 +102,7 @@ export const createDiscogsSearch = (
 	): Promise<string | undefined> => {
 		if (issue) {
 			const match = await findReleaseMatch(issue);
-			if (match)
-				return match.resource_url.replace(
-					`${DISCOGS_API}/releases/`,
-					"https://www.discogs.com/release/",
-				);
+			if (match) return getReleasePageUrl(match.resource_url);
 		}
 		const artists = [
 			...new Set([
