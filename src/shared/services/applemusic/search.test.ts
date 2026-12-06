@@ -14,6 +14,30 @@ describe("Apple Music search", () => {
 		vi.mocked(fetch).mockReset();
 	});
 
+	test("finds whyhaze's EP from an RYM EP route", async () => {
+		vi.mocked(fetch).mockResolvedValueOnce(
+			JSON.stringify({
+				results: [
+					{
+						artistName: "whyhaze",
+						collectionName: "#FirstDayOfSchool - EP",
+						collectionViewUrl:
+							"https://music.apple.com/pl/album/firstdayofschool-ep/6831517531",
+					},
+				],
+			}),
+		);
+		await expect(
+			search({
+				artist: "whyhaze",
+				title: "#FirstDayOfSchool",
+				releaseType: "ep",
+			}),
+		).resolves.toBe(
+			"https://music.apple.com/pl/album/firstdayofschool-ep/6831517531",
+		);
+	});
+
 	test("finds Дом Моделей's МИГ-25 with Apple's mixed-case EP title", async () => {
 		vi.mocked(fetch).mockResolvedValueOnce(
 			JSON.stringify({

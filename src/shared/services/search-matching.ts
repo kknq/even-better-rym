@@ -28,10 +28,9 @@ const replaceVolumeSeparator = (
 export const normalizeSearchTitle = (value: string): string =>
 	stripTerminalPunctuation(
 		replaceVolumeSeparator(
-			normalizeSearchText(value).replace(
-				/\b(?:volume|vol\.?)(?=\s*\d)/g,
-				"vol.",
-			),
+			normalizeSearchText(value)
+				.replace(/\b(?:volume|vol\.?)(?=\s*\d)/g, "vol.")
+				.replace(/ ?\/ ?/g, "/"),
 			/[:,]\s*(vol\.\s*\d+)\b/g,
 			" ",
 		).replace(/\b(vol\.\s*\d+)\s*(?:[:,]|\s[-–—])\s*/g, "$1 "),

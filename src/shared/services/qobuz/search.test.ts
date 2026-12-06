@@ -33,6 +33,36 @@ const metadata = {
 
 beforeEach(() => vi.mocked(fetch).mockReset());
 
+const card = (id: string, title: string, artist: string, tracks: number) =>
+	`<div id="release-card-release-card-list-1-grid-${id}">
+		<span>${tracks} ${tracks === 1 ? "track" : "tracks"}</span>
+		<a href="/us-en/album/sentinel/${id}">${title}</a>
+		<a href="/us-en/interpreter/artist/1">${artist}</a>
+	</div>`;
+
+test("selects serpentwithfeet's seven-track Sentinel instead of its single", async () => {
+	vi.mocked(fetch).mockResolvedValueOnce(
+		`<div id="release-card-list-1">
+			${card("tcblqld82yi7v", "sentinel", "serpentwithfeet", 1)}
+			${card("wrong-artist", "sentinel", "another artist", 7)}
+			${card("wrong-title", "sentinel live", "serpentwithfeet", 7)}
+			${card("top69rg77bxu5", "sentinel", "serpentwithfeet", 7)}
+		</div>`,
+	);
+	await expect(
+		search({ artist: "serpentwithfeet", title: "Sentinel", releaseType: "ep" }),
+	).resolves.toBe("https://open.qobuz.com/album/top69rg77bxu5");
+});
+
+test("does not suggest a one-track result as an EP", async () => {
+	vi.mocked(fetch).mockResolvedValue(
+		`<div id="release-card-list-1">${card("single", "sentinel", "serpentwithfeet", 1)}</div>`,
+	);
+	await expect(
+		search({ artist: "serpentwithfeet", title: "Sentinel", releaseType: "ep" }),
+	).resolves.toBeUndefined();
+});
+
 test("retries the saved RYM artist spelling as No Man when Qobuz has no original match", async () => {
 	vi.mocked(fetch)
 		.mockResolvedValueOnce(noResults)
