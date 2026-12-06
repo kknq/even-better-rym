@@ -26,6 +26,9 @@ Adds links to switch between a release's genre and descriptor pages.
 [b]Release Length to Hours Conversion[/b]
 Shows release lengths over an hour in hours and minutes instead of a long string of minutes.
 
+[b]Suggested Rating Based on Track Average[/b]
+Shows the average of your track ratings and a suggested release rating rounded to the nearest half-star, with a button to apply it. Unrated tracks count as zero. This is disabled by default.
+
 [b]Track Genres and Descriptors (beta)[/b]
 Shows accepted track genres and descriptors on release and song pages when the tracklist matches the voting page. This is disabled by default. Once enabled, you can choose to load tags automatically or only when you click a button. Results are cached for a week.
 
@@ -132,6 +135,9 @@ Adds buttons to adjust the image crop by 10 or 50 pixels at a time.
 
 [b]Genre Chart Controls[/b]
 Adds chart controls to music and film genre pages, and links film genres in charts to their genre pages.
+
+[b]Chart Date Filter[/b]
+Choose a month, day or custom date range using a calendar or manual entry on chart pages and, with Genre Chart Controls enabled, genre pages.
 
 [b]Chart Shortcuts[/b]
 Adds customizable keyboard shortcuts to the chart builder for including or excluding genres and descriptors, toggling sub-genres and more. You can show the shortcut hints by the search field and change the bindings in settings. Thanks to [https://rateyourmusic.com/~ArkfallOverfall,ArkfallOverfall] for this one.
