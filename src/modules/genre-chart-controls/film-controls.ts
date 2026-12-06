@@ -1,4 +1,3 @@
-import DOMPurify from "dompurify";
 import { mountDateControls } from "~/modules/chart-date-filter/controls";
 import {
 	type ChartDateRange,
@@ -11,6 +10,7 @@ import {
 	yearRange,
 } from "~/shared/chart-date-range";
 import { waitForElement } from "~/shared/utils/dom";
+import { sanitizeFragment } from "~/shared/utils/sanitize";
 
 const GENRES_NEEDING_SUFFIX = new Set([
 	"comedy",
@@ -404,9 +404,7 @@ export async function mainFilmGenre(dateFilterEnabled = false): Promise<void> {
 
 	const controls = document.createElement("span");
 	controls.className = "ebr-film-genre-chart-controls";
-	controls.append(
-		DOMPurify.sanitize(controlsHtml(), { RETURN_DOM_FRAGMENT: true }),
-	);
+	controls.append(sanitizeFragment(controlsHtml()));
 
 	const button = document.createElement("a");
 	button.textContent = "See Film chart";

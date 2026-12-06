@@ -1,6 +1,6 @@
-import DOMPurify from "dompurify";
 import { getVoteVisibilitySettings } from "~/shared/hide-votes/settings";
 import { waitForDocumentReady } from "~/shared/utils/dom";
+import { sanitizeFragment } from "~/shared/utils/sanitize";
 
 import { formatVoteHeader, hideVoteStatsHtml } from "./vote-header";
 
@@ -68,13 +68,12 @@ function addHideButton(
 	);
 
 	spanElement.replaceChildren(
-		DOMPurify.sanitize(
+		sanitizeFragment(
 			updatedBefore +
 				`<span class="ebr-hide-votes-button">${
 					hiddenByDefault ? "Show" : "Hide"
 				}</span>` +
 				`<span class="ebr-user-list">${userListHtml}</span>`,
-			{ RETURN_DOM_FRAGMENT: true },
 		),
 	);
 	spanElement.classList.toggle("ebr-votes-hidden", hiddenByDefault);

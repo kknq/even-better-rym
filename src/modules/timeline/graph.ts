@@ -1,4 +1,4 @@
-import DOMPurify from "dompurify";
+import { sanitizeFragment } from "~/shared/utils/sanitize";
 import { currentDecimalYear } from "./date-utils";
 import { estimateMemberStints } from "./members";
 import { buildChartRoleColorMap, capitalizeWords } from "./roles";
@@ -421,7 +421,7 @@ export function buildGraph(
 		.join("\n");
 
 	container.replaceChildren(
-		DOMPurify.sanitize(
+		sanitizeFragment(
 			`
     <div class="rymmt-graph">
       <div class="rymmt-graph-titlebar">
@@ -449,7 +449,6 @@ export function buildGraph(
       ${releasesLegendHtml ? `<div class="rymmt-legend-section"><div class="rymmt-legend-title">Releases <span class="rymmt-legend-hint">(click to toggle)</span></div><div class="rymmt-role-legend">${releasesLegendHtml}</div></div>` : ""}
     </div>
   `,
-			{ RETURN_DOM_FRAGMENT: true },
 		),
 	);
 }
