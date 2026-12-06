@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -87,6 +88,144 @@ afterEach(() => {
 });
 
 describe("track tags", () => {
+	test.each([
+		["both", "genres and descriptors"],
+		["genres", "genres"],
+		["descriptors", "descriptors"],
+	] as const)("toggles %s visibility in both release layouts", async (content, label) => {
+		mocks.content.mockResolvedValue(content);
+		mocks.values.set("track-tags.v1.index.123", [{ id: "1", title: "First" }]);
+		mocks.values.set("track-tags.v2.123.1", {
+			primary: [{ name: "Rock", path: "/genre/rock/", isScene: false }],
+			secondary: [{ name: "Folk", path: "/genre/folk/", isScene: false }],
+			descriptors: ["warm"],
+		});
+		await main();
+		const style = document.createElement("style");
+		style.textContent = readFileSync(
+			"src/modules/track-tags/track-tags.css",
+			"utf8",
+		);
+		document.head.append(style);
+		const buttons = [
+			...document.querySelectorAll<HTMLButtonElement>(
+				".ebr-track-tags-visibility",
+			),
+		];
+		expect(buttons).toHaveLength(2);
+		expect(
+			buttons.map((button) => button.getAttribute("aria-controls")),
+		).toEqual(["tracks", "tracks_mobile"]);
+		expect(buttons[0].nextElementSibling?.className).toBe(
+			"track_credit_show_link",
+		);
+		expect(buttons[0].textContent).toBe(`Hide ${label}`);
+		buttons[0].click();
+		for (const section of document.querySelectorAll(".section_tracklisting")) {
+			expect(section.classList.contains("ebr-track-tags-hidden")).toBe(true);
+		}
+		for (const tags of document.querySelectorAll(".track > .ebr-track-tags")) {
+			expect(getComputedStyle(tags).display).toBe("none");
+		}
+		for (const button of buttons) {
+			expect(button.textContent).toBe(`Show ${label}`);
+			expect(button.getAttribute("aria-expanded")).toBe("false");
+		}
+		buttons[1].click();
+		expect(document.querySelector(".ebr-track-tags-hidden")).toBeNull();
+		for (const tags of document.querySelectorAll(".track > .ebr-track-tags")) {
+			expect(getComputedStyle(tags).display).not.toBe("none");
+		}
+		expect(buttons[0].getAttribute("aria-expanded")).toBe("true");
+		expect(mocks.fetch).not.toHaveBeenCalled();
+		style.remove();
+	});
+
+	test("aligns visibility controls to the right without track credits", async () => {
+		document.body.innerHTML = splitRelease.replaceAll(
+			"<h2>Track listing</h2>",
+			'<h2>Track listing</h2><i class="fa fa-star sponsor-star"></i>',
+		);
+		mocks.onDemand.mockResolvedValue(true);
+		await main();
+		const style = document.createElement("style");
+		style.textContent = readFileSync(
+			"src/modules/track-tags/track-tags.css",
+			"utf8",
+		);
+		document.head.append(style);
+		for (const button of document.querySelectorAll(
+			".ebr-track-tags-visibility",
+		)) {
+			expect(button.previousElementSibling?.className).toBe(
+				"fa fa-star sponsor-star",
+			);
+			expect(button.nextElementSibling).toBeNull();
+			expect(getComputedStyle(button).marginLeft).toBe("auto");
+		}
+		style.remove();
+	});
+
+	test("keeps tracks hidden when loading finishes after the visibility toggle", async () => {
+		mocks.fetch.mockImplementation(
+			(request: { method?: string; body?: string }) =>
+				Promise.resolve(
+					!request.method
+						? page
+						: new URLSearchParams(request.body)
+									.get("action")
+									?.startsWith("RefreshGenre2|")
+							? genres
+							: descriptors,
+				),
+		);
+		const loading = main();
+		await vi.advanceTimersByTimeAsync(0);
+		document
+			.querySelector<HTMLButtonElement>(".ebr-track-tags-visibility")
+			?.click();
+		await vi.advanceTimersByTimeAsync(3000);
+		await loading;
+		expect(
+			document.querySelectorAll(
+				".ebr-track-tags-hidden .track > .ebr-track-tags",
+			),
+		).toHaveLength(2);
+		expect(
+			document.querySelector(".ebr-track-tags-visibility")?.textContent,
+		).toBe("Show genres and descriptors");
+	});
+
+	test("keeps secondary genres normal-weight and descriptors in the text color", async () => {
+		mocks.values.set("track-tags.v1.index.123", [{ id: "1", title: "First" }]);
+		mocks.values.set("track-tags.v2.123.1", {
+			primary: [{ name: "Rock", path: "/genre/rock/", isScene: false }],
+			secondary: [{ name: "Folk", path: "/genre/folk/", isScene: false }],
+			descriptors: ["warm"],
+		});
+		await main();
+		const style = document.createElement("style");
+		style.textContent = readFileSync(
+			"src/modules/track-tags/track-tags.css",
+			"utf8",
+		);
+		document.head.append(style);
+		const secondary = document.querySelector(".ebr-track-tags-secondary a");
+		const primary = document.querySelector(".ebr-track-tags-primary a");
+		const descriptor = document.querySelector(".ebr-track-tags-descriptors a");
+		const descriptorLine = descriptor?.parentElement;
+		if (!secondary || !primary || !descriptor || !descriptorLine)
+			throw new Error("Missing track tag links");
+		expect(getComputedStyle(secondary).fontWeight).not.toBe("600");
+		expect(getComputedStyle(secondary).fontWeight).not.toBe("bold");
+		expect(getComputedStyle(primary).fontWeight).toBe("bold");
+		expect(getComputedStyle(descriptor).color).toBe(
+			getComputedStyle(descriptorLine).color,
+		);
+		expect(descriptor.getAttribute("href")).toContain("/charts/");
+		style.remove();
+	});
+
 	test("matches split-release tracks when RYM prefixes artist IDs", async () => {
 		window.history.replaceState({}, "", "/release/ep/artist/drum-and-bliss/");
 		document.body.innerHTML = splitRelease;
@@ -304,6 +443,10 @@ describe("track tags", () => {
 		expect(
 			container?.querySelector(".ebr-track-tags-primary")?.textContent,
 		).toBe("Scene, Rock");
+		expect(
+			container?.querySelector(".ebr-track-tags-secondary")?.textContent,
+		).toBe("Folk");
+		expect(document.querySelector(".ebr-track-tags-visibility")).toBeNull();
 		expect(document.querySelector(".page_song_header_info_genre")).toBeNull();
 		expect(
 			document
@@ -593,7 +736,7 @@ describe("track tags", () => {
 			} else {
 				expect(button.previousElementSibling?.tagName).toBe("H2");
 				expect(button.nextElementSibling?.className).toBe(
-					"track_credit_show_link",
+					"ebr-track-tags-visibility",
 				);
 			}
 		}
@@ -606,7 +749,9 @@ describe("track tags", () => {
 			"https://rateyourmusic.com/charts/top/album/all-time/d:female-vocalist",
 		);
 		expect(document.querySelector(".ebr-track-tags-load")).toBeNull();
-		expect(document.querySelector(".ebr-track-tags-header")).toBeNull();
+		expect(
+			document.querySelectorAll(".ebr-track-tags-visibility"),
+		).toHaveLength(pageType === "song" ? 0 : 2);
 		expect(mocks.fetch).not.toHaveBeenCalled();
 	});
 

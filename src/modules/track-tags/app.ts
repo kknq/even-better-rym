@@ -151,7 +151,9 @@ function renderTags(
 	const addGenres = (genres: TrackTags["primary"], primary = false) => {
 		if (!genres.length) return;
 		const line = document.createElement("div");
-		if (primary) line.className = "ebr-track-tags-primary";
+		line.className = primary
+			? "ebr-track-tags-primary"
+			: "ebr-track-tags-secondary";
 		genres.forEach((genre, index) => {
 			if (index) line.append(", ");
 			const link = document.createElement("a");
@@ -456,6 +458,46 @@ function contentLabel(content: TrackTagContent): string {
 	return content === "both" ? "genres and descriptors" : content;
 }
 
+function addVisibilityControls(
+	context: Context,
+	content: TrackTagContent,
+): void {
+	if (context.song) return;
+	let visible = true;
+	const buttons: HTMLButtonElement[] = [];
+	const sections = context.statusHosts.map((host) =>
+		host.closest(".section_tracklisting"),
+	);
+	const update = () => {
+		for (const section of sections) {
+			section?.classList.toggle("ebr-track-tags-hidden", !visible);
+		}
+		for (const button of buttons) {
+			button.textContent = `${visible ? "Hide" : "Show"} ${contentLabel(content)}`;
+			button.setAttribute("aria-expanded", String(visible));
+		}
+	};
+	for (const host of context.statusHosts) {
+		const button = document.createElement("button");
+		button.type = "button";
+		button.className = "ebr-track-tags-visibility";
+		const list = host
+			.closest(".section_tracklisting")
+			?.querySelector("#tracks, #tracks_mobile");
+		if (list?.id) button.setAttribute("aria-controls", list.id);
+		button.addEventListener("click", () => {
+			visible = !visible;
+			update();
+		});
+		host.classList.add("ebr-track-tags-header");
+		const credits = host.querySelector(":scope > .track_credit_show_link");
+		if (credits) credits.before(button);
+		else host.append(button);
+		buttons.push(button);
+	}
+	update();
+}
+
 export async function main(): Promise<void> {
 	await waitForDocumentReady();
 	const context = getContext();
@@ -470,9 +512,6 @@ export async function main(): Promise<void> {
 		if (running) return;
 		running = true;
 		for (const control of controls) control.remove();
-		for (const host of context.statusHosts) {
-			host.classList.remove("ebr-track-tags-header");
-		}
 		controls.length = 0;
 		setStatus(
 			statuses,
@@ -505,6 +544,7 @@ export async function main(): Promise<void> {
 				getTrackTagContent(),
 			]);
 			content = selectedContent;
+			addVisibilityControls(context, content);
 			if (onDemand) {
 				setStatus(statuses, "");
 				addLoadControls(

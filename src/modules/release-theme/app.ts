@@ -84,6 +84,34 @@ const contrastingColor = (color: RGB, backgrounds: RGB[], toward: RGB): RGB => {
 	return toward;
 };
 
+const trackTagContrast = 2.5;
+
+const trackTagColors = (
+	link: RGB,
+	backgrounds: RGB[],
+	dark: boolean,
+): { genre: RGB; descriptor: RGB } => {
+	const foreground: RGB = dark ? [255, 255, 255] : [0, 0, 0];
+	const background: RGB = dark ? [0, 0, 0] : [255, 255, 255];
+	const readable = (color: RGB) =>
+		backgrounds.every((surface) => contrast(color, surface) >= 4.5);
+	// Descriptors use the softest readable shade; genres move toward stronger
+	// contrast until the two are clearly distinguishable.
+	let descriptor = link;
+	for (let step = 1; step <= 100; step++) {
+		const candidate = mix(link, background, step / 100);
+		if (!readable(candidate)) break;
+		descriptor = candidate;
+	}
+	for (let step = 0; step <= 100; step++) {
+		const genre = mix(link, foreground, step / 100);
+		if (contrast(genre, descriptor) >= trackTagContrast) {
+			return { genre, descriptor };
+		}
+	}
+	return { genre: foreground, descriptor };
+};
+
 export const createReleasePalette = (accent: RGB): Record<string, string> => {
 	const black: RGB = [0, 0, 0];
 	const white: RGB = [255, 255, 255];
@@ -109,6 +137,20 @@ export const createReleasePalette = (accent: RGB): Record<string, string> => {
 	const darkBackgrounds = [darkSurface, darkRaised, darkCanvas];
 	const lightInk = mix(black, accent, 0.2);
 	const darkInk = mix(white, accent, 0.16);
+	const lightMuted = contrastingColor(
+		mix(lightInk, controlBackground, 0.4),
+		lightBackgrounds,
+		black,
+	);
+	const darkMuted = contrastingColor(
+		mix(darkInk, darkRaised, 0.3),
+		darkBackgrounds,
+		white,
+	);
+	const lightLink = contrastingColor(accent, lightBackgrounds, black);
+	const darkLink = contrastingColor(accent, darkBackgrounds, white);
+	const lightTrackTags = trackTagColors(lightLink, lightBackgrounds, false);
+	const darkTrackTags = trackTagColors(darkLink, darkBackgrounds, true);
 	const colors: Record<string, RGB> = {
 		accent,
 		button: contrastingColor(accent, [white], black),
@@ -121,22 +163,18 @@ export const createReleasePalette = (accent: RGB): Record<string, string> => {
 		"light-release-view": lightReleaseView,
 		"light-release-view-hover": lightReleaseViewHover,
 		"light-ink": lightInk,
-		"light-muted": contrastingColor(
-			mix(lightInk, controlBackground, 0.4),
-			lightBackgrounds,
-			black,
-		),
-		"light-link": contrastingColor(accent, lightBackgrounds, black),
+		"light-muted": lightMuted,
+		"light-link": lightLink,
+		"light-track-genre": lightTrackTags.genre,
+		"light-descriptor": lightTrackTags.descriptor,
 		"dark-surface": darkSurface,
 		"dark-raised": darkRaised,
 		"dark-canvas": darkCanvas,
 		"dark-ink": darkInk,
-		"dark-muted": contrastingColor(
-			mix(darkInk, darkRaised, 0.3),
-			darkBackgrounds,
-			white,
-		),
-		"dark-link": contrastingColor(accent, darkBackgrounds, white),
+		"dark-muted": darkMuted,
+		"dark-link": darkLink,
+		"dark-track-genre": darkTrackTags.genre,
+		"dark-descriptor": darkTrackTags.descriptor,
 	};
 	return Object.fromEntries(
 		Object.entries(colors).map(([key, color]) => [key, toHex(color)]),

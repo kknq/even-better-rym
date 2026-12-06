@@ -7,6 +7,8 @@ html#page_release.ebr-release-theme {
 	--ebr-theme-ink: var(--ebr-release-theme-light-ink);
 	--ebr-theme-muted: var(--ebr-release-theme-light-muted);
 	--ebr-theme-link: var(--ebr-release-theme-light-link);
+	--ebr-theme-track-genre: var(--ebr-release-theme-light-track-genre);
+	--ebr-theme-descriptor: var(--ebr-release-theme-light-descriptor);
 }
 
 html#page_release.ebr-release-theme-background-gradient
@@ -36,6 +38,8 @@ html#page_release.ebr-release-theme:is(
 	--ebr-theme-ink: var(--ebr-release-theme-dark-ink);
 	--ebr-theme-muted: var(--ebr-release-theme-dark-muted);
 	--ebr-theme-link: var(--ebr-release-theme-dark-link);
+	--ebr-theme-track-genre: var(--ebr-release-theme-dark-track-genre);
+	--ebr-theme-descriptor: var(--ebr-release-theme-dark-descriptor);
 }
 
 html#page_release.ebr-release-theme :is(.release_page, #page_header) {
@@ -172,6 +176,47 @@ html#page_release.ebr-release-theme
 
 html#page_release.ebr-release-theme
 	.release_page
+	:is(#tracks, #tracks_mobile)
+	.ebr-track-tags
+	:is(.ebr-track-tags-primary, .ebr-track-tags-secondary),
+html#page_release.ebr-release-theme
+	.release_page
+	:is(#tracks, #tracks_mobile)
+	.ebr-track-tags
+	:is(.ebr-track-tags-primary, .ebr-track-tags-secondary)
+	a {
+	color: var(--ebr-theme-track-genre);
+}
+
+html#page_release.ebr-release-theme
+	.release_page
+	:is(#tracks, #tracks_mobile)
+	.ebr-track-tags
+	.ebr-track-tags-descriptors,
+html#page_release.ebr-release-theme
+	.release_page
+	:is(#tracks, #tracks_mobile)
+	.ebr-track-tags
+	.ebr-track-tags-descriptors
+	a {
+	color: var(--ebr-theme-descriptor);
+}
+
+html#page_release.ebr-release-theme
+	.release_page
+	:is(#tracks, #tracks_mobile)
+	.ebr-track-tags
+	:is(
+		.ebr-track-tags-primary,
+		.ebr-track-tags-secondary,
+		.ebr-track-tags-descriptors
+	)
+	a:hover {
+	color: var(--ebr-theme-ink);
+}
+
+html#page_release.ebr-release-theme
+	.release_page
 	a:not(.btn, .ui_button, .tag_save, .buy_button, .card_link a):hover {
 	color: var(--ebr-theme-ink);
 }
@@ -186,7 +231,7 @@ html#page_release.ebr-release-theme
 		input[type="submit"],
 		.tag_save,
 		.buy_button
-	):not(:disabled, .disabled) {
+	):not(:disabled, .disabled, .ebr-track-tags-visibility) {
 	background-color: var(--ebr-release-theme-button) !important;
 	border-color: var(--ebr-release-theme-button) !important;
 	color: #fff !important;
@@ -236,7 +281,7 @@ html#page_release.ebr-release-theme
 		input[type="submit"],
 		.tag_save,
 		.buy_button
-	):not(:disabled, .disabled):hover {
+	):not(:disabled, .disabled, .ebr-track-tags-visibility):hover {
 	background-color: color-mix(
 		in srgb,
 		var(--ebr-release-theme-button) 85%,
