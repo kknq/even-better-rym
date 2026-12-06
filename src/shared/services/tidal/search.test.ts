@@ -57,6 +57,22 @@ describe("Tidal search", () => {
 		});
 	});
 
+	test("finds Re/Invent without requiring spaces around the slash", async () => {
+		vi.mocked(fetch).mockResolvedValueOnce(
+			result([
+				{ id: "wrong", title: "Re/Invent", artist: "Another Artist" },
+				{ id: "541445330", title: "Re/Invent", artist: "errorz0ne" },
+			]),
+		);
+		await expect(
+			search({
+				artist: "errorz0ne",
+				title: "Re / Invent",
+				releaseType: "single",
+			}),
+		).resolves.toBe("https://tidal.com/browse/album/541445330");
+	});
+
 	test("finds the named Calamity game soundtrack", async () => {
 		vi.mocked(fetch).mockResolvedValueOnce(
 			result([

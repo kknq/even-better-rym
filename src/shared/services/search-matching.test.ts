@@ -20,6 +20,15 @@ import {
 } from "./search-matching";
 import type { SearchFunction } from "./types";
 
+test("normalizes slash spacing without dropping the separator", () => {
+	expect(normalizeSearchTitle("Re / Invent")).toBe(
+		normalizeSearchTitle("Re/Invent"),
+	);
+	expect(normalizeSearchTitle("Reinvent")).not.toBe(
+		normalizeSearchTitle("Re/Invent"),
+	);
+});
+
 test.each([
 	["NAD", "ناض"],
 	["Dom", "Дом"],

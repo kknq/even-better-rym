@@ -8,6 +8,104 @@ vi.mock("~/shared/utils/fetch", () => ({ fetch: vi.fn() }));
 
 beforeEach(() => vi.mocked(fetch).mockReset());
 
+test("selects Morphine's Cocoon album instead of its same-title single", async () => {
+	vi.mocked(fetch).mockResolvedValueOnce(
+		JSON.stringify({
+			data: [
+				{
+					title: "Cocoon",
+					artist: { name: "Morphine" },
+					record_type: "single",
+					link: "https://www.deezer.com/album/1053936042",
+				},
+				{
+					title: "Cocoon",
+					artist: { name: "Morphine" },
+					record_type: "album",
+					link: "https://www.deezer.com/album/1035966222",
+				},
+			],
+		}),
+	);
+	await expect(
+		search({ artist: "Morphine", title: "Cocoon", releaseType: "album" }),
+	).resolves.toBe("https://www.deezer.com/album/1035966222");
+});
+
+test("finds Re/Invent despite spaces around the slash in RYM", async () => {
+	vi.mocked(fetch)
+		.mockResolvedValueOnce('{"data":[]}')
+		.mockResolvedValueOnce('{"data":[]}')
+		.mockResolvedValueOnce(
+			JSON.stringify({
+				data: [
+					{
+						title: "Re/Invent",
+						artist: { name: "errorz0ne" },
+						record_type: "single",
+						link: "https://www.deezer.com/album/1024524761",
+					},
+				],
+			}),
+		);
+	await expect(
+		search({
+			artist: "errorz0ne",
+			title: "Re / Invent",
+			releaseType: "single",
+		}),
+	).resolves.toBe("https://www.deezer.com/album/1024524761");
+});
+
+test("does not return a single for an album when no album is found", async () => {
+	vi.mocked(fetch).mockResolvedValue(
+		JSON.stringify({
+			data: [
+				{
+					title: "Cocoon",
+					artist: { name: "Morphine" },
+					record_type: "single",
+					link: "https://www.deezer.com/album/1053936042",
+				},
+			],
+		}),
+	);
+	await expect(
+		search({ artist: "Morphine", title: "Cocoon", releaseType: "album" }),
+	).resolves.toBeUndefined();
+});
+
+test("keeps searching after an earlier query finds only the same-title single", async () => {
+	vi.mocked(fetch)
+		.mockResolvedValueOnce(
+			JSON.stringify({
+				data: [
+					{
+						title: "Cocoon",
+						artist: { name: "Morphine" },
+						record_type: "single",
+						link: "https://www.deezer.com/album/1053936042",
+					},
+				],
+			}),
+		)
+		.mockResolvedValueOnce(
+			JSON.stringify({
+				data: [
+					{
+						title: "Cocoon",
+						artist: { name: "Morphine" },
+						record_type: "album",
+						link: "https://www.deezer.com/album/1035966222",
+					},
+				],
+			}),
+		);
+	await expect(
+		search({ artist: "Morphine", title: "Cocoon", releaseType: "album" }),
+	).resolves.toBe("https://www.deezer.com/album/1035966222");
+});
+
 test("finds NAD by its Arabic title and one credited collaborator", async () => {
 	vi.mocked(fetch)
 		.mockResolvedValueOnce('{"data":[]}')

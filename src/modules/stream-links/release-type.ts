@@ -5,8 +5,10 @@ export const getReleaseTypeFromPath = (
 ): ReleaseType | undefined => {
 	const type = pathname.split("/")[2];
 	switch (type) {
+		case "album":
+		case "ep":
 		case "single":
-			return "single";
+			return type;
 		case "musicvideo":
 			return "music video";
 		default:
