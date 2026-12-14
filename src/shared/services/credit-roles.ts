@@ -1,5 +1,5 @@
 const ROLE_NAMES = new Map([
-	["songwriter", "songwriting"],
+	["songwriter", "songwriter"],
 	["writer", "writer"],
 	["author", "songwriting"],
 	["composer", "composer"],
@@ -7,6 +7,7 @@ const ROLE_NAMES = new Map([
 	["rapvocalist", "rap"],
 	["lyricist", "lyrics"],
 	["producer", "producer"],
+	["studioproducer", "producer"],
 	["coproducer", "co-producer"],
 	["executiveproducer", "executive producer"],
 	["mixingengineer", "mixing engineer"],
@@ -33,6 +34,12 @@ const ROLE_NAMES = new Map([
 
 export const matchCreditRole = (role: string): string | undefined => {
 	const normalized = role.replaceAll("_", " ").trim().toLowerCase();
+	// Singularize the guitar, not text inside a source qualifier.
+	const guitarRole = normalized.replace(
+		/^([^()[\]]*?\b)guitars(?=\s*(?:$|\(|\[))/,
+		"$1guitar",
+	);
+	if (guitarRole !== normalized) return guitarRole;
 	return ROLE_NAMES.get(normalized.replace(/[\s-]+/g, ""));
 };
 

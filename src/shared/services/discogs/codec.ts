@@ -233,7 +233,7 @@ export type FormatDescription =
 
 export type Format = {
 	name: FormatName;
-	descriptions?: [FormatDescription];
+	descriptions?: FormatDescription[];
 	text?: string;
 };
 
