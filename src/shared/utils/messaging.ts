@@ -13,7 +13,7 @@ export type FetchRequest = {
 	type: "fetch";
 	data: {
 		url: string;
-		method?: "GET" | "POST";
+		method?: "GET" | "HEAD" | "POST";
 		urlParameters?: Record<string, string | null | undefined>;
 		body?: string;
 		headers?: Record<string, string>;
