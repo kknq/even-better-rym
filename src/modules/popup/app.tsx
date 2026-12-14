@@ -15,6 +15,7 @@ import { ShortcutView } from "./shortcut-view";
 import { StreamLinksView } from "./stream-links-view";
 import { styles } from "./styles";
 import { Toggle } from "./toggle";
+import { TrackRatingAverageView } from "./track-rating-average-view";
 import { TrackTagsView } from "./track-tags-view";
 import { RatingVisibilityView, ReviewVisibilityView } from "./visibility-view";
 import { VoteVisibilityView } from "./vote-visibility-view";
@@ -29,6 +30,7 @@ type View =
 	| "referenceLinks"
 	| "releaseTheme"
 	| "streamLinks"
+	| "trackRatingAverage"
 	| "trackTags"
 	| "discographyProgress"
 	| "discographyOrder"
@@ -45,6 +47,7 @@ const viewTitles: Record<View, string> = {
 	referenceLinks: "External Reference Links",
 	releaseTheme: "Cover-Based Release Themes (beta)",
 	streamLinks: "Suggested Streaming Links",
+	trackRatingAverage: "Suggested Rating Based on Track Average",
 	trackTags: "Track Genres and Descriptors (beta)",
 	discographyProgress: "Discography Progress",
 	discographyOrder: "Discography Section Order",
@@ -62,6 +65,7 @@ const viewSubtitles: Record<View, string> = {
 	referenceLinks: "Customize button colors",
 	releaseTheme: "Customize release page backgrounds",
 	streamLinks: "Customize streaming icon colors",
+	trackRatingAverage: "Choose how unrated tracks count",
 	trackTags: "Choose when to load",
 	discographyProgress: "Choose overall coverage release types",
 	discographyOrder: "Arrange artist page sections",
@@ -270,6 +274,8 @@ function SettingsContent({
 			return <ReleaseThemeView onSettingsChange={onSettingsChange} />;
 		case "trackTags":
 			return <TrackTagsView onSettingsChange={onSettingsChange} />;
+		case "trackRatingAverage":
+			return <TrackRatingAverageView onSettingsChange={onSettingsChange} />;
 		case "hideRatings":
 			return <RatingVisibilityView onSettingsChange={onSettingsChange} />;
 		case "hideReviews":
@@ -433,6 +439,7 @@ function FeatureList({
 										key === "discogsSearch" ||
 										key === "streamLinks" ||
 										key === "releaseTheme" ||
+										key === "trackRatingAverage" ||
 										key === "trackTags" ||
 										key === "discographyProgress" ||
 										key === "discographyOrder" ||

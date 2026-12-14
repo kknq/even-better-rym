@@ -94,7 +94,7 @@ Shows accepted track genres and descriptors on release and song pages when the d
 
 ### Track Rating Average
 
-Shows the average of your track ratings and a suggested release rating rounded to the nearest half-star. Unrated tracks count as zero, and the average updates as you edit. Click **Set release rating** to apply the suggestion. Disabled by default, enable it under **Release Page** in the extension popup.
+Shows the average of your track ratings and a suggested release rating rounded to the nearest half-star. By default unrated tracks count as zero, you can configure to ignore them instead. The average updates as you edit. Click **Set release rating** to apply the suggestion. Disabled by default, enable it under **Release Page** in the extension popup.
 
 ---
 

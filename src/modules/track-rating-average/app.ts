@@ -1,4 +1,5 @@
 import { waitForDocumentReady } from "~/shared/utils/dom";
+import { getUnratedTrackMode, type UnratedTrackMode } from "./settings";
 
 const resultId = "ebr-track-rating-average";
 const relevantSelector = "#track_ratings, #my_track_ratings, #my_catalog";
@@ -15,6 +16,53 @@ function parseRating(text: string | null | undefined): number | null {
 		Number.isInteger(rating * 2)
 		? rating
 		: null;
+}
+
+export type TrackRatingAverage = {
+	exact: number;
+	rounded: number;
+	rated: number;
+	total: number;
+};
+
+/**
+ * Averages track ratings, where 0 means unrated. Returns null when any rating
+ * is unrecognized. In "ignore" mode, unrated tracks are left out of the
+ * average; with no rated tracks the average is 0.
+ */
+export function averageTrackRatings(
+	ratings: readonly (number | null)[],
+	mode: UnratedTrackMode,
+): TrackRatingAverage | null {
+	let sum = 0;
+	let rated = 0;
+	for (const rating of ratings) {
+		if (rating == null) return null;
+		sum += rating;
+		if (rating) rated++;
+	}
+	const count = mode === "ignore" ? rated : ratings.length;
+	const exact = count ? sum / count : 0;
+	return {
+		exact,
+		rounded: Math.round(exact * 2) / 2,
+		rated,
+		total: ratings.length,
+	};
+}
+
+export function describeTrackRatingAverage(
+	average: TrackRatingAverage | null,
+	mode: UnratedTrackMode,
+): string {
+	if (!average) return "Track average unavailable: unrecognized track rating.";
+	const { exact, rounded, rated, total } = average;
+	if (mode === "ignore") {
+		return rated
+			? `Suggested release rating: ${rounded.toFixed(1)} / 5 (average: ${exact.toFixed(2)}, rated: ${rated}/${total}; unrated tracks ignored)`
+			: `Suggested release rating unavailable (rated: 0/${total}; unrated tracks ignored)`;
+	}
+	return `Suggested release rating: ${rounded.toFixed(1)} / 5 (average: ${exact.toFixed(2)}, rated: ${rated}/${total}; unrated tracks count as 0)`;
 }
 
 /**
@@ -40,7 +88,10 @@ export function placeReleaseRating(widget: Element, rating: number): void {
 }
 
 export async function main(): Promise<() => void> {
-	await waitForDocumentReady();
+	const [, unratedMode] = await Promise.all([
+		waitForDocumentReady(),
+		getUnratedTrackMode(),
+	]);
 	const ratings = new WeakMap<Element, number | null>();
 	let suggestion: number | null = null;
 
@@ -62,7 +113,10 @@ export async function main(): Promise<() => void> {
 		const text = document.createElement("span");
 		text.className = "ebr-track-rating-average-text";
 		text.setAttribute("role", "status");
-		text.title = "Unrated tracks count as zero.";
+		text.title =
+			unratedMode === "ignore"
+				? "Unrated tracks are ignored."
+				: "Unrated tracks count as zero.";
 		const button = document.createElement("button");
 		button.type = "button";
 		button.className = "ebr-track-rating-average-apply btn blue_btn btn_small";
@@ -74,20 +128,10 @@ export async function main(): Promise<() => void> {
 		return result;
 	};
 
-	const sumTracks = (tracks: NodeListOf<Element>) => {
-		let sum = 0;
-		let rated = 0;
-		let invalid = false;
-		for (const track of tracks) {
-			const rating = readStable(
-				track.querySelector(".my_catalog_rating") ?? track,
-			);
-			if (rating == null) invalid = true;
-			else sum += rating;
-			if (rating) rated++;
-		}
-		return { sum, rated, invalid };
-	};
+	const readTracks = (tracks: NodeListOf<Element>) =>
+		[...tracks].map((track) =>
+			readStable(track.querySelector(".my_catalog_rating") ?? track),
+		);
 
 	const buttonState = (widget: Element | null) => {
 		if (!widget) {
@@ -133,19 +177,15 @@ export async function main(): Promise<() => void> {
 			return;
 		}
 
-		const { sum, rated, invalid } = sumTracks(tracks);
+		const average = averageTrackRatings(readTracks(tracks), unratedMode);
 
 		result ??= build();
 		if (list.nextElementSibling !== result) list.after(result);
 		const textElement = result.querySelector(".ebr-track-rating-average-text")!;
 		const button = result.querySelector("button")!;
 
-		const exact = sum / tracks.length;
-		const rounded = Math.round(exact * 2) / 2;
-		suggestion = invalid || rounded < 0.5 ? null : rounded;
-		const text = invalid
-			? "Track average unavailable: unrecognized track rating."
-			: `Suggested release rating: ${rounded.toFixed(1)} / 5 (average: ${exact.toFixed(2)}, rated: ${rated}/${tracks.length}; unrated tracks count as 0)`;
+		suggestion = !average || average.rounded < 0.5 ? null : average.rounded;
+		const text = describeTrackRatingAverage(average, unratedMode);
 		if (textElement.textContent !== text) textElement.textContent = text;
 
 		updateButton(button);
