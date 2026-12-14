@@ -1,8 +1,29 @@
 import type { FetchRequest, FetchResponse } from "~/shared/utils/messaging";
+import { sleep } from "~/shared/utils/sleep";
+
+const nextRequestAt = new Map<string, number>();
+
+// Claims the host's next free request slot and waits for it. Only the starts are
+// spaced, so a slow response doesn't hold up later requests.
+const waitForRequestSlot = async (host: string, intervalMs: number) => {
+	const now = Date.now();
+	const slot = Math.max(now, nextRequestAt.get(host) ?? 0);
+	nextRequestAt.set(host, slot + intervalMs);
+	if (slot > now) await sleep(slot - now);
+};
 
 export const backgroundFetch = async ({
 	id,
-	data: { url, method = "GET", urlParameters = {}, body, headers, credentials },
+	data: {
+		url,
+		method = "GET",
+		urlParameters = {},
+		body,
+		headers,
+		credentials,
+		minIntervalMs,
+		timeoutMs,
+	},
 }: FetchRequest): Promise<FetchResponse> => {
 	const urlObject = new URL(url);
 	if (urlParameters) {
@@ -11,12 +32,17 @@ export const backgroundFetch = async ({
 		}
 	}
 
+	if (minIntervalMs) await waitForRequestSlot(urlObject.host, minIntervalMs);
+	const controller = timeoutMs ? new AbortController() : undefined;
+	const timeout = controller && setTimeout(() => controller.abort(), timeoutMs);
+
 	try {
 		const response = await fetch(urlObject.toString(), {
 			method,
 			body,
 			headers,
 			credentials,
+			...(controller ? { signal: controller.signal } : {}),
 		});
 		const responseBody = await response.text();
 
@@ -42,9 +68,14 @@ export const backgroundFetch = async ({
 				body: "",
 				status: 0,
 				statusText: "Network error",
-				error:
-					error instanceof Error ? error.message : "The fetch request failed.",
+				error: controller?.signal.aborted
+					? `Timed out after ${timeoutMs} ms`
+					: error instanceof Error
+						? error.message
+						: "The fetch request failed.",
 			},
 		};
+	} finally {
+		clearTimeout(timeout);
 	}
 };

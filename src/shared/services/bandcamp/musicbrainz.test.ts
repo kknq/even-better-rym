@@ -1,24 +1,33 @@
 import { beforeEach, expect, test, vi } from "vitest";
 
+import { get as getCached, set as setCached } from "~/shared/utils/cache";
 import { fetch } from "~/shared/utils/fetch";
-import { sleep } from "~/shared/utils/sleep";
 import type { MusicBrainzRelease } from "./musicbrainz";
-import {
-	findBandcampAlbumUrls,
-	findMatchingReleases,
-	getReleaseQuery,
-	searchMusicBrainz,
-} from "./musicbrainz";
 
 vi.mock("~/shared/utils/fetch", () => ({ fetch: vi.fn() }));
-vi.mock("~/shared/utils/sleep", () => ({
-	sleep: vi.fn(() => Promise.resolve()),
-}));
+vi.mock("~/shared/utils/cache", () => ({ get: vi.fn(), set: vi.fn() }));
 vi.mock("webextension-polyfill", () => ({
 	default: { runtime: { getManifest: () => ({ version: "3.4.2" }) } },
 }));
 
-beforeEach(() => vi.mocked(fetch).mockReset());
+let findBandcampAlbumUrls: typeof import("./musicbrainz").findBandcampAlbumUrls;
+let findMatchingReleases: typeof import("./musicbrainz").findMatchingReleases;
+let getReleaseQuery: typeof import("./musicbrainz").getReleaseQuery;
+let searchMusicBrainz: typeof import("./musicbrainz").searchMusicBrainz;
+
+// Loads the module afresh for each test, so no test reuses another's lookups.
+beforeEach(async () => {
+	vi.resetModules();
+	vi.mocked(fetch).mockReset();
+	vi.mocked(getCached).mockReset().mockResolvedValue(undefined);
+	vi.mocked(setCached).mockReset().mockResolvedValue();
+	({
+		findBandcampAlbumUrls,
+		findMatchingReleases,
+		getReleaseQuery,
+		searchMusicBrainz,
+	} = await import("./musicbrainz"));
+});
 
 const release = (
 	id: string,
@@ -31,11 +40,24 @@ const release = (
 });
 
 test("quotes the title and artist, and leaves out Various Artists", () => {
-	expect(getReleaseQuery("DIIV", "ZIRP!")).toBe(
+	expect(getReleaseQuery({ artist: "DIIV", title: "ZIRP!" })).toBe(
 		'release:"ZIRP!" AND artist:"DIIV"',
 	);
-	expect(getReleaseQuery("Various Artists", 'The "Best" Of')).toBe(
-		'release:"The \\"Best\\" Of"',
+	expect(
+		getReleaseQuery({ artist: "Various Artists", title: 'The "Best" Of' }),
+	).toBe('release:"The \\"Best\\" Of"');
+});
+
+test("searches for every name of the artist and differently worded titles at once", () => {
+	expect(
+		getReleaseQuery({
+			artist: "[KRTM]",
+			artistAlias: "Kartoom",
+			title: "Pass Down, Vol. 2 EP",
+			releaseType: "ep",
+		}),
+	).toBe(
+		'(release:"Pass Down, Vol. 2" OR release:"Pass Down, Volume 2") AND (artist:"[KRTM]" OR artist:"KRTM" OR artist:"Kartoom")',
 	);
 });
 
@@ -65,6 +87,29 @@ test("accepts a soundtrack title, after any exact title", () => {
 			title: "The Dog and the Fountain",
 		}).map(({ id }) => id),
 	).toEqual(["exact", "ost"]);
+});
+
+test("accepts a title that differs only in punctuation, after any exact title", () => {
+	const releases = [
+		release("comma", "Minecraft, Volume Alpha", ["C418"]),
+		release("remix", "Minecraft: Volume Alpha Remixed", ["C418"]),
+		release("exact", "Minecraft: Volume Alpha", ["C418"]),
+	];
+	expect(
+		findMatchingReleases(releases, {
+			artist: "C418",
+			title: "Minecraft: Volume Alpha",
+		}).map(({ id }) => id),
+	).toEqual(["exact", "comma"]);
+});
+
+test("still tells apart titles made only of punctuation", () => {
+	const releases = [release("1", "...", ["!!!"]), release("2", "?", ["!!!"])];
+	expect(
+		findMatchingReleases(releases, { artist: "!!!", title: "?" }).map(
+			({ id }) => id,
+		),
+	).toEqual(["2"]);
 });
 
 test("accepts an EP's title without the EP label", () => {
@@ -344,8 +389,7 @@ test("skips the link lookup when no release matches", async () => {
 	expect(fetch).toHaveBeenCalledTimes(1);
 });
 
-test("retries at the normal request spacing when MusicBrainz declines a request", async () => {
-	vi.mocked(sleep).mockClear();
+test("asks the background script to space and time out MusicBrainz requests", async () => {
 	vi.mocked(fetch)
 		.mockRejectedValueOnce(new Error("HTTP 503: Service Unavailable"))
 		.mockResolvedValueOnce(JSON.stringify({ releases: [] }));
@@ -353,8 +397,8 @@ test("retries at the normal request spacing when MusicBrainz declines a request"
 		searchMusicBrainz({ artist: "DIIV", title: "ZIRP!" }),
 	).resolves.toBeUndefined();
 	expect(fetch).toHaveBeenCalledTimes(2);
-	for (const [waitMs] of vi.mocked(sleep).mock.calls) {
-		expect(waitMs).toBeLessThanOrEqual(1100);
+	for (const [request] of vi.mocked(fetch).mock.calls) {
+		expect(request).toMatchObject({ minIntervalMs: 1100, timeoutMs: 20_000 });
 	}
 });
 
@@ -385,4 +429,169 @@ test("doesn't retry other errors", async () => {
 		searchMusicBrainz({ artist: "DIIV", title: "ZIRP!" }),
 	).rejects.toThrow("HTTP 400");
 	expect(fetch).toHaveBeenCalledTimes(1);
+});
+
+test.each([
+	"HTTP 502: Bad Gateway",
+	"HTTP 504",
+	"Timed out after 20000 ms",
+	"Failed to fetch",
+])("retries a brief failure (%s) up to three times", async (message) => {
+	vi.mocked(fetch)
+		.mockRejectedValueOnce(new Error(message))
+		.mockRejectedValueOnce(new Error(message))
+		.mockResolvedValueOnce(JSON.stringify({ releases: [] }));
+	await expect(
+		searchMusicBrainz({ artist: "DIIV", title: "ZIRP!" }),
+	).resolves.toBeUndefined();
+	expect(fetch).toHaveBeenCalledTimes(3);
+
+	vi.mocked(fetch).mockReset();
+	for (let failures = 0; failures < 3; failures++) {
+		vi.mocked(fetch).mockRejectedValueOnce(new Error(message));
+	}
+	await expect(
+		searchMusicBrainz({ artist: "DIIV", title: "Deceiver" }),
+	).rejects.toThrow(message);
+	expect(fetch).toHaveBeenCalledTimes(3);
+});
+
+test("finds C418's link on an edition the search didn't return", async () => {
+	const [cd, vinyl] = inGroup("volume-alpha", [
+		release("cd", "Minecraft, Volume Alpha", ["C418"]),
+		release("vinyl", "Minecraft, Volume Alpha", ["C418"]),
+	]);
+	const [digital] = inGroup("volume-alpha", [
+		release("digital", "Minecraft – Volume Alpha", ["C418"]),
+	]);
+	vi.mocked(fetch)
+		.mockResolvedValueOnce(
+			JSON.stringify({
+				releases: [
+					cd,
+					vinyl,
+					release("remixed", "Minecraft: Volume Alpha Remixed", [
+						"C418 Community",
+					]),
+				],
+			}),
+		)
+		.mockResolvedValueOnce(
+			JSON.stringify({
+				"release-count": 3,
+				releases: [
+					withLinks(cd, ["https://www.discogs.com/release/1"]),
+					withLinks(digital, [
+						"https://c418.bandcamp.com/album/minecraft-volume-alpha",
+					]),
+					withLinks(vinyl, []),
+				],
+			}),
+		)
+		.mockResolvedValueOnce("");
+	await expect(
+		searchMusicBrainz({ artist: "C418", title: "Minecraft: Volume Alpha" }),
+	).resolves.toBe("https://c418.bandcamp.com/album/minecraft-volume-alpha");
+	expect(fetch).toHaveBeenCalledTimes(3);
+});
+
+test("checks each Bandcamp page only once", async () => {
+	const [first, second] = inGroup("group", [
+		release("first", "ZIRP!", ["DIIV"]),
+		release("second", "ZIRP!", ["DIIV"]),
+	]);
+	const gone = "https://diiv.bandcamp.com/album/zirp-old";
+	vi.mocked(fetch)
+		.mockResolvedValueOnce(JSON.stringify({ releases: [first, second] }))
+		.mockResolvedValueOnce(
+			JSON.stringify({
+				"release-count": 2,
+				releases: [withLinks(first, [gone]), withLinks(second, [gone])],
+			}),
+		)
+		.mockRejectedValueOnce(new Error("HTTP 404"));
+	await expect(
+		searchMusicBrainz({ artist: "DIIV", title: "ZIRP!" }),
+	).resolves.toBeUndefined();
+	expect(bandcampPageMethods()).toEqual(["HEAD"]);
+});
+
+test("reuses a lookup for the artist's other names instead of asking again", async () => {
+	vi.mocked(fetch).mockResolvedValueOnce(JSON.stringify({ releases: [] }));
+	const metadata = {
+		artist: "Ryuichi Sakamoto",
+		artistAlias: "坂本龍一",
+		title: "音楽図鑑",
+	};
+	await expect(searchMusicBrainz(metadata)).resolves.toBeUndefined();
+	// The retries searchable services make under the alias, and under the name alone.
+	await expect(
+		searchMusicBrainz({
+			...metadata,
+			artist: "坂本龍一",
+			artistAlias: "Ryuichi Sakamoto",
+		}),
+	).resolves.toBeUndefined();
+	await expect(
+		searchMusicBrainz({ artist: "Ryuichi Sakamoto", title: "音楽図鑑" }),
+	).resolves.toBeUndefined();
+	expect(fetch).toHaveBeenCalledTimes(1);
+
+	vi.mocked(fetch).mockResolvedValueOnce(JSON.stringify({ releases: [] }));
+	await searchMusicBrainz({
+		artist: "Yellow Magic Orchestra",
+		title: "音楽図鑑",
+	});
+	expect(fetch).toHaveBeenCalledTimes(2);
+});
+
+test("asks again after a lookup fails", async () => {
+	vi.mocked(fetch).mockRejectedValueOnce(new Error("HTTP 400"));
+	await expect(
+		searchMusicBrainz({ artist: "DIIV", title: "ZIRP!" }),
+	).rejects.toThrow("HTTP 400");
+	vi.mocked(fetch).mockResolvedValueOnce(JSON.stringify({ releases: [] }));
+	await expect(
+		searchMusicBrainz({ artist: "DIIV", title: "ZIRP!" }),
+	).resolves.toBeUndefined();
+	expect(fetch).toHaveBeenCalledTimes(2);
+});
+
+test("stores found links for a week and missing ones for a day", async () => {
+	vi.mocked(fetch)
+		.mockResolvedValueOnce(
+			JSON.stringify({ releases: [release("abc", "ZIRP!", ["DIIV"])] }),
+		)
+		.mockResolvedValueOnce(
+			JSON.stringify(
+				withLinks(release("abc", "ZIRP!", ["DIIV"]), [
+					"https://diiv.bandcamp.com/album/zirp",
+				]),
+			),
+		)
+		.mockResolvedValueOnce("")
+		.mockResolvedValueOnce(JSON.stringify({ releases: [] }));
+	await searchMusicBrainz({ artist: "DIIV", title: "ZIRP!" });
+	await searchMusicBrainz({ artist: "DIIV", title: "Deceiver" });
+	expect(vi.mocked(setCached).mock.calls).toEqual([
+		[
+			expect.stringContaining("zirp"),
+			"https://diiv.bandcamp.com/album/zirp",
+			7 * 24 * 3_600_000,
+		],
+		[expect.stringContaining("deceiver"), "", 24 * 3_600_000],
+	]);
+});
+
+test("answers from storage without asking MusicBrainz", async () => {
+	vi.mocked(getCached)
+		.mockResolvedValueOnce("https://diiv.bandcamp.com/album/zirp")
+		.mockResolvedValueOnce("");
+	await expect(
+		searchMusicBrainz({ artist: "DIIV", title: "ZIRP!" }),
+	).resolves.toBe("https://diiv.bandcamp.com/album/zirp");
+	await expect(
+		searchMusicBrainz({ artist: "DIIV", title: "Deceiver" }),
+	).resolves.toBeUndefined();
+	expect(fetch).not.toHaveBeenCalled();
 });
