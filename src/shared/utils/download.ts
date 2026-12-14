@@ -12,5 +12,6 @@ export const download = async (
 		data,
 	});
 
+	if (response.data.error !== undefined) throw new Error(response.data.error);
 	return response.data.id;
 };

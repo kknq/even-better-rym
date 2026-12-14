@@ -10,7 +10,7 @@ export const MetalArchives: Service & Resolvable = {
 	regex: /https?:\/\/.*\.?metal-archives\.com\/albums\/.*\/.*\/\d*/,
 	icon: MetalAchivesIcon,
 	resolve: withCache(
-		"metal-archives-resolve-v5",
+		"metal-archives-resolve-v6",
 		resolve,
 		undefined,
 		(data) => !data.warnings?.length,
