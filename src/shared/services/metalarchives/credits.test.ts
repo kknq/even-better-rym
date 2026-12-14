@@ -130,7 +130,7 @@ test("keeps per-role scopes separate and treats unscoped roles as release-wide",
 	expect(result.unverifiedCredits).toEqual([]);
 	expect(result.releaseCredits).toEqual([
 		{ name: "Chris Barnes", role: "vocals" },
-		{ name: "Jack Owen", role: "guitars" },
+		{ name: "Jack Owen", role: "guitar" },
 		{ name: "Jack Owen", role: "songwriting" },
 		{ name: "Scott Burns", role: "producer" },
 		{ name: "Scott Burns", role: "engineer" },
@@ -146,7 +146,7 @@ test("supports separate bare numeric scopes and instrument qualifiers", () => {
 		tracks,
 	);
 	expect(result.trackCredits.slice(0, 3)).toEqual(
-		Array.from({ length: 3 }, () => [{ name: "Person", role: "guitars" }]),
+		Array.from({ length: 3 }, () => [{ name: "Person", role: "guitar" }]),
 	);
 	expect(result.trackCredits[3]).toEqual([{ name: "Person", role: "bass" }]);
 	expect(result.trackCredits[4]).toEqual([
@@ -186,7 +186,7 @@ describe("uncertain evidence", () => {
 		["Vocals [additional, tracks 1-3]", "vocals [additional]", [0, 1, 2]],
 		[
 			"Guitars (lead, rhythm, tracks 1 &amp; 3)",
-			"guitars (lead, rhythm)",
+			"guitar (lead, rhythm)",
 			[0, 2],
 		],
 	])("separates qualifiers from combined track scopes in %s", (sourceRole, role, indexes) => {
@@ -284,7 +284,7 @@ test("retains whole-release roles and qualifiers even without an imported trackl
 	);
 	expect(result.releaseCredits).toEqual([
 		{ name: "Person", role: "all instruments" },
-		{ name: "Person", role: "guitars [lead, rhythm]" },
+		{ name: "Person", role: "guitar [lead, rhythm]" },
 		{ name: "Person", role: "photography (jack owen photo)" },
 	]);
 	expect(result.unverifiedCredits).toEqual([]);

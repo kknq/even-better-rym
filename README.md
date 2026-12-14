@@ -24,7 +24,8 @@ Optionally use service branding colors instead of gray icons, with customizable 
 
 Paste a supported music-service link to fill in a release submission faster. It can bring in release details and cover art, and adds handy buttons for dates, labels, catalogue numbers, track lengths, and credits.
 
-Now suggests credit links!
+The helper suggests credit links and uses RYM role names such as `guitar` and `producer` while keeping `songwriter` distinct from `songwriting`. For numbered Discogs releases, it selects **Numbered Edition** instead of **Limited Edition**.
+
 ---
 
 ### Cover Art Submission Helper

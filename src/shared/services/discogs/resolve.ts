@@ -271,10 +271,6 @@ const parseFormatDescription = (data: ResolveData, desc: FormatDescription) => {
 			data.type = "mixtape";
 			break;
 		}
-		case "Numbered": {
-			data.attributes = [...(data.attributes ?? []), "numbered edition"];
-			break;
-		}
 		case "Picture Disc": {
 			data.attributes = [...(data.attributes ?? []), "picture disc"];
 			break;
@@ -484,8 +480,15 @@ const resolveRelease = async (id: string): Promise<ResolveData> => {
 		parseFormatText(data, format);
 	}
 
-	// de-dupe attributes
-	data.attributes = [...new Set(data.attributes)];
+	const attributes = new Set(data.attributes);
+	// Discogs may put the numbering on a different medium than the limited tag.
+	if (
+		response.formats?.some((item) => item.descriptions?.includes("Numbered"))
+	) {
+		attributes.delete("limited edition");
+		attributes.add("numbered edition");
+	}
+	data.attributes = [...attributes];
 
 	return data;
 };
