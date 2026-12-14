@@ -47,9 +47,7 @@ export type DownloadRequest = {
 export type DownloadResponse = {
 	id: string;
 	type: "download";
-	data: {
-		id: number;
-	};
+	data: { id: number; error?: undefined } | { id?: undefined; error: string };
 };
 
 export type ScriptRequest = {

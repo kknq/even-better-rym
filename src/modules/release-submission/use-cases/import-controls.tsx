@@ -48,7 +48,17 @@ function Import() {
 
 				if (formOptions.downloadArt && info.data.coverArt) {
 					const filename = getCoverArtFilename(info.data);
-					await download(info.data.coverArt.map((url) => ({ url, filename })));
+					try {
+						await download(
+							info.data.coverArt.map((url) => ({ url, filename })),
+						);
+					} catch (error) {
+						console.error("Could not download cover art", error);
+						setImportWarnings((warnings) => [
+							...warnings,
+							error instanceof Error ? error.message : String(error),
+						]);
+					}
 				}
 			}
 		},

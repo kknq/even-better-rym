@@ -60,8 +60,17 @@ const getArtists = (document_: Document) => {
 };
 
 const getCoverArt = (document_: Document) => {
-	const href = document_.querySelector<HTMLLinkElement>("#cover a")?.href;
-	return href ? [href] : undefined;
+	const cover = document_.querySelector("#cover");
+	const href =
+		cover?.getAttribute("href") ??
+		cover?.querySelector("a[href]")?.getAttribute("href") ??
+		cover?.querySelector("img[src]")?.getAttribute("src");
+	if (!href) return undefined;
+	try {
+		return [new URL(href, "https://www.metal-archives.com/").href];
+	} catch {
+		return undefined;
+	}
 };
 
 const getDate = (document_: Document) => {

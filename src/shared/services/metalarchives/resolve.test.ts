@@ -100,6 +100,16 @@ test("imports the captured album's lineup into confirmed and reviewable suggesti
 	);
 });
 
+test("reads the cover art URL from the album image link", async () => {
+	vi.mocked(fetch).mockResolvedValue(
+		`<div class="album_img"><a class="image" id="cover" href="https://www.metal-archives.com/images/7/7/8/778.jpg?1234"><img src="https://www.metal-archives.com/images/7/7/8/778.jpg?1234" /></a></div>${html()}`,
+	);
+	const result = await resolve(url);
+	expect(result.coverArt).toEqual([
+		"https://www.metal-archives.com/images/7/7/8/778.jpg?1234",
+	]);
+});
+
 test("does not restore tracks or labels for an unknown format or assign scoped credits to absent songs", async () => {
 	vi.mocked(fetch).mockResolvedValue(html("Unknown"));
 	const result = await resolve(url);
