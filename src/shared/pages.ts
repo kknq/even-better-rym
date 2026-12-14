@@ -166,7 +166,7 @@ export const pageHints: Record<PageKey, string> = {
 	trackTime:
 		"Reformats the tracklist total length from MM:SS to H:MM:SS when the total exceeds one hour.",
 	trackRatingAverage:
-		"Shows your track-rating average and a suggested release rating rounded to the nearest half-star, with a button to apply it. Unrated tracks count as zero.",
+		"Shows your track-rating average and a suggested release rating rounded to the nearest half-star, with a button to apply it. Choose whether unrated tracks count as zero or are ignored.",
 	trackTags:
 		"Shows accepted track genres and descriptors on release and song pages. Choose automatic or on-demand loading; results are cached for one week.",
 	releaseComments:
