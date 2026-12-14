@@ -1,9 +1,10 @@
+import { get as getCached, set as setCached } from "~/shared/utils/cache";
 import { fetch } from "~/shared/utils/fetch";
-import { createSerialQueue } from "~/shared/utils/serial-queue";
-import { sleep } from "~/shared/utils/sleep";
 
 import {
 	getSearchArtists,
+	getSearchTitleVariants,
+	getUnbracketedArtist,
 	isEpTitle,
 	isExpandedTitle,
 	isSoundtrackTitle,
@@ -13,15 +14,27 @@ import {
 } from "../search-matching";
 import type { SearchFunction } from "../types";
 
+type SearchMetadata = Parameters<SearchFunction>[0];
+
 const API_ROOT = "https://musicbrainz.org/ws/2";
 const CONTACT_URL = "https://github.com/kknq/even-better-rym/issues";
 // MusicBrainz declines (HTTP 503) clients averaging over one request a second.
+// The background script spaces requests this far apart across every open tab.
 const REQUEST_INTERVAL_MS = 1100;
+const REQUEST_TIMEOUT_MS = 20_000;
+const PAGE_CHECK_TIMEOUT_MS = 15_000;
 // Declines come in bursts, and each retry waits only for the next request slot.
-const MAX_ATTEMPTS = 10;
+const MAX_DECLINES = 10;
+// Gateway errors and dropped connections are usually brief, so they get a couple more tries.
+const MAX_FAILURES = 3;
 const SEARCH_LIMIT = 25;
 // MusicBrainz's largest page for a browse request.
 const BROWSE_LIMIT = 100;
+const CACHE_KEY = "bandcamp-musicbrainz-v1";
+const FOUND_TTL_MS = 7 * 24 * 3_600_000;
+const NOT_FOUND_TTL_MS = 24 * 3_600_000;
+// Stored for a lookup that found no link, since the cache can't hold undefined.
+const NOT_FOUND = "";
 const BANDCAMP_ALBUM_REGEX = /^https?:\/\/[^/]+\.bandcamp\.com\/album\/[^/?#]+/;
 
 export type MusicBrainzRelease = {
@@ -38,9 +51,13 @@ type ReleaseGroupBrowseResponse = {
 	releases?: (MusicBrainzRelease & ReleaseLookupResponse)[];
 	"release-count"?: number;
 };
+type Lookup = {
+	title: string;
+	names: Set<string>;
+	result: Promise<string | undefined>;
+};
 
-const queue = createSerialQueue();
-let lastRequestAt = 0;
+const lookups: Lookup[] = [];
 
 // Quotes text as a Lucene phrase, escaping the characters a phrase can't hold.
 const quotePhrase = (text: string): string =>
@@ -49,11 +66,73 @@ const quotePhrase = (text: string): string =>
 const isVariousArtists = (artist: string): boolean =>
 	normalizeSearchText(artist) === "various artists";
 
-// Builds the release search query for an artist and title.
-export const getReleaseQuery = (artist: string, title: string): string =>
-	isVariousArtists(artist)
-		? `release:${quotePhrase(title)}`
-		: `release:${quotePhrase(title)} AND artist:${quotePhrase(artist)}`;
+// Keeps the first of each group of values that share a key, dropping empty keys.
+const uniqueBy = (values: string[], getKey: (value: string) => string) => {
+	const seen = new Set<string>();
+	return values.filter((value) => {
+		const key = getKey(value);
+		if (!key || seen.has(key)) return false;
+		seen.add(key);
+		return true;
+	});
+};
+
+// Drops punctuation between words; MusicBrainz's search ignores it too.
+const stripPunctuation = (text: string): string =>
+	text
+		.replace(/['‘’]/g, "")
+		.replace(/\p{P}+/gu, " ")
+		.replace(/\s+/g, " ")
+		.trim();
+
+// Reduces a title to its words, so "Minecraft – Volume Alpha" and "Minecraft, Volume Alpha" compare equal.
+export const getLooseTitle = (title: string): string => {
+	const normalized = normalizeSearchTitle(title);
+	// A title made only of punctuation has to match exactly.
+	return stripPunctuation(normalized) || normalized;
+};
+
+// Lists the artist's names to look for: as given, its alias, and either without enclosing brackets.
+export const getArtistNames = (
+	artist: string,
+	artistAlias?: string,
+): string[] =>
+	uniqueBy(
+		getSearchArtists(artist, artistAlias).flatMap((name) => [
+			name,
+			getUnbracketedArtist(name) ?? "",
+		]),
+		normalizeSearchArtist,
+	);
+
+// Lists the title's spellings to search for, leaving out ones that differ only in punctuation.
+const getQueryTitles = ({ title, releaseType }: SearchMetadata): string[] => {
+	const variants = getSearchTitleVariants(title, releaseType);
+	// MusicBrainz usually leaves the EP label out, and a phrase without it still finds titles with it.
+	const titles =
+		releaseType === "ep"
+			? variants.map((variant) => variant.replace(/(?:\s+-)?\s+EP$/i, ""))
+			: variants;
+	return uniqueBy(
+		titles,
+		(variant) =>
+			stripPunctuation(normalizeSearchText(variant)) ||
+			normalizeSearchText(variant),
+	);
+};
+
+const anyOf = (field: string, values: string[]): string => {
+	const terms = values.map((value) => `${field}:${quotePhrase(value)}`);
+	return terms.length > 1 ? `(${terms.join(" OR ")})` : terms[0];
+};
+
+// Builds one release search covering the title's spellings and the artist's names.
+export const getReleaseQuery = (metadata: SearchMetadata): string => {
+	const titles = anyOf("release", getQueryTitles(metadata));
+	return isVariousArtists(metadata.artist)
+		? titles
+		: `${titles} AND ${anyOf("artist", getArtistNames(metadata.artist, metadata.artistAlias))}`;
+};
 
 // Lists the normalized names a release credits, both as credited and as the artist's own name.
 const getCreditedNames = (release: MusicBrainzRelease): Set<string> =>
@@ -65,14 +144,13 @@ const getCreditedNames = (release: MusicBrainzRelease): Set<string> =>
 		),
 	);
 
-// Checks whether a release credits the RYM artist or its alias, as one name or as each " & " part.
+// Checks whether a release credits one of the artist's names, as one name or as each " & " part.
 const hasMatchingArtists = (
 	release: MusicBrainzRelease,
-	artist: string,
-	artistAlias?: string,
+	names: string[],
 ): boolean => {
 	const credited = getCreditedNames(release);
-	return getSearchArtists(artist, artistAlias).some(
+	return names.some(
 		(name) =>
 			credited.has(normalizeSearchArtist(name)) ||
 			normalizeSearchText(name)
@@ -82,18 +160,22 @@ const hasMatchingArtists = (
 	);
 };
 
-// Returns the releases by the RYM artist with the same title, then its EP, expanded and soundtrack forms.
+// Returns the releases by the RYM artist with the same title, then ones differing only in punctuation,
+// then its EP, expanded and soundtrack forms.
 export const findMatchingReleases = (
 	releases: MusicBrainzRelease[],
-	metadata: Parameters<SearchFunction>[0],
+	metadata: SearchMetadata,
 ): MusicBrainzRelease[] => {
 	const { artist, title, releaseType } = metadata;
 	const normalizedTitle = normalizeSearchTitle(title);
+	const looseTitle = getLooseTitle(title);
+	const names = getArtistNames(artist, metadata.artistAlias);
 	const byArtist = releases.filter((release) =>
-		hasMatchingArtists(release, artist, metadata.artistAlias),
+		hasMatchingArtists(release, names),
 	);
 	const titleMatchers = [
 		(candidate: string) => normalizeSearchTitle(candidate) === normalizedTitle,
+		(candidate: string) => getLooseTitle(candidate) === looseTitle,
 		(candidate: string) => isEpTitle(candidate, title, releaseType),
 		(candidate: string) => isExpandedTitle(candidate, title),
 		(candidate: string) => isSoundtrackTitle(candidate, title),
@@ -112,9 +194,20 @@ export const findBandcampAlbumUrls = (
 		.map((relation) => relation.url?.resource ?? "")
 		.filter((url) => BANDCAMP_ALBUM_REGEX.test(url));
 
-// Checks whether a failed request was answered with the given HTTP status.
-const hasStatus = (error: unknown, status: number): boolean =>
-	error instanceof Error && error.message.startsWith(`HTTP ${status}`);
+// Reads the HTTP status from a failed request's error, if the server answered at all.
+const getStatus = (error: unknown): number | undefined => {
+	const status =
+		error instanceof Error ? /^HTTP (\d{3})/.exec(error.message)?.[1] : "";
+	return status ? Number(status) : undefined;
+};
+
+// Decides whether to repeat a failed MusicBrainz request.
+const shouldRetry = (error: unknown, attempt: number): boolean => {
+	const status = getStatus(error);
+	if (status === 503) return attempt < MAX_DECLINES;
+	const isBrief = status === undefined || status === 502 || status === 504;
+	return isBrief && attempt < MAX_FAILURES;
+};
 
 // Asks for a page and reports whether it exists, is gone (404), or couldn't be told.
 const checkPage = async (
@@ -122,10 +215,10 @@ const checkPage = async (
 	method: "HEAD" | "GET",
 ): Promise<PageCheck> => {
 	try {
-		await fetch({ url, method });
+		await fetch({ url, method, timeoutMs: PAGE_CHECK_TIMEOUT_MS });
 		return "exists";
 	} catch (error) {
-		return hasStatus(error, 404) ? "gone" : "unknown";
+		return getStatus(error) === 404 ? "gone" : "unknown";
 	}
 };
 
@@ -145,39 +238,29 @@ const getUserAgent = async (): Promise<string> => {
 	return `EvenBetterRYM/${browser.runtime.getManifest().version} ( ${CONTACT_URL} )`;
 };
 
-// Waits until a request now would keep to MusicBrainz's rate, then claims that slot.
-const waitForRequestSlot = async (): Promise<void> => {
-	await sleep(Math.max(0, lastRequestAt + REQUEST_INTERVAL_MS - Date.now()));
-	lastRequestAt = Date.now();
-};
-
-// Fetches one MusicBrainz response, one request at a time, retrying at the next request slot when it declines.
-const getJson = <T>(path: string, parameters: Record<string, string>) =>
-	queue(async () => {
-		for (let attempt = 1; ; attempt++) {
-			await waitForRequestSlot();
-			try {
-				const response = await fetch({
-					url: `${API_ROOT}${path}`,
-					method: "GET",
-					urlParameters: { ...parameters, fmt: "json" },
-					headers: { "User-Agent": await getUserAgent() },
-				});
-				return JSON.parse(response) as T;
-			} catch (error) {
-				if (!hasStatus(error, 503) || attempt >= MAX_ATTEMPTS) throw error;
-			}
+// Fetches one MusicBrainz response, retrying declines and brief failures at the next request slot.
+const getJson = async <T>(
+	path: string,
+	parameters: Record<string, string>,
+): Promise<T> => {
+	const userAgent = await getUserAgent();
+	for (let attempt = 1; ; attempt++) {
+		let response: string;
+		try {
+			response = await fetch({
+				url: `${API_ROOT}${path}`,
+				method: "GET",
+				urlParameters: { ...parameters, fmt: "json" },
+				headers: { "User-Agent": userAgent },
+				minIntervalMs: REQUEST_INTERVAL_MS,
+				timeoutMs: REQUEST_TIMEOUT_MS,
+			});
+		} catch (error) {
+			if (shouldRetry(error, attempt)) continue;
+			throw error;
 		}
-	});
-
-// Returns the first of a release's Bandcamp album pages that still exists.
-const findLiveBandcampAlbumUrl = async (
-	lookup: ReleaseLookupResponse,
-): Promise<string | undefined> => {
-	for (const url of findBandcampAlbumUrls(lookup)) {
-		if (await isLiveBandcampPage(url)) return url;
+		return JSON.parse(response) as T;
 	}
-	return undefined;
 };
 
 // Fetches a release group's releases with their links, a page at a time, until every wanted release is in.
@@ -206,45 +289,116 @@ const browseReleaseGroup = async (
 	}
 };
 
-// Returns a matched release's links, browsing its whole release group the first time one of the group is needed.
+// Loads matched releases' links, browsing each release group the first time one of the group is needed.
 const createLinksLoader = (matches: MusicBrainzRelease[]) => {
 	const linksById = new Map<string, ReleaseLookupResponse>();
 	const browsedGroups = new Set<string>();
-	return async (
-		release: MusicBrainzRelease,
-	): Promise<ReleaseLookupResponse> => {
-		const groupId = release["release-group"]?.id;
-		if (groupId && !browsedGroups.has(groupId)) {
-			browsedGroups.add(groupId);
-			const wantedIds = matches
-				.filter((match) => match["release-group"]?.id === groupId)
-				.map((match) => match.id);
-			const groupLinks = await browseReleaseGroup(groupId, wantedIds);
-			for (const [id, links] of groupLinks) {
-				linksById.set(id, links);
+	const matchedIds = new Set(matches.map((match) => match.id));
+	return {
+		load: async (
+			release: MusicBrainzRelease,
+		): Promise<ReleaseLookupResponse> => {
+			const groupId = release["release-group"]?.id;
+			if (groupId && !browsedGroups.has(groupId)) {
+				browsedGroups.add(groupId);
+				const wantedIds = matches
+					.filter((match) => match["release-group"]?.id === groupId)
+					.map((match) => match.id);
+				const groupLinks = await browseReleaseGroup(groupId, wantedIds);
+				for (const [id, links] of groupLinks) {
+					linksById.set(id, links);
+				}
 			}
-		}
-		// A release the browse didn't return is looked up on its own.
-		return (
-			linksById.get(release.id) ??
-			getJson<ReleaseLookupResponse>(`/release/${release.id}`, {
-				inc: "url-rels",
-			})
-		);
+			// A release the browse didn't return is looked up on its own.
+			return (
+				linksById.get(release.id) ??
+				getJson<ReleaseLookupResponse>(`/release/${release.id}`, {
+					inc: "url-rels",
+				})
+			);
+		},
+		// The browsed groups' other editions, which the search didn't return or match.
+		otherEditions: (): ReleaseLookupResponse[] =>
+			[...linksById]
+				.filter(([id]) => !matchedIds.has(id))
+				.map(([, links]) => links),
 	};
 };
 
 // Finds a release's Bandcamp album page through the links MusicBrainz lists for it.
-export const searchMusicBrainz: SearchFunction = async (metadata) => {
+const findBandcampUrl = async (
+	metadata: SearchMetadata,
+): Promise<string | undefined> => {
 	const results = await getJson<ReleaseSearchResponse>("/release", {
-		query: getReleaseQuery(metadata.artist, metadata.title),
+		query: getReleaseQuery(metadata),
 		limit: String(SEARCH_LIMIT),
 	});
-	const releases = findMatchingReleases(results.releases ?? [], metadata);
-	const loadLinks = createLinksLoader(releases);
-	for (const release of releases) {
-		const url = await findLiveBandcampAlbumUrl(await loadLinks(release));
+	const matches = findMatchingReleases(results.releases ?? [], metadata);
+	const links = createLinksLoader(matches);
+	const checked = new Set<string>();
+	const findLiveUrl = async (lookup: ReleaseLookupResponse) => {
+		for (const url of findBandcampAlbumUrls(lookup)) {
+			if (checked.has(url)) continue;
+			checked.add(url);
+			if (await isLiveBandcampPage(url)) return url;
+		}
+		return undefined;
+	};
+
+	for (const release of matches) {
+		const url = await findLiveUrl(await links.load(release));
+		if (url) return url;
+	}
+	// The link is often on another edition of the album, such as its digital release.
+	for (const edition of links.otherEditions()) {
+		const url = await findLiveUrl(edition);
 		if (url) return url;
 	}
 	return undefined;
+};
+
+const findCachedBandcampUrl = async (
+	metadata: SearchMetadata,
+	key: string,
+): Promise<string | undefined> => {
+	const cached = await getCached<string>(key);
+	if (cached !== undefined) return cached || undefined;
+
+	const url = await findBandcampUrl(metadata);
+	void setCached(key, url ?? NOT_FOUND, url ? FOUND_TTL_MS : NOT_FOUND_TTL_MS);
+	return url;
+};
+
+// Looks a release up on MusicBrainz, once per title for any set of the artist's names an earlier lookup
+// already covered, since the search is retried under each of the artist's other names.
+export const searchMusicBrainz: SearchFunction = (metadata) => {
+	const title = JSON.stringify([
+		normalizeSearchTitle(metadata.title),
+		metadata.releaseType ?? null,
+	]);
+	const names = new Set(
+		getArtistNames(metadata.artist, metadata.artistAlias).map(
+			normalizeSearchArtist,
+		),
+	);
+	const covering = lookups.find(
+		(lookup) =>
+			lookup.title === title &&
+			[...names].every((name) => lookup.names.has(name)),
+	);
+	if (covering) return covering.result;
+
+	const key = JSON.stringify([CACHE_KEY, title, [...names].sort()]);
+	const lookup: Lookup = {
+		title,
+		names,
+		result: findCachedBandcampUrl(metadata, key),
+	};
+	lookups.push(lookup);
+	// A failed lookup isn't kept, so asking again tries again.
+	lookup.result.catch(() => {
+		const index = lookups.indexOf(lookup);
+		if (index !== -1) lookups.splice(index, 1);
+	});
+	return lookup.result;
 };

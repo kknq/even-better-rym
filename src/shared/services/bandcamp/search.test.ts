@@ -1,16 +1,20 @@
 // @vitest-environment jsdom
 import { beforeEach, expect, test, vi } from "vitest";
 
+import { get as getCached, set as setCached } from "~/shared/utils/cache";
 import { fetch } from "~/shared/utils/fetch";
 import { searchMusicBrainz } from "./musicbrainz";
 import { search } from "./search";
 
 vi.mock("~/shared/utils/fetch", () => ({ fetch: vi.fn() }));
+vi.mock("~/shared/utils/cache", () => ({ get: vi.fn(), set: vi.fn() }));
 vi.mock("./musicbrainz", () => ({ searchMusicBrainz: vi.fn() }));
 
 beforeEach(() => {
 	vi.mocked(fetch).mockReset();
 	vi.mocked(searchMusicBrainz).mockReset();
+	vi.mocked(getCached).mockReset().mockResolvedValue(undefined);
+	vi.mocked(setCached).mockReset().mockResolvedValue();
 });
 
 const challengePage =
@@ -59,4 +63,54 @@ test("doesn't ask MusicBrainz when Bandcamp's search itself fails", async () => 
 		"HTTP 500",
 	);
 	expect(searchMusicBrainz).not.toHaveBeenCalled();
+});
+
+test.each([
+	[
+		"a differently cased title",
+		"<html><head><title>CLIENT CHALLENGE</title></head></html>",
+	],
+	[
+		"the bot check's scripts",
+		'<html><head><title>Bandcamp</title><script src="/_fs-ch-1T1wmsGaOgGaSxcX/script.js"></script></head></html>',
+	],
+])("recognizes the bot check by %s", async (_name, page) => {
+	vi.mocked(fetch).mockResolvedValue(page);
+	vi.mocked(searchMusicBrainz).mockResolvedValueOnce(undefined);
+	await search({ artist: "DIIV", title: "ZIRP!" });
+	expect(searchMusicBrainz).toHaveBeenCalledOnce();
+});
+
+test.each([
+	"HTTP 403: Forbidden",
+	"HTTP 429",
+])("asks MusicBrainz when Bandcamp refuses the search (%s)", async (message) => {
+	vi.mocked(fetch).mockRejectedValue(new Error(message));
+	vi.mocked(searchMusicBrainz).mockResolvedValueOnce(
+		"https://diiv.bandcamp.com/album/zirp",
+	);
+	await expect(search({ artist: "DIIV", title: "ZIRP!" })).resolves.toBe(
+		"https://diiv.bandcamp.com/album/zirp",
+	);
+	expect(fetch).toHaveBeenCalledOnce();
+});
+
+test("remembers the block for ten minutes and skips Bandcamp's search meanwhile", async () => {
+	vi.mocked(fetch).mockResolvedValue(challengePage);
+	await search({ artist: "DIIV", title: "ZIRP!" });
+	expect(setCached).toHaveBeenCalledWith(
+		"bandcamp-search-blocked",
+		true,
+		10 * 60_000,
+	);
+
+	vi.mocked(fetch).mockClear();
+	vi.mocked(getCached).mockResolvedValueOnce(true);
+	vi.mocked(searchMusicBrainz).mockResolvedValueOnce(
+		"https://diiv.bandcamp.com/album/zirp",
+	);
+	await expect(search({ artist: "DIIV", title: "ZIRP!" })).resolves.toBe(
+		"https://diiv.bandcamp.com/album/zirp",
+	);
+	expect(fetch).not.toHaveBeenCalled();
 });

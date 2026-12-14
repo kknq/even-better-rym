@@ -195,4 +195,71 @@ describe("backgroundFetch", () => {
 			},
 		});
 	});
+
+	test("spaces request starts per host without waiting for earlier responses", async () => {
+		vi.useFakeTimers();
+		try {
+			const startedAt: Record<string, number[]> = {};
+			const fetch = vi.fn((url: string) => {
+				const host = new URL(url).host;
+				startedAt[host] = [...(startedAt[host] ?? []), Date.now()];
+				// The first response never arrives, which mustn't hold up later requests.
+				return url.endsWith("/hung")
+					? new Promise<Response>(() => undefined)
+					: Promise.resolve(new Response("{}"));
+			});
+			vi.stubGlobal("fetch", fetch);
+			const start = Date.now();
+
+			const request = (url: string) =>
+				void backgroundFetch({
+					id: url,
+					type: "fetch",
+					data: { url, minIntervalMs: 1000 },
+				});
+			request("https://throttled.example/hung");
+			request("https://throttled.example/second");
+			request("https://throttled.example/third");
+			request("https://other.example/first");
+
+			await vi.advanceTimersByTimeAsync(2500);
+
+			expect(
+				startedAt["throttled.example"]?.map((time) => time - start),
+			).toEqual([0, 1000, 2000]);
+			expect(startedAt["other.example"]?.map((time) => time - start)).toEqual([
+				0,
+			]);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	test("aborts requests that exceed the timeout", async () => {
+		vi.useFakeTimers();
+		try {
+			const fetch = vi.fn(
+				(_url: string, init: RequestInit) =>
+					new Promise<Response>((_resolve, reject) => {
+						init.signal?.addEventListener("abort", () =>
+							reject(new DOMException("aborted", "AbortError")),
+						);
+					}),
+			);
+			vi.stubGlobal("fetch", fetch);
+
+			const response = backgroundFetch({
+				id: "request-1",
+				type: "fetch",
+				data: { url: "https://slow.example", timeoutMs: 5000 },
+			});
+			await vi.advanceTimersByTimeAsync(5000);
+
+			await expect(response).resolves.toMatchObject({
+				data: { status: 0, error: "Timed out after 5000 ms" },
+			});
+		} finally {
+			vi.useRealTimers();
+		}
+	});
 });
