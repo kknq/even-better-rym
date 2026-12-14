@@ -271,10 +271,6 @@ const parseFormatDescription = (data: ResolveData, desc: FormatDescription) => {
 			data.type = "mixtape";
 			break;
 		}
-		case "Numbered": {
-			data.attributes = [...(data.attributes ?? []), "numbered edition"];
-			break;
-		}
 		case "Picture Disc": {
 			data.attributes = [...(data.attributes ?? []), "picture disc"];
 			break;
@@ -484,8 +480,16 @@ const resolveRelease = async (id: string): Promise<ResolveData> => {
 		parseFormatText(data, format);
 	}
 
+	const attributes = new Set(data.attributes);
+	// https://github.com/kknq/even-better-rym/issues/294
+	if (
+		response.formats?.some((item) => item.descriptions?.includes("Numbered"))
+	) {
+		attributes.delete("limited edition");
+		attributes.add("numbered edition");
+	}
 	// de-dupe attributes
-	data.attributes = [...new Set(data.attributes)];
+	data.attributes = [...attributes];
 
 	return data;
 };

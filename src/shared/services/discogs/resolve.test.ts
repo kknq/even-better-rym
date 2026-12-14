@@ -150,6 +150,50 @@ test("imports Czech Republic as Czechia", async () => {
 	expect(result.countries).toEqual(["Czechia"]);
 });
 
+test.each([
+	{ descriptions: ["Limited Edition"], edition: "limited edition" },
+	{ descriptions: ["Numbered"], edition: "numbered edition" },
+	{
+		descriptions: ["Limited Edition", "Numbered"],
+		edition: "numbered edition",
+	},
+	{
+		descriptions: ["Numbered", "Limited Edition"],
+		edition: "numbered edition",
+	},
+])("imports $edition for $descriptions without losing other attributes", async ({
+	descriptions,
+	edition,
+}) => {
+	vi.mocked(fetch).mockResolvedValueOnce(
+		JSON.stringify({
+			...release,
+			formats: [
+				{ name: "Vinyl", descriptions: ["Remastered", ...descriptions] },
+			],
+		}),
+	);
+	const result = await resolve(release.uri);
+
+	expect(result.attributes).toEqual(["remastered", edition]);
+});
+
+test("recognizes a numbered edition on another format without changing the primary medium", async () => {
+	vi.mocked(fetch).mockResolvedValueOnce(
+		JSON.stringify({
+			...release,
+			formats: [
+				{ name: "Vinyl", descriptions: ["Limited Edition"] },
+				{ name: "CD", descriptions: ["Numbered"] },
+			],
+		}),
+	);
+	const result = await resolve(release.uri);
+
+	expect(result.attributes).toEqual(["numbered edition"]);
+	expect(result.format).toBe("vinyl");
+});
+
 test("retains track artists as attribution rather than turning them into credits", async () => {
 	vi.mocked(fetch).mockResolvedValueOnce(
 		JSON.stringify({

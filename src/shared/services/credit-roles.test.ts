@@ -2,12 +2,15 @@ import { expect, test } from "vitest";
 import { matchCreditRole, normalizeCreditRole } from "./credit-roles";
 
 test.each([
-	["Songwriter", "songwriting"],
+	["Songwriter", "songwriter"],
+	["Songwriting", "songwriting"],
 	["Composer", "composer"],
 	["ComposerLyricist", "songwriting"],
 	["Composer Lyricist", "songwriting"],
 	["Lyricist", "lyrics"],
 	["Producer", "producer"],
+	["Studio Producer", "producer"],
+	["StudioProducer", "producer"],
 	["Co-Producer", "co-producer"],
 	["Executive Producer", "executive producer"],
 	["Mixing Engineer", "mixing engineer"],
@@ -19,6 +22,8 @@ test.each([
 	["Mastering", "mastering engineer"],
 	["Assistant Engineer", "assistant engineer"],
 	["Vocals", "vocals"],
+	["Guitars", "guitar"],
+	["Lead Guitars", "lead guitar"],
 	["Background Vocals", "backing vocals"],
 	["Lead Vocals", "lead vocals"],
 	["Featured Artist", "featured"],

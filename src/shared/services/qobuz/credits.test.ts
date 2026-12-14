@@ -85,7 +85,7 @@ test("retains newly discovered co-main artists, with ordinary roles combined by 
 		{
 			...track,
 			performers:
-				"Main, MainArtist - Other Main, MainArtist, Producer, Composer - Engineer, MasteringEngineer",
+				"Main, MainArtist - Other Main, MainArtist, StudioProducer, Producer, Composer - Engineer, MasteringEngineer",
 		},
 		["Main", "Other Main"],
 	);
