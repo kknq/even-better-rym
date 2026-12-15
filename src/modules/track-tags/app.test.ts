@@ -5,11 +5,18 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
 	values: new Map<string, unknown>(),
 	fetch:
-		vi.fn<(request: { method?: string; body?: string }) => Promise<string>>(),
+		vi.fn<
+			(request: {
+				url?: string;
+				method?: string;
+				body?: string;
+			}) => Promise<string>
+		>(),
 	get: vi.fn(),
 	set: vi.fn(),
 	onDemand: vi.fn(),
 	content: vi.fn(),
+	displayScenes: vi.fn(),
 }));
 vi.mock("~/shared/utils/cache", () => ({ get: mocks.get, set: mocks.set }));
 vi.mock("~/shared/utils/fetch", () => ({ fetchInPage: mocks.fetch }));
@@ -19,6 +26,7 @@ vi.mock("~/shared/utils/dom", () => ({
 vi.mock("./settings", () => ({
 	getLoadOnDemand: mocks.onDemand,
 	getTrackTagContent: mocks.content,
+	getDisplayScenesAndMovements: mocks.displayScenes,
 }));
 
 import { main } from "./app";
@@ -62,13 +70,26 @@ const song = `<section id="page_song_temp_section_header"><div class="page_song_
 	<div id="my_track_ratings"><div class="track_rating_release_title"><a title="[Album123]"></a></div>
 	<ul id="track_ratings">${track.replace('class="track"', 'class="track selected"')}</ul></div>`;
 
+const releaseMetadata = `<table>
+	<tr class="release_genres"><th>Genres</th><td><span class="release_pri_genres"><a class="genre" href="/genre/digicore/">Digicore</a>, <a class="genre" href="/genre/j-pop/">J-Pop</a></span></td></tr>
+	<tr class="release_genres"><th>Scenes</th><td><span class="release_pri_genres"><a class="genre" href="/genre/japanese-hip-hop/">Japanese Hip Hop</a></span></td></tr>
+	<tr class="release_genres"><th>Movements</th><td><span class="release_pri_genres"><a class="genre" href="/genre/alternative-idol/">Alternative Idol</a></span></td></tr>
+	</table>`;
+const idolGenres =
+	assignment(
+		"genreListlg123",
+		'<div class="genrea"><div><a class="genre" href="/genre/alternative-idol/">Alternative Idol</a></div><p> ⤷ Japanese Idol</p></div>',
+	) + assignment("genreListls123", "");
+
 beforeEach(() => {
 	vi.useFakeTimers();
 	vi.setSystemTime(new Date("2026-01-01"));
 	mocks.values.clear();
+	mocks.values.set("track-tags.release-scenes.v1.123", []);
 	mocks.fetch.mockReset();
 	mocks.onDemand.mockReset().mockResolvedValue(false);
 	mocks.content.mockReset().mockResolvedValue("both");
+	mocks.displayScenes.mockReset().mockResolvedValue(false);
 	mocks.get
 		.mockReset()
 		.mockImplementation((key: string) =>
@@ -89,13 +110,171 @@ afterEach(() => {
 
 describe("track tags", () => {
 	test.each([
+		false,
+		true,
+	])("uses release movement sections without hierarchy requests (%s)", async (enabled) => {
+		mocks.displayScenes.mockResolvedValue(enabled);
+		mocks.content.mockResolvedValue("genres");
+		document.body.innerHTML = releaseMetadata + release;
+		mocks.fetch.mockImplementation(({ method }) =>
+			Promise.resolve(method ? idolGenres : page),
+		);
+		const loading = main();
+		await vi.advanceTimersByTimeAsync(3000);
+		await loading;
+		expect(document.querySelectorAll(".ebr-track-tags")).toHaveLength(
+			enabled ? 2 : 0,
+		);
+		expect(mocks.fetch).toHaveBeenCalledTimes(2);
+		expect(mocks.values.get("track-tags.release-scenes.v1.123")).toEqual([
+			"/genre/japanese-hip-hop/",
+			"/genre/alternative-idol/",
+		]);
+	});
+
+	test("keeps an item visible when release details list it as both a genre and a movement", async () => {
+		mocks.content.mockResolvedValue("genres");
+		document.body.innerHTML =
+			releaseMetadata.replace(
+				">Digicore</a>",
+				'>Digicore</a>, <a class="genre" href="/genre/alternative-idol/">Alternative Idol</a>',
+			) + release;
+		mocks.fetch.mockImplementation(({ method }) =>
+			Promise.resolve(method ? idolGenres : page),
+		);
+		const loading = main();
+		await vi.advanceTimersByTimeAsync(3000);
+		await loading;
+		expect(document.querySelector(".ebr-track-tags")?.textContent).toBe(
+			"Alternative Idol",
+		);
+		expect(mocks.fetch).toHaveBeenCalledTimes(2);
+	});
+
+	test("reuses release-page classifications on song pages without additional requests", async () => {
+		mocks.content.mockResolvedValue("genres");
+		document.body.innerHTML = releaseMetadata + release;
+		mocks.fetch.mockImplementation(({ method }) =>
+			Promise.resolve(method ? idolGenres : page),
+		);
+		const loading = main();
+		await vi.advanceTimersByTimeAsync(3000);
+		await loading;
+		window.history.replaceState({}, "", "/song/artist/first/");
+		document.body.innerHTML = song;
+		await main();
+		expect(mocks.fetch).toHaveBeenCalledTimes(2);
+		expect(document.querySelector(".ebr-track-tags")?.textContent).toBe(
+			"No accepted genres for this track.",
+		);
+	});
+
+	test("loads a song's release once and caches its scene classifications", async () => {
+		mocks.content.mockResolvedValue("genres");
+		mocks.values.delete("track-tags.release-scenes.v1.123");
+		window.history.replaceState({}, "", "/song/artist/first/");
+		const songWithRelease = song.replace(
+			'title="[Album123]"',
+			'title="[Album123]" href="/release/album/artist/example/"',
+		);
+		document.body.innerHTML = songWithRelease;
+		mocks.fetch.mockImplementation(({ url, method }) => {
+			if (url?.includes("/release/"))
+				return Promise.resolve(releaseMetadata + release);
+			return Promise.resolve(method ? idolGenres : page);
+		});
+		const first = main();
+		await vi.advanceTimersByTimeAsync(4000);
+		await first;
+		expect(mocks.fetch).toHaveBeenCalledTimes(3);
+		expect(document.querySelector(".ebr-track-tags")?.textContent).toBe(
+			"No accepted genres for this track.",
+		);
+		document.body.innerHTML = songWithRelease;
+		await main();
+		expect(mocks.fetch).toHaveBeenCalledTimes(3);
+		expect(document.querySelector(".ebr-track-tags")?.textContent).toBe(
+			"No accepted genres for this track.",
+		);
+	});
+
+	test("reports a blocked release page without caching scene classifications", async () => {
+		mocks.content.mockResolvedValue("genres");
+		mocks.values.delete("track-tags.release-scenes.v1.123");
+		window.history.replaceState({}, "", "/song/artist/first/");
+		document.body.innerHTML = song.replace(
+			'title="[Album123]"',
+			'title="[Album123]" href="/release/album/artist/example/"',
+		);
+		vi.spyOn(console, "error").mockImplementation(() => undefined);
+		mocks.fetch.mockImplementation(({ url, method }) => {
+			if (url?.includes("/release/"))
+				return Promise.resolve("<h1>Just a moment...</h1>");
+			return Promise.resolve(method ? idolGenres : page);
+		});
+		const loading = main();
+		await vi.advanceTimersByTimeAsync(4000);
+		await loading;
+		expect(mocks.values.has("track-tags.release-scenes.v1.123")).toBe(false);
+		expect(
+			document.querySelector(".ebr-track-tags-status")?.textContent,
+		).toContain("release page");
+		expect(
+			document.querySelector(".ebr-track-tags-status button")?.textContent,
+		).toBe("Retry");
+	});
+
+	test.each([
+		["release", false],
+		["release", true],
+		["song", false],
+		["song", true],
+	] as const)("applies the scenes preference on %s pages (%s)", async (pageType, enabled) => {
+		mocks.displayScenes.mockResolvedValue(enabled);
+		mocks.values.set("track-tags.v1.index.123", [{ id: "1", title: "First" }]);
+		mocks.values.set("track-tags.v3.123.1.genres", {
+			primary: [
+				{ name: "Scene", path: "/genre/scene/", isScene: true },
+				{ name: "Dariacore", path: "/genre/dariacore/", isScene: false },
+			],
+			secondary: [
+				{ name: "Movement", path: "/genre/movement/", isScene: true },
+				{ name: "J-Pop", path: "/genre/j-pop/", isScene: false },
+			],
+		});
+		mocks.values.set("track-tags.v3.123.1.descriptors", {
+			descriptors: ["warm"],
+		});
+		if (pageType === "song") {
+			window.history.replaceState({}, "", "/song/artist/first/");
+			document.body.innerHTML = song;
+		}
+		await main();
+		for (const container of document.querySelectorAll(".ebr-track-tags")) {
+			expect(
+				container.querySelector(".ebr-track-tags-primary")?.textContent,
+			).toBe(enabled ? "Scene, Dariacore" : "Dariacore");
+			expect(
+				container.querySelector(".ebr-track-tags-secondary")?.textContent,
+			).toBe(enabled ? "Movement, J-Pop" : "J-Pop");
+			expect(
+				container.querySelector(".ebr-track-tags-descriptors")?.textContent,
+			).toBe("warm");
+		}
+		expect(document.querySelectorAll(".ebr-track-tags")).toHaveLength(
+			pageType === "song" ? 1 : 2,
+		);
+		expect(mocks.fetch).not.toHaveBeenCalled();
+	});
+
+	test.each([
 		["both", "genres and descriptors"],
 		["genres", "genres"],
 		["descriptors", "descriptors"],
 	] as const)("toggles %s visibility in both release layouts", async (content, label) => {
 		mocks.content.mockResolvedValue(content);
 		mocks.values.set("track-tags.v1.index.123", [{ id: "1", title: "First" }]);
-		mocks.values.set("track-tags.v2.123.1", {
+		mocks.values.set("track-tags.v3.123.1", {
 			primary: [{ name: "Rock", path: "/genre/rock/", isScene: false }],
 			secondary: [{ name: "Folk", path: "/genre/folk/", isScene: false }],
 			descriptors: ["warm"],
@@ -198,7 +377,7 @@ describe("track tags", () => {
 
 	test("keeps secondary genres normal-weight and descriptors in the text color", async () => {
 		mocks.values.set("track-tags.v1.index.123", [{ id: "1", title: "First" }]);
-		mocks.values.set("track-tags.v2.123.1", {
+		mocks.values.set("track-tags.v3.123.1", {
 			primary: [{ name: "Rock", path: "/genre/rock/", isScene: false }],
 			secondary: [{ name: "Folk", path: "/genre/folk/", isScene: false }],
 			descriptors: ["warm"],
@@ -322,7 +501,7 @@ describe("track tags", () => {
 	test("keeps the original song genre when loading only descriptors", async () => {
 		mocks.content.mockResolvedValue("descriptors");
 		mocks.values.set("track-tags.v1.index.123", [{ id: "1", title: "First" }]);
-		mocks.values.set("track-tags.v2.123.1", {
+		mocks.values.set("track-tags.v3.123.1", {
 			primary: [{ name: "Rock", path: "/genre/rock/", isScene: false }],
 			secondary: [],
 			descriptors: ["warm"],
@@ -354,8 +533,8 @@ describe("track tags", () => {
 		const loading = main();
 		await vi.advanceTimersByTimeAsync(3000);
 		await loading;
-		expect(mocks.values.has("track-tags.v2.123.1.genres")).toBe(true);
-		expect(mocks.values.has("track-tags.v2.123.1.descriptors")).toBe(false);
+		expect(mocks.values.has("track-tags.v3.123.1.genres")).toBe(true);
+		expect(mocks.values.has("track-tags.v3.123.1.descriptors")).toBe(false);
 		expect(
 			document.querySelector(".ebr-track-tags-status")?.textContent,
 		).toContain("HTTP 429");
@@ -397,7 +576,7 @@ describe("track tags", () => {
 		expect(times[1] - times[0]).toBeGreaterThanOrEqual(1050);
 		expect(times[2] - times[1]).toBeGreaterThanOrEqual(750);
 		expect(mocks.set).toHaveBeenCalledWith(
-			"track-tags.v2.123.1.descriptors",
+			"track-tags.v3.123.1.descriptors",
 			expect.objectContaining({ descriptors: ["energetic"] }),
 			604800000,
 		);
@@ -414,7 +593,7 @@ describe("track tags", () => {
 
 	test("uses cached track results on a song page without requesting ratings", async () => {
 		mocks.values.set("track-tags.v1.index.123", [{ id: "1", title: "First" }]);
-		mocks.values.set("track-tags.v2.123.1", {
+		mocks.values.set("track-tags.v3.123.1", {
 			primary: [
 				{ name: "Scene", path: "/genre/scene/", isScene: true },
 				{ name: "Rock", path: "/genre/rock/", isScene: false },
@@ -430,7 +609,7 @@ describe("track tags", () => {
 		);
 		expect(
 			[...(container?.children ?? [])].map((line) => line.textContent),
-		).toEqual(["Scene, Rock", "Folk", "energetic, warm"]);
+		).toEqual(["Rock", "Folk", "energetic, warm"]);
 		expect(container?.previousElementSibling?.className).toBe(
 			"page_song_header_info_artist",
 		);
@@ -442,7 +621,7 @@ describe("track tags", () => {
 		);
 		expect(
 			container?.querySelector(".ebr-track-tags-primary")?.textContent,
-		).toBe("Scene, Rock");
+		).toBe("Rock");
 		expect(
 			container?.querySelector(".ebr-track-tags-secondary")?.textContent,
 		).toBe("Folk");
@@ -466,7 +645,7 @@ describe("track tags", () => {
 
 	test("renders all non-scene primary and secondary genres and descriptors on release layouts", async () => {
 		mocks.values.set("track-tags.v1.index.123", [{ id: "1", title: "First" }]);
-		mocks.values.set("track-tags.v2.123.1", {
+		mocks.values.set("track-tags.v3.123.1", {
 			primary: [
 				{ name: "Scene", path: "/genre/scene/", isScene: true },
 				{ name: "Rock", path: "/genre/rock/", isScene: false },
@@ -537,8 +716,8 @@ describe("track tags", () => {
 		await vi.advanceTimersByTimeAsync(3000);
 		await loading;
 		expect(mocks.fetch).toHaveBeenCalledTimes(3);
-		expect(mocks.values.has("track-tags.v2.123.1.genres")).toBe(true);
-		expect(mocks.values.has("track-tags.v2.123.1.descriptors")).toBe(true);
+		expect(mocks.values.has("track-tags.v3.123.1.genres")).toBe(true);
+		expect(mocks.values.has("track-tags.v3.123.1.descriptors")).toBe(true);
 
 		if (firstPage === "song") {
 			window.history.replaceState({}, "", "/release/album/artist/example/");
@@ -640,7 +819,7 @@ describe("track tags", () => {
 		await main();
 
 		expect(mocks.fetch).toHaveBeenCalledTimes(1);
-		expect(mocks.get).not.toHaveBeenCalledWith("track-tags.v2.123.2");
+		expect(mocks.get).not.toHaveBeenCalledWith("track-tags.v3.123.2");
 		expect(
 			document.querySelector(".ebr-track-tags-status")?.textContent,
 		).toContain("HTTP 429");
@@ -650,7 +829,7 @@ describe("track tags", () => {
 		window.history.replaceState({}, "", "/song/artist/first////");
 		document.body.innerHTML = song;
 		mocks.values.set("track-tags.v1.index.123", [{ id: "1", title: "First" }]);
-		mocks.values.set("track-tags.v2.123.1", {
+		mocks.values.set("track-tags.v3.123.1", {
 			primary: [],
 			secondary: [],
 			descriptors: ["warm"],
@@ -664,7 +843,7 @@ describe("track tags", () => {
 
 	test("inserts song tags after the artist when RYM has no genre element", async () => {
 		mocks.values.set("track-tags.v1.index.123", [{ id: "1", title: "First" }]);
-		mocks.values.set("track-tags.v2.123.1", {
+		mocks.values.set("track-tags.v3.123.1", {
 			primary: [],
 			secondary: [],
 			descriptors: ["warm"],
@@ -703,7 +882,7 @@ describe("track tags", () => {
 	])("on-demand mode waits for a click on %s pages even with cached data", async (pageType) => {
 		mocks.onDemand.mockResolvedValue(true);
 		mocks.values.set("track-tags.v1.index.123", [{ id: "1", title: "First" }]);
-		mocks.values.set("track-tags.v2.123.1", {
+		mocks.values.set("track-tags.v3.123.1", {
 			primary: [],
 			secondary: [],
 			descriptors: ["female vocalist"],
@@ -826,12 +1005,13 @@ describe("track tags", () => {
 		);
 	});
 
-	test("refreshes old cached results without scene metadata", async () => {
+	test("refreshes old cached results with outdated scene classifications", async () => {
 		mocks.values.set("track-tags.v1.index.123", [{ id: "1", title: "First" }]);
-		mocks.values.set("track-tags.v1.123.1", {
-			primary: [{ name: "Scene", path: "/genre/scene/" }],
+		mocks.values.set("track-tags.v2.123.1.genres", {
+			primary: [
+				{ name: "Dariacore", path: "/genre/dariacore/", isScene: true },
+			],
 			secondary: [],
-			descriptors: [],
 		});
 		mocks.fetch.mockImplementation(
 			(request: { method?: string; body?: string }) =>
@@ -850,7 +1030,7 @@ describe("track tags", () => {
 		await loading;
 		expect(mocks.fetch).toHaveBeenCalledTimes(3);
 		expect(mocks.set).toHaveBeenCalledWith(
-			"track-tags.v2.123.1.genres",
+			"track-tags.v3.123.1.genres",
 			expect.objectContaining({
 				primary: [{ name: "Rock", path: "/genre/rock/", isScene: false }],
 			}),

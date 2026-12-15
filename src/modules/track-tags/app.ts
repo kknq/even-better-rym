@@ -3,6 +3,7 @@ import * as cache from "~/shared/utils/cache";
 import { waitForDocumentReady } from "~/shared/utils/dom";
 import { fetchInPage } from "~/shared/utils/fetch";
 import {
+	getReleaseScenePaths,
 	matchTracks,
 	parseVotingPage,
 	parseVotingResponse,
@@ -10,6 +11,7 @@ import {
 	type VotingTrack,
 } from "./parse";
 import {
+	getDisplayScenesAndMovements,
 	getLoadOnDemand,
 	getTrackTagContent,
 	type TrackTagContent,
@@ -17,7 +19,8 @@ import {
 
 const week = 7 * 24 * 60 * 60 * 1000;
 const indexCachePrefix = "track-tags.v1";
-const tagsCachePrefix = "track-tags.v2";
+const tagsCachePrefix = "track-tags.v3";
+const releaseScenesCachePrefix = "track-tags.release-scenes.v1";
 
 type TrackRow = { title: string; element: HTMLElement };
 type Context = {
@@ -26,6 +29,7 @@ type Context = {
 	lists: TrackRow[][];
 	statusHosts: Element[];
 	song: boolean;
+	releaseUrl?: string;
 	selectedIndex?: number;
 };
 
@@ -55,7 +59,7 @@ function getContext(): Context | undefined {
 		if (!host) return undefined;
 		const list = document.querySelector("#track_ratings");
 		const rows = list ? getRows(list) : [];
-		const album = document.querySelector(
+		const album = document.querySelector<HTMLAnchorElement>(
 			'#my_track_ratings .track_rating_release_title a[title^="[Album"]',
 		);
 		const albumId = /^\[Album(\d+)]$/.exec(
@@ -79,6 +83,7 @@ function getContext(): Context | undefined {
 			lists: [],
 			statusHosts: [host],
 			song: true,
+			releaseUrl: album?.getAttribute("href") ?? undefined,
 			selectedIndex: selectedPath === currentPath ? selectedIndex : -1,
 		};
 	}
@@ -144,17 +149,21 @@ function renderTags(
 	tags: TrackTags,
 	song: boolean,
 	content: TrackTagContent,
+	displayScenesAndMovements: boolean,
 ) {
 	host.querySelector(":scope > .ebr-track-tags")?.remove();
 	const container = document.createElement("div");
 	container.className = "ebr-track-tags";
 	const addGenres = (genres: TrackTags["primary"], primary = false) => {
-		if (!genres.length) return;
+		const visibleGenres = genres.filter(
+			(genre) => displayScenesAndMovements || !genre.isScene,
+		);
+		if (!visibleGenres.length) return;
 		const line = document.createElement("div");
 		line.className = primary
 			? "ebr-track-tags-primary"
 			: "ebr-track-tags-secondary";
-		genres.forEach((genre, index) => {
+		visibleGenres.forEach((genre, index) => {
 			if (index) line.append(", ");
 			const link = document.createElement("a");
 			link.href = genre.path;
@@ -176,18 +185,9 @@ function renderTags(
 		});
 		container.append(line);
 	};
-	if (song) {
-		addGenres(tags.primary, true);
-		addGenres(tags.secondary);
-		addDescriptors();
-	} else {
-		addGenres(
-			tags.primary.filter((genre) => !genre.isScene),
-			true,
-		);
-		addGenres(tags.secondary.filter((genre) => !genre.isScene));
-		addDescriptors();
-	}
+	addGenres(tags.primary, true);
+	addGenres(tags.secondary);
+	addDescriptors();
 	if (!container.hasChildNodes() && song) {
 		const label = content === "both" ? "genres or descriptors" : content;
 		container.textContent = `No accepted ${label} for this track.`;
@@ -259,7 +259,18 @@ function validDescriptors(
 	);
 }
 
-function createVotingClient(albumId: string, content: TrackTagContent) {
+function validScenePaths(value: unknown): value is string[] {
+	return (
+		Array.isArray(value) &&
+		value.every(
+			(path: unknown) =>
+				typeof path === "string" && /^\/genre\/[^?#]*$/.test(path),
+		)
+	);
+}
+
+function createVotingClient(context: Context, content: TrackTagContent) {
+	const { albumId } = context;
 	let lastRequest: number | undefined;
 	let votingPage: ReturnType<typeof parseVotingPage> | undefined;
 	const request = async (data: Parameters<typeof fetchInPage>[0]) => {
@@ -284,6 +295,41 @@ function createVotingClient(albumId: string, content: TrackTagContent) {
 		}
 		return votingPage;
 	};
+	let scenePaths: Set<string> | undefined;
+	const getScenePaths = async (): Promise<Set<string>> => {
+		if (scenePaths) return scenePaths;
+		const key = `${releaseScenesCachePrefix}.${albumId}`;
+		let paths: string[];
+		if (!context.song) {
+			paths = getReleaseScenePaths(document);
+		} else {
+			const cached = await cache.get<unknown>(key);
+			if (validScenePaths(cached)) {
+				scenePaths = new Set(cached);
+				return scenePaths;
+			}
+			const url = context.releaseUrl
+				? new URL(context.releaseUrl, location.origin)
+				: undefined;
+			if (
+				url?.origin !== location.origin ||
+				!url.pathname.startsWith("/release/")
+			) {
+				throw new Error("Could not identify this song's release page.");
+			}
+			const html = await request({ url: url.href, credentials: "same-origin" });
+			const doc = new DOMParser().parseFromString(html, "text/html");
+			if (!doc.querySelector("#tracks, #tracks_mobile")) {
+				throw new Error(
+					"Could not read genres and scenes on the release page.",
+				);
+			}
+			paths = getReleaseScenePaths(doc);
+		}
+		await cache.set(key, paths, week);
+		scenePaths = new Set(paths);
+		return scenePaths;
+	};
 	const getTags = async (track: VotingTrack): Promise<TrackTags> => {
 		const key = `${tagsCachePrefix}.${albumId}.${track.id}`;
 		const post = async (kind: "genre" | "descriptor") => {
@@ -302,38 +348,42 @@ function createVotingClient(albumId: string, content: TrackTagContent) {
 			return parseVotingResponse(response, albumId, kind);
 		};
 		const legacy = await cache.get<unknown>(key);
-		let genre: Pick<TrackTags, "primary" | "secondary"> = {
-			primary: [],
-			secondary: [],
-		};
-		let descriptor: Pick<TrackTags, "descriptors"> = { descriptors: [] };
-		if (content !== "descriptors") {
+		const getGenres = async (): Promise<
+			Pick<TrackTags, "primary" | "secondary">
+		> => {
+			if (content === "descriptors") return { primary: [], secondary: [] };
 			const cached = await cache.get<unknown>(`${key}.genres`);
-			if (validGenres(cached)) genre = cached;
-			else if (validGenres(legacy) && validDescriptors(legacy)) genre = legacy;
-			else {
-				const result = await post("genre");
-				if (!("primary" in result)) throw new Error("Incomplete track genres.");
-				genre = result;
-				await cache.set(`${key}.genres`, genre, week);
-			}
-		}
-		if (content !== "genres") {
+			if (validGenres(cached)) return cached;
+			if (validGenres(legacy) && validDescriptors(legacy)) return legacy;
+			const result = await post("genre");
+			if (!("primary" in result)) throw new Error("Incomplete track genres.");
+			await cache.set(`${key}.genres`, result, week);
+			return result;
+		};
+		const getDescriptors = async (): Promise<
+			Pick<TrackTags, "descriptors">
+		> => {
+			if (content === "genres") return { descriptors: [] };
 			const cached = await cache.get<unknown>(`${key}.descriptors`);
-			if (validDescriptors(cached)) descriptor = cached;
-			else if (validGenres(legacy) && validDescriptors(legacy))
-				descriptor = legacy;
-			else {
-				const result = await post("descriptor");
-				if (!("descriptors" in result))
-					throw new Error("Incomplete track descriptors.");
-				descriptor = result;
-				await cache.set(`${key}.descriptors`, descriptor, week);
-			}
-		}
+			if (validDescriptors(cached)) return cached;
+			if (validGenres(legacy) && validDescriptors(legacy)) return legacy;
+			const result = await post("descriptor");
+			if (!("descriptors" in result))
+				throw new Error("Incomplete track descriptors.");
+			await cache.set(`${key}.descriptors`, result, week);
+			return result;
+		};
+		const genre = await getGenres();
+		const descriptor = await getDescriptors();
+		const scenes =
+			content === "descriptors" ? new Set<string>() : await getScenePaths();
+		const classify = (item: TrackTags["primary"][number]) => ({
+			...item,
+			isScene: item.isScene || scenes.has(item.path),
+		});
 		return {
-			primary: genre.primary,
-			secondary: genre.secondary,
+			primary: genre.primary.map(classify),
+			secondary: genre.secondary.map(classify),
 			descriptors: descriptor.descriptors,
 		};
 	};
@@ -367,15 +417,22 @@ function renderTrack(
 	rowIndex: number,
 	tags: TrackTags,
 	content: TrackTagContent,
+	displayScenesAndMovements: boolean,
 ): void {
 	if (context.song) {
-		renderTags(context.statusHosts[0], tags, true, content);
+		renderTags(
+			context.statusHosts[0],
+			tags,
+			true,
+			content,
+			displayScenesAndMovements,
+		);
 		return;
 	}
 	for (const rows of context.lists) {
 		const row = rows[rowIndex];
 		if (row?.title === context.rows[rowIndex].title) {
-			renderTags(row.element, tags, false, content);
+			renderTags(row.element, tags, false, content, displayScenesAndMovements);
 		}
 	}
 }
@@ -384,6 +441,7 @@ async function loadTracks(
 	context: Context,
 	statuses: HTMLElement[],
 	content: TrackTagContent,
+	displayScenesAndMovements: boolean,
 ): Promise<void> {
 	if (
 		!context.albumId ||
@@ -392,7 +450,7 @@ async function loadTracks(
 	) {
 		throw new Error("Could not identify this song's release and tracklist.");
 	}
-	const client = createVotingClient(context.albumId, content);
+	const client = createVotingClient(context, content);
 	const index = await getTrackIndex(context, client.getVotingPage);
 	const indexes = context.song
 		? [context.selectedIndex ?? -1]
@@ -411,7 +469,13 @@ async function loadTracks(
 					true,
 				);
 				const tags = await client.getTags(track);
-				renderTrack(context, rowIndex, tags, content);
+				renderTrack(
+					context,
+					rowIndex,
+					tags,
+					content,
+					displayScenesAndMovements,
+				);
 			}),
 		Promise.resolve(),
 	);
@@ -508,6 +572,7 @@ export async function main(): Promise<void> {
 	const controls: HTMLElement[] = [];
 	let running = false;
 	let content: TrackTagContent = "both";
+	let displayScenesAndMovements = false;
 	const load = async () => {
 		if (running) return;
 		running = true;
@@ -519,7 +584,7 @@ export async function main(): Promise<void> {
 			true,
 		);
 		try {
-			await loadTracks(context, statuses, content);
+			await loadTracks(context, statuses, content, displayScenesAndMovements);
 			setStatus(statuses, "");
 		} catch (error) {
 			console.error(
@@ -539,11 +604,13 @@ export async function main(): Promise<void> {
 	};
 	const start = async () => {
 		try {
-			const [onDemand, selectedContent] = await Promise.all([
+			const [onDemand, selectedContent, displayScenes] = await Promise.all([
 				getLoadOnDemand(),
 				getTrackTagContent(),
+				getDisplayScenesAndMovements(),
 			]);
 			content = selectedContent;
+			displayScenesAndMovements = displayScenes;
 			addVisibilityControls(context, content);
 			if (onDemand) {
 				setStatus(statuses, "");

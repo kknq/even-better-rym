@@ -136,12 +136,51 @@ export function parseVotingResponse(
 				category?.tagName === "P"
 					? (category.textContent ?? "").replace(/^\s*⤷\s*/, "").split(",")
 					: [];
-			const isScene = categories.some(
-				(item) => item.trim() === "Scenes & Movements",
-			);
-			return { name, path: url.pathname, isScene };
+			const isScene =
+				categories.length > 0 &&
+				categories.every((item) => item.trim() === "Scenes & Movements");
+			return {
+				name,
+				path: url.pathname,
+				isScene,
+			};
 		});
 	return { primary: genres(expected[0]), secondary: genres(expected[1]) };
+}
+
+export function getReleaseScenePaths(doc: Document): string[] {
+	const genres = new Set<string>();
+	const scenes = new Set<string>();
+	for (const row of doc.querySelectorAll("tr.release_genres")) {
+		const label = row.querySelector("th")?.textContent?.trim();
+		let target: Set<string>;
+		if (label === "Genres") {
+			target = genres;
+		} else if (
+			label === "Scenes" ||
+			label === "Movements" ||
+			label === "Scenes & Movements"
+		) {
+			target = scenes;
+		} else {
+			continue;
+		}
+		for (const link of row.querySelectorAll<HTMLAnchorElement>(
+			"a.genre[href]",
+		)) {
+			const url = new URL(
+				link.getAttribute("href") ?? "",
+				"https://rateyourmusic.com",
+			);
+			if (
+				url.origin === "https://rateyourmusic.com" &&
+				url.pathname.startsWith("/genre/")
+			) {
+				target.add(url.pathname);
+			}
+		}
+	}
+	return [...scenes].filter((path) => !genres.has(path));
 }
 
 export function matchTracks(
