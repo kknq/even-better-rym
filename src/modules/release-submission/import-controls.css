@@ -1,5 +1,11 @@
-#even-better-rym .submit_step_box form > input[type="submit"] {
+#even-better-rym .submit_step_box form > .ebr-service-link-actions {
 	align-self: flex-start;
+}
+
+#even-better-rym
+	.submit_step_box
+	.ebr-service-link-actions
+	> input[type="submit"] {
 	box-sizing: border-box;
 	height: 96px;
 }
