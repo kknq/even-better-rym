@@ -88,7 +88,7 @@ Displays album lengths over an hour in a clearer hours-and-minutes format.
 
 ### Track Genres and Descriptors (beta)
 
-Shows accepted track genres and descriptors on release and song pages when the displayed tracklist matches the voting page. Enable the feature in the extension popup and optionally choose to load results only when you click a button. Requests are spaced out, and results are cached for one week.
+Shows accepted track genres and descriptors on release and song pages when the displayed tracklist matches the voting page. Enable the feature in the extension popup and optionally choose to load results only when you click a button. Scenes, movements, and their descendants are hidden by default unless they are also genres. Enable **Display scenes and movements** in the feature settings to include them. Requests are spaced out, and results are cached for one week.
 
 ---
 

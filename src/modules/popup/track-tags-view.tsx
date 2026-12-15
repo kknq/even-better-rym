@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from "preact/hooks";
 import {
+	getDisplayScenesAndMovements,
 	getLoadOnDemand,
 	getTrackTagContent,
 	isTrackTagContent,
+	setDisplayScenesAndMovements,
 	setLoadOnDemand,
 	setTrackTagContent,
 	type TrackTagContent,
@@ -15,17 +17,20 @@ export function TrackTagsView({
 }: Readonly<{ onSettingsChange: () => void }>) {
 	const [onDemand, setOnDemand] = useState<boolean | null>(null);
 	const [content, setContent] = useState<TrackTagContent>("both");
+	const [displayScenes, setDisplayScenes] = useState(false);
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState("");
 
 	const load = useCallback(async () => {
 		setError("");
 		try {
-			const [demand, selectedContent] = await Promise.all([
+			const [demand, selectedContent, scenes] = await Promise.all([
 				getLoadOnDemand(),
 				getTrackTagContent(),
+				getDisplayScenesAndMovements(),
 			]);
 			setContent(selectedContent);
+			setDisplayScenes(scenes);
 			setOnDemand(demand);
 		} catch (error) {
 			console.error("EvenBetterRYM: could not load track tag settings", error);
@@ -60,6 +65,22 @@ export function TrackTagsView({
 		try {
 			await setTrackTagContent(value);
 			setContent(value);
+			onSettingsChange();
+		} catch (error) {
+			console.error("EvenBetterRYM: could not save track tag settings", error);
+			setError("Could not save track tag settings. Please try again.");
+		} finally {
+			setSaving(false);
+		}
+	};
+
+	const toggleScenes = async () => {
+		if (saving) return;
+		setSaving(true);
+		setError("");
+		try {
+			await setDisplayScenesAndMovements(!displayScenes);
+			setDisplayScenes(!displayScenes);
 			onSettingsChange();
 		} catch (error) {
 			console.error("EvenBetterRYM: could not save track tag settings", error);
@@ -104,6 +125,17 @@ export function TrackTagsView({
 								<option value="genres">Genres only</option>
 								<option value="descriptors">Descriptors only</option>
 							</select>
+						</label>
+						<label style={{ ...styles.row, ...styles.rowDivider }}>
+							<span id="track-tags-scenes-label" style={styles.label}>
+								Display scenes and movements
+							</span>
+							<Toggle
+								checked={displayScenes}
+								disabled={saving || content === "descriptors"}
+								labelledBy="track-tags-scenes-label"
+								onChange={() => void toggleScenes()}
+							/>
 						</label>
 						<label style={styles.row}>
 							<span id="track-tags-on-demand-label" style={styles.label}>
