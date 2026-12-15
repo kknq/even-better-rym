@@ -40,18 +40,18 @@ export function ServiceLinkForm<E extends Error, T, S extends Service>({
 				submitText={submitText}
 				autoDetectOnly={autoDetectOnly}
 				onSubmit={(url, service) => void onSubmit(url, service)}
+				status={pipe(
+					data,
+					fold(
+						() => null,
+						() => <Loader />,
+						(error) => <Failed error={error} />,
+						() => <Complete />,
+					),
+				)}
 			>
 				{children}
 			</ServiceLinkInput>
-			{pipe(
-				data,
-				fold(
-					() => null,
-					() => <Loader />,
-					(error) => <Failed error={error} />,
-					() => <Complete />,
-				),
-			)}
 		</div>
 	);
 }
@@ -62,12 +62,14 @@ function ServiceLinkInput<S extends Service>({
 	onSubmit,
 	children,
 	autoDetectOnly,
+	status,
 }: {
 	readonly services: S[];
 	readonly submitText: string;
 	readonly onSubmit: (url: string, service: S) => void;
 	readonly children?: VNode;
 	readonly autoDetectOnly: boolean;
+	readonly status: VNode | null;
 }): VNode {
 	const [url, setUrl] = useState("");
 	const [selectedService, setSelectedService] = useState<S | undefined>(
@@ -138,14 +140,20 @@ function ServiceLinkInput<S extends Service>({
 				)}
 				{children}
 			</div>
-			<input
-				type="submit"
-				value={submitText}
-				style={{
-					cursor: "pointer",
-					flexShrink: 0,
-				}}
-			/>
+			<div
+				className="ebr-service-link-actions"
+				style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}
+			>
+				<input
+					type="submit"
+					value={submitText}
+					style={{
+						cursor: "pointer",
+						alignSelf: "stretch",
+					}}
+				/>
+				{status}
+			</div>
 		</form>
 	);
 }
