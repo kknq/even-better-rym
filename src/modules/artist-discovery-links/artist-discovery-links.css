@@ -1,0 +1,30 @@
+.ebr-profile-rating-control:has(.ebr-artist-discovery-links) {
+	display: flex;
+	align-items: stretch;
+	flex-wrap: wrap;
+	gap: 0.5em;
+	margin: 0;
+	padding: 0 1.5em;
+}
+
+.ebr-artist-discovery-links {
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: 0.5em;
+}
+
+.btn.ebr-artist-discovery-link {
+	display: inline-flex;
+	align-items: center;
+	margin: 0;
+	font-size: 0.99em;
+	background: var(--ebr-reference-button-color, #60758a);
+	border-color: var(--ebr-reference-button-color, #60758a);
+	color: #fff;
+}
+
+.btn.ebr-artist-discovery-link:hover {
+	background: var(--ebr-reference-button-color, #60758a);
+	border-color: var(--ebr-reference-button-color, #60758a);
+	color: #fff;
+}

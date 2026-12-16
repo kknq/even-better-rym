@@ -56,6 +56,12 @@ Adds a button to the right of the release title that searches Wikipedia using th
 
 ---
 
+### Artist Discovery Links
+
+Adds links on artist pages to RYM's community Influences Guide and to the artist on Apple Music. If RYM does not provide an Apple Music artist link, the button opens focused Apple Music search results instead. This feature links to those resources without scraping or importing their data.
+
+---
+
 ### Discogs Release Image Carousel
 
 On music release pages, looks up the selected release issue on Discogs using its catalogue number and displays the matching secondary release images in a navigable carousel. The feature is enabled by default and can be disabled from the extension popup. Requests use Discogs' public API; releases without matching secondary images show an empty state.

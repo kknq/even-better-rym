@@ -437,6 +437,7 @@ function FeatureList({
 										key === "whoSampled" ||
 										key === "wikipedia" ||
 										key === "discogsSearch" ||
+										key === "artistDiscoveryLinks" ||
 										key === "streamLinks" ||
 										key === "releaseTheme" ||
 										key === "trackRatingAverage" ||
@@ -451,7 +452,8 @@ function FeatureList({
 												onChangeView(
 													key === "whoSampled" ||
 														key === "wikipedia" ||
-														key === "discogsSearch"
+														key === "discogsSearch" ||
+														key === "artistDiscoveryLinks"
 														? "referenceLinks"
 														: key,
 												)
