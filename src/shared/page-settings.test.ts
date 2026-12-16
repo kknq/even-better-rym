@@ -117,6 +117,16 @@ test("track rating averages are opt-in and honor the saved switch", async () => 
 	expect(await getModuleEnabled("trackRatingAverage")).toBe(false);
 });
 
+test("tinted navigation is opt-in and honors the saved switch", async () => {
+	expect(await getModuleEnabled("tintedNavigation")).toBe(false);
+	expect((await getAllModulesEnabled()).tintedNavigation).toBe(false);
+
+	await setModuleEnabled("tintedNavigation", true);
+
+	expect(await getModuleEnabled("tintedNavigation")).toBe(true);
+	expect((await getAllModulesEnabled()).tintedNavigation).toBe(true);
+});
+
 test("can toggle follow status independently of profile editing", async () => {
 	saved.set("pages.userPage", false);
 	await setModuleEnabled("followStatus", true);

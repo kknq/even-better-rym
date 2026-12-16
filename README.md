@@ -229,6 +229,12 @@ Press `/` to open and focus RYM's search bar from any page, without adding `/` t
 
 ---
 
+### Tinted Navigation Bar
+
+Covers RYM's fixed navigation bar with a dark-blue tint that fades away when the bar is hovered or receives keyboard focus. Cover-based release themes use the release's accent color instead. Disabled by default; enable it from the extension popup.
+
+---
+
 ### Hide Votes on Genre and Descriptor Pages
 
 Lets you show or hide user votes on genre and descriptor pages. Configure genre and descriptor votes independently to start hidden or shown.

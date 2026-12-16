@@ -1,0 +1,51 @@
+html.ebr-tinted-navigation {
+	--ebr-tinted-navigation-color: #152238;
+}
+
+html#page_release.ebr-tinted-navigation.ebr-release-theme {
+	--ebr-tinted-navigation-color: var(--ebr-release-theme-accent, #152238);
+}
+
+html.ebr-tinted-navigation #page_header {
+	position: fixed !important;
+	overflow: visible !important;
+	isolation: isolate;
+}
+
+html.ebr-tinted-navigation #page_header::after {
+	position: absolute;
+	z-index: 100;
+	inset: 0;
+	background: var(--ebr-tinted-navigation-color);
+	content: "";
+	pointer-events: none;
+	transition: opacity 150ms ease-in-out;
+}
+
+html.ebr-tinted-navigation #page_header:hover::after,
+html.ebr-tinted-navigation #page_header:focus-within::after {
+	opacity: 0;
+}
+
+html.ebr-tinted-navigation
+	:is(
+		#header_extended_section,
+		#ui_search_rest,
+		#ui_search_results_frame_main_search,
+		#ui_search_results_main_search,
+		.ui_search_autocomplete_result
+	) {
+	position: relative;
+	z-index: 101;
+	pointer-events: auto;
+}
+
+html.ebr-tinted-navigation
+	:is(
+		#header_extended_section,
+		#ui_search_rest,
+		#ui_search_results_frame_main_search,
+		#ui_search_results_main_search
+	) {
+	overflow: visible !important;
+}

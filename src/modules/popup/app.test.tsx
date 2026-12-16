@@ -532,6 +532,22 @@ describe("App", () => {
 		expect(setModuleEnabled).toHaveBeenCalledWith("releaseTheme", true);
 	});
 
+	test("offers tinted navigation as an opt-in global feature", async () => {
+		features.tintedNavigation = false;
+		await showApp();
+		await act(() => findButton("Search and navigation").click());
+
+		const row = featureRow("tintedNavigation");
+		expect(row.textContent).toContain("Tinted Navigation Bar");
+		const toggle = row.querySelector<HTMLButtonElement>('[role="switch"]')!;
+		expect(toggle.getAttribute("aria-checked")).toBe("false");
+		await act(() => toggle.click());
+		await vi.waitFor(() => {
+			expect(toggle.getAttribute("aria-checked")).toBe("true");
+		});
+		expect(setModuleEnabled).toHaveBeenCalledWith("tintedNavigation", true);
+	});
+
 	test.each([
 		["Charts", "chartShortcuts", "Chart Shortcuts", "Shortcut settings"],
 		[

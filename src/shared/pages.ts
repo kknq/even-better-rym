@@ -27,6 +27,7 @@ export const pages = {
 	streamLinkMissing: "/misc/media_link_you_know",
 	searchBar: "/",
 	searchFocus: "/",
+	tintedNavigation: "/",
 	genreChartControls: "/genre/",
 	artistSearchHint: "/artist/",
 	artistTopReleases: "/artist/",
@@ -78,6 +79,7 @@ export const pageLabels: Record<PageKey, string> = {
 	streamLinkMissing: 'Filtering in "Media Link You Know" List',
 	searchBar: "Search Bar Shortcuts",
 	searchFocus: "Focus Search",
+	tintedNavigation: "Tinted Navigation Bar",
 	genreChartControls: "Genre Chart Controls",
 	artistSearchHint: "Artist Search Hint",
 	artistTopReleases: "Artist Top Main Releases",
@@ -100,7 +102,7 @@ export const pageLabels: Record<PageKey, string> = {
 
 export const featureGroups: readonly (readonly [string, readonly PageKey[]])[] =
 	[
-		["Search and navigation", ["searchBar", "searchFocus"]],
+		["Search and navigation", ["searchBar", "searchFocus", "tintedNavigation"]],
 		["Charts", ["genreChartControls", "chartShortcuts", "chartDateFilter"]],
 		[
 			"Release Page",
@@ -211,6 +213,8 @@ export const pageHints: Record<PageKey, string> = {
 	searchBar: "Adds shortcuts to the site-wide search bar.",
 	searchFocus:
 		"Press / to open and focus the site-wide search bar when not typing in another field.",
+	tintedNavigation:
+		"Covers the site-wide navigation bar with a dark tint that fades on hover or keyboard focus. Cover-based release themes use the release accent color.",
 	genreChartControls:
 		"Adds chart controls to music genre pages and film genre pages, and links film chart genres to their film genre pages.",
 	artistSearchHint: "Shows the artist's search hint below their name",
@@ -248,6 +252,7 @@ export const pageHints: Record<PageKey, string> = {
 export const globalPageKeys = new Set<PageKey>([
 	"searchBar",
 	"searchFocus",
+	"tintedNavigation",
 	"hideRatings",
 	"hideReviews",
 ]);
