@@ -1,0 +1,14 @@
+.ebr-page-wikipedia-link {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35em;
+	margin-block: 0.5em;
+	background: var(--ebr-reference-button-color, #60758a) !important;
+	vertical-align: middle;
+}
+
+.ebr-page-wikipedia-logo {
+	width: 1em;
+	height: 1em;
+	filter: brightness(0) invert(1);
+}

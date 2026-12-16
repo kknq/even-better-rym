@@ -52,7 +52,7 @@ Adds a direct WhoSampled album link for the current release.
 
 ### Wikipedia Search
 
-Adds a button to the right of the release title that searches Wikipedia using the album and artist names.
+Adds Wikipedia search buttons to releases, artist profiles, label pages, films, and film-person pages. Release searches try English first and other languages when no match is found; other pages open a focused Wikipedia search for the displayed subject.
 
 ---
 

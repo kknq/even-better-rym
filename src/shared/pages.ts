@@ -11,7 +11,7 @@ export const pages = {
 	coverArt: "/images/upload",
 	userReception: "/release/",
 	whoSampled: "/release/",
-	wikipedia: "/release/",
+	wikipedia: ["/release/", "/artist/", "/label/", "/film/", "/films/"],
 	discogsSearch: "/release/",
 	albumIdCopy: "/release/",
 	discogsCarousel: "/release/",
@@ -182,7 +182,7 @@ export const pageHints: Record<PageKey, string> = {
 		"Summarizes the release's rating distribution into a user reception meter and ranked categories.",
 	whoSampled: "Adds a direct WhoSampled album link for the current release.",
 	wikipedia:
-		"Searches Wikipedia for the release, trying English first and other languages if no match is found.",
+		"Searches Wikipedia for releases, artists, labels, films, and film people.",
 	discogsSearch:
 		"Opens the matching issue on Discogs, or its master page if the issue is not found.",
 	albumIdCopy: "Copies the Album ID to the clipboard when clicked.",

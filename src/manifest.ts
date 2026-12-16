@@ -224,6 +224,17 @@ const sharedManifest = {
 			run_at: "document_start",
 		},
 		{
+			js: ["src/modules/wikipedia-page-links/main.ts"],
+			css: ["src/modules/wikipedia-page-links/wikipedia-page-links.css"],
+			matches: [
+				"*://*.rateyourmusic.com/artist/*",
+				"*://*.rateyourmusic.com/label/*",
+				"*://*.rateyourmusic.com/film/*",
+				"*://*.rateyourmusic.com/films/*",
+			],
+			run_at: "document_start",
+		},
+		{
 			js: ["src/modules/discogs-carousel/main.tsx"],
 			css: ["src/modules/discogs-carousel/discogs-carousel.css"],
 			matches: ["*://*.rateyourmusic.com/release/*"],
