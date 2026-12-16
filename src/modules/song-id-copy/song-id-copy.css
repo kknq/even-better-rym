@@ -1,0 +1,28 @@
+.ebr-song-id-container {
+	display: flex;
+	align-items: center;
+	gap: 0.5em;
+	margin-block: 0.35em;
+}
+
+.ebr-song-id-copy {
+	box-sizing: border-box;
+	padding: 0.2em 0.45em;
+	border: 1px solid var(--ui-divider-line, #ccc);
+	border-radius: 3px;
+	background: var(--surface-secondary, #f2f2f2);
+	color: var(--text-secondary, #666);
+	font: inherit;
+	cursor: pointer;
+}
+
+.ebr-song-id-copy:hover,
+.ebr-song-id-copy:focus-visible {
+	border-color: var(--link-text-default, #335f96);
+	color: var(--link-text-default, #335f96);
+}
+
+.ebr-song-id-copy-status {
+	color: var(--text-secondary, #666);
+	font-size: 0.85em;
+}

@@ -229,6 +229,12 @@ Press `/` to open and focus RYM's search bar from any page, without adding `/` t
 
 ---
 
+### Song ID Copy
+
+Displays the native `[Song123]` RYM shortcut on song pages and copies it to the clipboard when clicked.
+
+---
+
 ### Hide Votes on Genre and Descriptor Pages
 
 Lets you show or hide user votes on genre and descriptor pages. Configure genre and descriptor votes independently to start hidden or shown.

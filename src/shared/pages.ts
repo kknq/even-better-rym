@@ -14,6 +14,7 @@ export const pages = {
 	wikipedia: "/release/",
 	discogsSearch: "/release/",
 	albumIdCopy: "/release/",
+	songIdCopy: "/song/",
 	discogsCarousel: "/release/",
 	streamLinkSubmission: "/submit_media_link",
 	userCollection: "/collection",
@@ -65,6 +66,7 @@ export const pageLabels: Record<PageKey, string> = {
 	wikipedia: "Wikipedia Search",
 	discogsSearch: "Discogs Search",
 	albumIdCopy: "Click Album ID to Copy",
+	songIdCopy: "Show and Copy Song ID",
 	discogsCarousel: "Discogs Release Image Carousel",
 	streamLinkSubmission: "Media Links Submission Helper",
 	userCollection: "Music Collection Enhancements",
@@ -100,7 +102,7 @@ export const pageLabels: Record<PageKey, string> = {
 
 export const featureGroups: readonly (readonly [string, readonly PageKey[]])[] =
 	[
-		["Search and navigation", ["searchBar", "searchFocus"]],
+		["Search and navigation", ["searchBar", "searchFocus", "songIdCopy"]],
 		["Charts", ["genreChartControls", "chartShortcuts", "chartDateFilter"]],
 		[
 			"Release Page",
@@ -186,6 +188,8 @@ export const pageHints: Record<PageKey, string> = {
 	discogsSearch:
 		"Opens the matching issue on Discogs, or its master page if the issue is not found.",
 	albumIdCopy: "Copies the Album ID to the clipboard when clicked.",
+	songIdCopy:
+		"Displays the RYM Song ID on song pages and copies it to the clipboard when clicked.",
 	discogsCarousel:
 		"Adds an optional carousel of secondary Discogs release images to music release pages.",
 	streamLinkSubmission:

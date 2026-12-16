@@ -146,6 +146,12 @@ const sharedManifest = {
 			run_at: "document_start",
 		},
 		{
+			js: ["src/modules/song-id-copy/main.ts"],
+			css: ["src/modules/song-id-copy/song-id-copy.css"],
+			matches: ["*://*.rateyourmusic.com/song/*"],
+			run_at: "document_start",
+		},
+		{
 			js: ["src/modules/release-comments/main.ts"],
 			css: ["src/modules/release-comments/release-comments.css"],
 			matches: ["*://*.rateyourmusic.com/release/*"],

@@ -496,6 +496,21 @@ describe("App", () => {
 		expect(setModuleEnabled).toHaveBeenCalledWith("albumIdCopy", false);
 	});
 
+	test("offers Song ID copying under Search and navigation", async () => {
+		await showApp();
+		await act(() => findButton("Search and navigation").click());
+
+		const row = featureRow("songIdCopy");
+		expect(row.textContent).toContain("Show and Copy Song ID");
+		const toggle = row.querySelector<HTMLButtonElement>('[role="switch"]')!;
+		expect(toggle.getAttribute("aria-checked")).toBe("true");
+		await act(() => toggle.click());
+		await vi.waitFor(() => {
+			expect(toggle.getAttribute("aria-checked")).toBe("false");
+		});
+		expect(setModuleEnabled).toHaveBeenCalledWith("songIdCopy", false);
+	});
+
 	test.each([
 		"descriptorLinks",
 		"switchGenreDescriptor",
