@@ -33,7 +33,7 @@ export function ReferenceLinksView({
 				<div style={styles.groupHeader}>Button color</div>
 				<label style={styles.row}>
 					<span style={styles.label}>
-						WhoSampled, Wikipedia and Discogs buttons
+						WhoSampled, Wikipedia, Discogs and IMDb buttons
 					</span>
 					<input
 						type="color"

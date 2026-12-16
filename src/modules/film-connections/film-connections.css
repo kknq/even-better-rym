@@ -1,0 +1,6 @@
+.ebr-film-connections-link {
+	display: inline-flex;
+	align-items: center;
+	margin-block: 0.5em;
+	background: var(--ebr-reference-button-color, #60758a) !important;
+}

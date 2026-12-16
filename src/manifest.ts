@@ -224,6 +224,12 @@ const sharedManifest = {
 			run_at: "document_start",
 		},
 		{
+			js: ["src/modules/film-connections/main.ts"],
+			css: ["src/modules/film-connections/film-connections.css"],
+			matches: ["*://*.rateyourmusic.com/film/*"],
+			run_at: "document_start",
+		},
+		{
 			js: ["src/modules/discogs-carousel/main.tsx"],
 			css: ["src/modules/discogs-carousel/discogs-carousel.css"],
 			matches: ["*://*.rateyourmusic.com/release/*"],

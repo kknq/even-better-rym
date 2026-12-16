@@ -13,6 +13,7 @@ export const pages = {
 	whoSampled: "/release/",
 	wikipedia: "/release/",
 	discogsSearch: "/release/",
+	filmConnections: "/film/",
 	albumIdCopy: "/release/",
 	discogsCarousel: "/release/",
 	streamLinkSubmission: "/submit_media_link",
@@ -64,6 +65,7 @@ export const pageLabels: Record<PageKey, string> = {
 	whoSampled: "WhoSampled Link",
 	wikipedia: "Wikipedia Search",
 	discogsSearch: "Discogs Search",
+	filmConnections: "IMDb Film Connections",
 	albumIdCopy: "Click Album ID to Copy",
 	discogsCarousel: "Discogs Release Image Carousel",
 	streamLinkSubmission: "Media Links Submission Helper",
@@ -122,7 +124,10 @@ export const featureGroups: readonly (readonly [string, readonly PageKey[]])[] =
 			"Release Submission Tools",
 			["imageCropper", "coverArt", "releaseSubmission", "streamLinkSubmission"],
 		],
-		["External reference links", ["whoSampled", "wikipedia", "discogsSearch"]],
+		[
+			"External reference links",
+			["whoSampled", "wikipedia", "discogsSearch", "filmConnections"],
+		],
 		[
 			"Library and user profiles",
 			[
@@ -185,6 +190,8 @@ export const pageHints: Record<PageKey, string> = {
 		"Searches Wikipedia for the release, trying English first and other languages if no match is found.",
 	discogsSearch:
 		"Opens the matching issue on Discogs, or its master page if the issue is not found.",
+	filmConnections:
+		"Links films to IMDb's references, homages, spoofs, remakes, sequels, and other title connections.",
 	albumIdCopy: "Copies the Album ID to the clipboard when clicked.",
 	discogsCarousel:
 		"Adds an optional carousel of secondary Discogs release images to music release pages.",
