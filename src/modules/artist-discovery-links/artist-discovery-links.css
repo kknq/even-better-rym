@@ -16,8 +16,10 @@
 .btn.ebr-artist-discovery-link {
 	display: inline-flex;
 	align-items: center;
+	justify-content: center;
+	gap: 0.3em;
 	margin: 0;
-	font-size: 0.99em;
+	font-size: 0.95rem;
 	background: var(--ebr-reference-button-color, #60758a);
 	border-color: var(--ebr-reference-button-color, #60758a);
 	color: #fff;

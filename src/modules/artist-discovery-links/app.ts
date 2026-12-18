@@ -37,7 +37,8 @@ const createLink = (
 	color: string,
 ): HTMLAnchorElement => {
 	const link = doc.createElement("a");
-	link.className = "btn blue_btn ebr-artist-discovery-link";
+	link.className =
+		"btn blue_btn btn_small ebr-reference-link ebr-artist-discovery-link";
 	link.style.setProperty("--ebr-reference-button-color", color);
 	link.href = href;
 	link.target = "_blank";

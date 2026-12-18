@@ -62,6 +62,10 @@ describe("artist discovery links", () => {
 			".ebr-artist-discovery-link",
 		);
 		expect(links).toHaveLength(2);
+		for (const link of links) {
+			expect(link.classList).toContain("btn_small");
+			expect(link.classList).toContain("ebr-reference-link");
+		}
 		expect(links[0]?.href).toBe(RYM_INFLUENCES_GUIDE_URL);
 		expect(links[1]?.href).toBe(
 			"https://music.apple.com/us/search?term=Nine+Inch+Nails",
