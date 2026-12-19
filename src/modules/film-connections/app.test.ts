@@ -22,6 +22,7 @@ beforeEach(() => {
 				<h1>千と千尋の神隠し <span class="sub_text">Spirited Away</span></h1>
 				<input class="film_shortcut" value="[Film639]">
 			</div>
+			<a class="buy_button" href="/film/spirited-away/buy/">Buy this film</a>
 			<a href="https://www.imdb.com/title/tt0245429/">IMDb</a>
 		</main>`;
 });
@@ -33,19 +34,21 @@ describe("IMDb film connections", () => {
 		);
 	});
 
-	test("adds a single connections button beside the film title", () => {
+	test("adds a single connections button beneath the purchase button", () => {
 		expect(renderFilmConnections(document, "#123456")).toBe(true);
 		expect(renderFilmConnections(document, "#123456")).toBe(true);
 
-		const title = document.querySelector(".film_title h1");
+		const buyButton = document.querySelector(
+			".buy_button:not(.ebr-film-connections-link)",
+		);
 		const link = document.querySelector<HTMLAnchorElement>(
 			".ebr-film-connections-link",
 		);
-		expect(title?.nextElementSibling).toBe(link);
+		expect(buyButton?.nextElementSibling).toBe(link);
 		expect(link?.href).toBe(
 			"https://www.imdb.com/title/tt0245429/movieconnections/",
 		);
-		expect(link?.textContent).toBe("IMDb Connections");
+		expect(link?.textContent).toBe(" Connections");
 		expect(link?.target).toBe("_blank");
 		expect(link?.rel).toBe("noopener noreferrer");
 		expect(link?.style.getPropertyValue("--ebr-reference-button-color")).toBe(
@@ -58,7 +61,7 @@ describe("IMDb film connections", () => {
 
 	test("uses the translated title to search for IMDb Connections when RYM has no title ID", () => {
 		document
-			.querySelector("a")
+			.querySelector('a[href*="imdb.com/title/"]')
 			?.setAttribute("href", "https://www.imdb.com/name/nm0594503/");
 
 		expect(getImdbSearchUrl()).toBe(
@@ -68,14 +71,14 @@ describe("IMDb film connections", () => {
 		const link = document.querySelector<HTMLAnchorElement>(
 			".ebr-film-connections-link",
 		);
-		expect(link?.textContent).toBe("IMDb Connections");
+		expect(link?.textContent).toBe(" Connections");
 		expect(link?.href).toBe(
 			"https://www.google.com/search?q=site%3Aimdb.com%2Ftitle%2F*%2Fmovieconnections%2F+Spirited+Away",
 		);
 		expect(link?.classList.contains("buy_button")).toBe(true);
-		expect(link?.querySelector(".ebr-film-connections-logo")?.textContent).toBe(
-			"IMDb",
-		);
+		expect(
+			link?.querySelector(".ebr-film-connections-logo")?.getAttribute("alt"),
+		).toBe("IMDb");
 	});
 
 	test("uses a non-Latin primary title when no translation is available", () => {
@@ -92,7 +95,7 @@ describe("IMDb film connections", () => {
 
 	test("rejects lookalike IMDb hostnames", () => {
 		document
-			.querySelector("a")
+			.querySelector('a[href*="imdb.com/title/"]')
 			?.setAttribute("href", "https://imdb.com.example.com/title/tt0245429/");
 
 		expect(getImdbConnectionsUrl()).toBeUndefined();

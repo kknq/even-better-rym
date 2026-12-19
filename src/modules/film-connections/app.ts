@@ -1,6 +1,8 @@
 import { getReferenceLinkSettings } from "~/shared/reference-links/settings";
 import { waitForDocumentReady } from "~/shared/utils/dom";
 
+import imdbLogoUrl from "./assets/imdb-logo.png";
+
 export const getImdbConnectionsUrl = (
 	doc: Document = document,
 ): string | undefined => {
@@ -52,6 +54,9 @@ export const renderFilmConnections = (
 	const title =
 		titleContainer?.querySelector<HTMLElement>("h1") ??
 		doc.querySelector<HTMLElement>("main h1, h1");
+	const buyButton = doc.querySelector<HTMLElement>(
+		"#page_film .buy_button, .film_title .buy_button, .buy_button",
+	);
 	const connectionsUrl = getImdbConnectionsUrl(doc);
 	const url = connectionsUrl ?? getImdbSearchUrl(doc);
 	if (!url || !title) return false;
@@ -63,10 +68,10 @@ export const renderFilmConnections = (
 	link.href = url;
 	link.target = "_blank";
 	link.rel = "noopener noreferrer";
-	const logo = doc.createElement("span");
+	const logo = doc.createElement("img");
 	logo.className = "ebr-film-connections-logo";
-	logo.setAttribute("aria-hidden", "true");
-	logo.textContent = "IMDb";
+	logo.src = imdbLogoUrl;
+	logo.alt = "IMDb";
 	link.append(logo, doc.createTextNode(" Connections"));
 	link.setAttribute(
 		"aria-label",
@@ -74,7 +79,9 @@ export const renderFilmConnections = (
 			? "Open this film's IMDb Connections (opens in a new tab)"
 			: "Search for this film's IMDb Connections (opens in a new tab)",
 	);
-	title.after(link);
+	// Place this beneath RYM's existing purchase control when one is available.
+	// Older/alternate film layouts may not have a buy button, so retain a title fallback.
+	(buyButton ?? title).after(link);
 	return true;
 };
 
