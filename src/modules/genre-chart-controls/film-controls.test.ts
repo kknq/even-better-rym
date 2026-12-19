@@ -14,9 +14,11 @@ describe("film genre links", () => {
 		rewriteFilmGenreLinks();
 
 		const [mystery, comedy] =
-			document.querySelectorAll<HTMLAnchorElement>("a.genre");
+			document.querySelectorAll<HTMLAnchorElement>("a.film_genre");
 		expect(mystery?.getAttribute("href")).toBe("/film_genre/mystery");
 		expect(comedy?.getAttribute("href")).toBe("/film_genre/comedy");
+		expect(mystery?.className).toBe("film_genre");
+		expect(comedy?.className).toBe("film_genre");
 		expect(document.querySelector(".not-genre")?.getAttribute("href")).toBe(
 			"/genre/Drama/",
 		);

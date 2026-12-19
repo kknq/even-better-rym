@@ -6,5 +6,6 @@ const filmGenrePath = (pathname: string): string => {
 export function rewriteFilmGenreLinks(doc: Document = document): void {
 	doc.querySelectorAll<HTMLAnchorElement>("a.genre").forEach((link) => {
 		link.href = `/film_genre/${filmGenrePath(link.pathname)}`;
+		link.classList.replace("genre", "film_genre");
 	});
 }
