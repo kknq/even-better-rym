@@ -4,3 +4,7 @@
 	margin-block: 0.5em;
 	background: var(--ebr-reference-button-color, #60758a) !important;
 }
+
+.film_title .ebr-film-connections-link {
+	margin-inline: 0 0.5em;
+}

@@ -58,7 +58,7 @@ Adds a button to the right of the release title that searches Wikipedia using th
 
 ### IMDb Film Connections
 
-Adds an IMDb Connections button to film pages when RYM provides an IMDb title link. Connections include references, homages, spoofs, remakes, sequels, and reused footage.
+Adds an IMDb button to film pages. When RYM provides an IMDb title link, it opens Connections, including references, homages, spoofs, remakes, sequels, and reused footage. Otherwise, it opens an IMDb title search using RYM's translated title when available.
 
 ---
 

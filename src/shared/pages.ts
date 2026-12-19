@@ -191,7 +191,7 @@ export const pageHints: Record<PageKey, string> = {
 	discogsSearch:
 		"Opens the matching issue on Discogs, or its master page if the issue is not found.",
 	filmConnections:
-		"Links films to IMDb's references, homages, spoofs, remakes, sequels, and other title connections.",
+		"Links films to IMDb Connections when RYM provides a title ID, otherwise searches IMDb using the film title.",
 	albumIdCopy: "Copies the Album ID to the clipboard when clicked.",
 	discogsCarousel:
 		"Adds an optional carousel of secondary Discogs release images to music release pages.",

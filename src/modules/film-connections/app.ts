@@ -19,15 +19,39 @@ export const getImdbConnectionsUrl = (
 	return undefined;
 };
 
+export const getImdbSearchUrl = (
+	doc: Document = document,
+): string | undefined => {
+	const title = doc.querySelector<HTMLElement>(
+		"#page_film .film_title h1, .film_title h1, main h1, h1",
+	);
+	if (!title) return undefined;
+
+	const translatedTitle = title.querySelector(".sub_text")?.textContent?.trim();
+	const primaryTitle = title.cloneNode(true) as HTMLElement;
+	primaryTitle.querySelector(".sub_text")?.remove();
+	const titleQuery = translatedTitle ?? primaryTitle.textContent?.trim();
+	if (!titleQuery) return undefined;
+
+	const url = new URL("https://www.imdb.com/find/");
+	url.searchParams.set("q", titleQuery);
+	url.searchParams.set("s", "tt");
+	return url.href;
+};
+
 export const renderFilmConnections = (
 	doc: Document = document,
 	buttonColor?: string,
 ): boolean => {
 	if (doc.querySelector(".ebr-film-connections-link")) return true;
-	const url = getImdbConnectionsUrl(doc);
-	const title = doc.querySelector<HTMLElement>(
-		"#page_film .film_title, .film_title, main h1, h1",
+	const titleContainer = doc.querySelector<HTMLElement>(
+		"#page_film .film_title, .film_title",
 	);
+	const title =
+		titleContainer?.querySelector<HTMLElement>("h1") ??
+		doc.querySelector<HTMLElement>("main h1, h1");
+	const connectionsUrl = getImdbConnectionsUrl(doc);
+	const url = connectionsUrl ?? getImdbSearchUrl(doc);
 	if (!url || !title) return false;
 
 	const link = doc.createElement("a");
@@ -38,10 +62,12 @@ export const renderFilmConnections = (
 	link.href = url;
 	link.target = "_blank";
 	link.rel = "noopener noreferrer";
-	link.textContent = "IMDb Connections";
+	link.textContent = connectionsUrl ? "IMDb Connections" : "Find on IMDb";
 	link.setAttribute(
 		"aria-label",
-		"Open this film's IMDb Connections (opens in a new tab)",
+		connectionsUrl
+			? "Open this film's IMDb Connections (opens in a new tab)"
+			: "Search IMDb for this film (opens in a new tab)",
 	);
 	title.after(link);
 	return true;
