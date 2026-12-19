@@ -43,23 +43,32 @@ export const getImdbSearchUrl = (
 	return url.href;
 };
 
+export const getFilmBuyButton = (
+	doc: Document = document,
+): HTMLElement | undefined => {
+	const classedButton = doc.querySelector<HTMLElement>(
+		"#page_film .buy_button, #page_film .film_buy_button",
+	);
+	if (classedButton) return classedButton;
+
+	return Array.from(
+		doc.querySelectorAll<HTMLElement>("#page_film a, #page_film button"),
+	).find((element) =>
+		/^(?:buy (?:this )?film|buy film)$/i.test(
+			element.textContent?.trim() ?? "",
+		),
+	);
+};
+
 export const renderFilmConnections = (
 	doc: Document = document,
 	buttonColor?: string,
 ): boolean => {
 	if (doc.querySelector(".ebr-film-connections-link")) return true;
-	const titleContainer = doc.querySelector<HTMLElement>(
-		"#page_film .film_title, .film_title",
-	);
-	const title =
-		titleContainer?.querySelector<HTMLElement>("h1") ??
-		doc.querySelector<HTMLElement>("main h1, h1");
-	const buyButton = doc.querySelector<HTMLElement>(
-		"#page_film .buy_button, .film_title .buy_button, .buy_button",
-	);
+	const buyButton = getFilmBuyButton(doc);
 	const connectionsUrl = getImdbConnectionsUrl(doc);
 	const url = connectionsUrl ?? getImdbSearchUrl(doc);
-	if (!url || !title) return false;
+	if (!url || !buyButton) return false;
 
 	const link = doc.createElement("a");
 	link.className = "buy_button ebr-film-connections-link";
@@ -79,9 +88,7 @@ export const renderFilmConnections = (
 			? "Open this film's IMDb Connections (opens in a new tab)"
 			: "Search for this film's IMDb Connections (opens in a new tab)",
 	);
-	// Place this beneath RYM's existing purchase control when one is available.
-	// Older/alternate film layouts may not have a buy button, so retain a title fallback.
-	(buyButton ?? title).after(link);
+	buyButton.after(link);
 	return true;
 };
 

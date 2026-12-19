@@ -3,6 +3,7 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 import {
+	getFilmBuyButton,
 	getImdbConnectionsUrl,
 	getImdbSearchUrl,
 	renderFilmConnections,
@@ -57,6 +58,28 @@ describe("IMDb film connections", () => {
 		expect(
 			document.querySelectorAll(".ebr-film-connections-link"),
 		).toHaveLength(1);
+	});
+
+	test("recognizes a labeled purchase button on alternate film layouts", () => {
+		const buyButton = document.querySelector<HTMLElement>(".buy_button");
+		buyButton?.classList.remove("buy_button");
+
+		expect(getFilmBuyButton()).toBe(buyButton);
+		expect(renderFilmConnections()).toBe(true);
+		expect(
+			buyButton?.nextElementSibling?.classList.contains(
+				"ebr-film-connections-link",
+			),
+		).toBe(true);
+	});
+
+	test("does not render in the title area when the page has no purchase button", () => {
+		document.querySelector(".buy_button")?.remove();
+
+		expect(renderFilmConnections()).toBe(false);
+		expect(
+			document.querySelector(".film_title .ebr-film-connections-link"),
+		).toBeNull();
 	});
 
 	test("uses the translated title to search for IMDb Connections when RYM has no title ID", () => {
