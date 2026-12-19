@@ -92,8 +92,21 @@ export const renderFilmConnections = (
 	return true;
 };
 
+export const observeFilmConnections = (
+	doc: Document = document,
+	buttonColor?: string,
+): (() => void) => {
+	if (renderFilmConnections(doc, buttonColor)) return () => {};
+
+	const observer = new MutationObserver(() => {
+		if (renderFilmConnections(doc, buttonColor)) observer.disconnect();
+	});
+	observer.observe(doc.documentElement, { childList: true, subtree: true });
+	return () => observer.disconnect();
+};
+
 export const main = async (): Promise<void> => {
 	await waitForDocumentReady();
 	const settings = await getReferenceLinkSettings();
-	renderFilmConnections(document, settings.buttonColor);
+	observeFilmConnections(document, settings.buttonColor);
 };

@@ -6,6 +6,7 @@ import {
 	getFilmBuyButton,
 	getImdbConnectionsUrl,
 	getImdbSearchUrl,
+	observeFilmConnections,
 	renderFilmConnections,
 } from "./app";
 
@@ -80,6 +81,24 @@ describe("IMDb film connections", () => {
 		expect(
 			document.querySelector(".film_title .ebr-film-connections-link"),
 		).toBeNull();
+	});
+
+	test("waits for a purchase button added after the initial document", async () => {
+		document.querySelector(".buy_button")?.remove();
+
+		const stopObserving = observeFilmConnections();
+		const buyButton = document.createElement("a");
+		buyButton.className = "buy_button";
+		buyButton.textContent = "Buy this film";
+		document.querySelector("#page_film")?.append(buyButton);
+
+		await new Promise((resolve) => setTimeout(resolve));
+		expect(
+			buyButton.nextElementSibling?.classList.contains(
+				"ebr-film-connections-link",
+			),
+		).toBe(true);
+		stopObserving();
 	});
 
 	test("uses the translated title to search for IMDb Connections when RYM has no title ID", () => {
