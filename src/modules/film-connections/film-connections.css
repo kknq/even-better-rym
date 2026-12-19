@@ -2,9 +2,21 @@
 	display: inline-flex;
 	align-items: center;
 	margin-block: 0.5em;
-	background: var(--ebr-reference-button-color, #60758a) !important;
+	gap: 0.35em;
 }
 
 .film_title .ebr-film-connections-link {
 	margin-inline: 0 0.5em;
+}
+
+.ebr-film-connections-logo {
+	display: inline-block;
+	padding: 0.08em 0.2em;
+	border-radius: 0.12em;
+	background: #f5c518;
+	color: #000;
+	font-family: Arial, sans-serif;
+	font-size: 0.85em;
+	font-weight: 700;
+	line-height: 1;
 }

@@ -56,20 +56,26 @@ describe("IMDb film connections", () => {
 		).toHaveLength(1);
 	});
 
-	test("uses the translated title to provide an IMDb search when RYM has no title ID", () => {
+	test("uses the translated title to search for IMDb Connections when RYM has no title ID", () => {
 		document
 			.querySelector("a")
 			?.setAttribute("href", "https://www.imdb.com/name/nm0594503/");
 
 		expect(getImdbSearchUrl()).toBe(
-			"https://www.imdb.com/find/?q=Spirited+Away&s=tt",
+			"https://www.google.com/search?q=site%3Aimdb.com%2Ftitle%2F*%2Fmovieconnections%2F+Spirited+Away",
 		);
 		expect(renderFilmConnections()).toBe(true);
 		const link = document.querySelector<HTMLAnchorElement>(
 			".ebr-film-connections-link",
 		);
-		expect(link?.textContent).toBe("Find on IMDb");
-		expect(link?.href).toBe("https://www.imdb.com/find/?q=Spirited+Away&s=tt");
+		expect(link?.textContent).toBe("IMDb Connections");
+		expect(link?.href).toBe(
+			"https://www.google.com/search?q=site%3Aimdb.com%2Ftitle%2F*%2Fmovieconnections%2F+Spirited+Away",
+		);
+		expect(link?.classList.contains("buy_button")).toBe(true);
+		expect(link?.querySelector(".ebr-film-connections-logo")?.textContent).toBe(
+			"IMDb",
+		);
 	});
 
 	test("uses a non-Latin primary title when no translation is available", () => {
@@ -79,8 +85,9 @@ describe("IMDb film connections", () => {
 		const searchUrl = getImdbSearchUrl();
 		expect(searchUrl).toBeDefined();
 		const url = new URL(searchUrl ?? "");
-		expect(url.searchParams.get("q")).toBe("千と千尋の神隠し");
-		expect(url.searchParams.get("s")).toBe("tt");
+		expect(url.searchParams.get("q")).toBe(
+			"site:imdb.com/title/*/movieconnections/ 千と千尋の神隠し",
+		);
 	});
 
 	test("rejects lookalike IMDb hostnames", () => {

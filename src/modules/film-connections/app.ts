@@ -33,9 +33,11 @@ export const getImdbSearchUrl = (
 	const titleQuery = translatedTitle ?? primaryTitle.textContent?.trim();
 	if (!titleQuery) return undefined;
 
-	const url = new URL("https://www.imdb.com/find/");
-	url.searchParams.set("q", titleQuery);
-	url.searchParams.set("s", "tt");
+	const url = new URL("https://www.google.com/search");
+	url.searchParams.set(
+		"q",
+		`site:imdb.com/title/*/movieconnections/ ${titleQuery}`,
+	);
 	return url.href;
 };
 
@@ -55,19 +57,22 @@ export const renderFilmConnections = (
 	if (!url || !title) return false;
 
 	const link = doc.createElement("a");
-	link.className =
-		"btn blue_btn btn_small ebr-film-connections-link ebr-reference-link";
+	link.className = "buy_button ebr-film-connections-link";
 	if (buttonColor)
 		link.style.setProperty("--ebr-reference-button-color", buttonColor);
 	link.href = url;
 	link.target = "_blank";
 	link.rel = "noopener noreferrer";
-	link.textContent = connectionsUrl ? "IMDb Connections" : "Find on IMDb";
+	const logo = doc.createElement("span");
+	logo.className = "ebr-film-connections-logo";
+	logo.setAttribute("aria-hidden", "true");
+	logo.textContent = "IMDb";
+	link.append(logo, doc.createTextNode(" Connections"));
 	link.setAttribute(
 		"aria-label",
 		connectionsUrl
 			? "Open this film's IMDb Connections (opens in a new tab)"
-			: "Search IMDb for this film (opens in a new tab)",
+			: "Search for this film's IMDb Connections (opens in a new tab)",
 	);
 	title.after(link);
 	return true;
