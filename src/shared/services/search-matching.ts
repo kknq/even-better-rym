@@ -1,6 +1,12 @@
 import { getCanonicalSearchArtist } from "../search-artist";
 import type { ReleaseType, SearchFunction } from "./types";
 
+// Words that mark a bracketed label as naming a different edition, not translating the title.
+const EDITION_WORDS =
+	/\b(?:acoustic|anniversary|bonus|bootleg|demos?|deluxe|disc|edition|edits?|ep|expanded|extended|instrumentals?|live|lp|mix(?:es|ed|tape)?|ost|part|pt|reissued?|remaster(?:ed)?|remix(?:es|ed)?|rework(?:s|ed)?|score|sessions?|single|soundtrack|special|stems|unplugged|versions?|vol(?:ume)?)\b/;
+// Finds a digit or Roman numeral, which marks a sequel or volume.
+const SEQUEL_NUMBER = /\d|\b[ivxlc]+\b/;
+
 export const normalizeSearchText = (value: string): string =>
 	value.normalize("NFKC").replace(/\s+/g, " ").trim().toLowerCase();
 
@@ -36,15 +42,68 @@ export const normalizeSearchTitle = (value: string): string =>
 		).replace(/\b(vol\.\s*\d+)\s*(?:[:,]|\s[-–—])\s*/g, "$1 "),
 	);
 
-const getTitleScript = (title: string): "latin" | "non-latin" | undefined => {
-	let script: "latin" | "non-latin" | undefined;
+// Drops punctuation between words.
+export const stripPunctuation = (text: string): string =>
+	text
+		.replace(/['‘’]/g, "")
+		.replace(/\p{P}+/gu, " ")
+		.replace(/\s+/g, " ")
+		.trim();
+
+// Reduces a title to its words, so "Minecraft – Volume Alpha" and "Minecraft, Volume Alpha" compare equal.
+export const getLooseTitle = (title: string): string => {
+	const normalized = normalizeSearchTitle(title);
+	// A title made only of punctuation has to match exactly.
+	return stripPunctuation(normalized) || normalized;
+};
+
+type TitleScript = "latin" | "non-latin" | "mixed";
+
+// Returns which scripts a title's letters use, or undefined when it has no letters.
+const getTitleScript = (title: string): TitleScript | undefined => {
+	let script: TitleScript | undefined;
 	for (const character of title) {
 		if (!/\p{L}/u.test(character)) continue;
 		const next = /\p{Script=Latin}/u.test(character) ? "latin" : "non-latin";
-		if (script && script !== next) return undefined;
+		if (script && script !== next) return "mixed";
 		script = next;
 	}
 	return script;
+};
+
+type TranslatedTitle = { main: string; subtitle: string };
+
+// Splits a title ending in a bracketed subtitle into the two, or returns undefined.
+const splitTranslatedTitle = (title: string): TranslatedTitle | undefined => {
+	const opening = title.lastIndexOf(" (");
+	if (opening < 1 || !title.endsWith(")")) return undefined;
+	const subtitle = title.slice(opening + 2, -1);
+	if (!subtitle || /[()]/.test(subtitle)) return undefined;
+	return { main: title.slice(0, opening), subtitle };
+};
+
+// Lists the titles a store may use in place of a title with a bracketed translation.
+export const getTitlesWithoutTranslation = (title: string): string[] => {
+	const parts = splitTranslatedTitle(title.trim());
+	if (!parts) return [];
+	const { main, subtitle } = parts;
+	const mainScript = getTitleScript(main);
+	const subtitleScript = getTitleScript(subtitle);
+	if (mainScript === "mixed") {
+		// The title already has both scripts, so the subtitle is a translation stores may leave out.
+		const words = normalizeSearchText(subtitle);
+		const isTranslation =
+			subtitleScript === "latin" &&
+			!EDITION_WORDS.test(words) &&
+			!SEQUEL_NUMBER.test(words);
+		return isTranslation ? [main] : [];
+	}
+	const isOtherScript =
+		mainScript !== undefined &&
+		subtitleScript !== undefined &&
+		subtitleScript !== "mixed" &&
+		mainScript !== subtitleScript;
+	return isOtherScript ? [main, subtitle] : [];
 };
 
 export const isAlternateSearchTitle = (
@@ -55,20 +114,12 @@ export const isAlternateSearchTitle = (
 	const original = normalizeSearchTitle(title);
 	if (!actual || !original || actual === original) return false;
 
-	const opening = original.lastIndexOf(" (");
-	if (opening < 1 || !original.endsWith(")")) return false;
-	const main = original.slice(0, opening);
-	const subtitle = original.slice(opening + 2, -1);
-	if (!subtitle || /[()]/.test(subtitle)) return false;
-	if (actual === `${main} - ${subtitle}`) return true;
-
-	const mainScript = getTitleScript(main);
-	const subtitleScript = getTitleScript(subtitle);
-	return (
-		mainScript !== undefined &&
-		subtitleScript !== undefined &&
-		mainScript !== subtitleScript &&
-		(actual === main || actual === subtitle)
+	const parts = splitTranslatedTitle(original);
+	if (!parts) return false;
+	if (actual === `${parts.main} - ${parts.subtitle}`) return true;
+	const looseActual = getLooseTitle(actual);
+	return getTitlesWithoutTranslation(original).some(
+		(shorter) => getLooseTitle(shorter) === looseActual,
 	);
 };
 
@@ -232,6 +283,25 @@ export const withArtistAlias =
 			}
 		}
 		return undefined;
+	};
+
+// Searches again under the release's other title when the first one finds nothing.
+export const withTitleAlias =
+	(search: SearchFunction): SearchFunction =>
+	async (metadata) => {
+		const result = await search(metadata);
+		if (result !== undefined) {
+			return result;
+		}
+
+		const { title, titleAlias } = metadata;
+		if (
+			!titleAlias ||
+			normalizeSearchText(titleAlias) === normalizeSearchText(title)
+		) {
+			return undefined;
+		}
+		return search({ ...metadata, title: titleAlias, titleAlias: title });
 	};
 
 export const isReissueTitle = (candidate: string, title: string): boolean => {

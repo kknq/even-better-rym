@@ -65,6 +65,30 @@ describe("Apple Music search", () => {
 		);
 	});
 
+	test("finds Indus Bonze's 土着:Dotyaku (Native) without its translation", async () => {
+		const url =
+			"https://music.apple.com/us/album/%E5%9C%9F%E7%9D%80-dotyaku/1644027498?uo=4";
+		vi.mocked(fetch).mockResolvedValueOnce(
+			JSON.stringify({
+				results: [
+					{
+						artistId: 783598955,
+						artistName: "Indus Bonze",
+						collectionName: "土着 (Dotyaku)",
+						collectionViewUrl: url,
+					},
+				],
+			}),
+		);
+		await expect(
+			search({
+				artist: "Indus Bonze",
+				title: "土着:Dotyaku (Native)",
+				releaseType: "album",
+			}),
+		).resolves.toBe(url);
+	});
+
 	test.each([
 		"King Dude & Chelsea Wolfe",
 		"Chelsea Wolfe & King Dude",

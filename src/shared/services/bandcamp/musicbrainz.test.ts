@@ -595,3 +595,56 @@ test("answers from storage without asking MusicBrainz", async () => {
 	).resolves.toBeUndefined();
 	expect(fetch).not.toHaveBeenCalled();
 });
+
+test("covers a title without its translation in the same single search", () => {
+	const metadata = { artist: "Indus Bonze", title: "土着:Dotyaku (Native)" };
+	expect(getReleaseQuery(metadata)).toBe(
+		'(release:"土着:Dotyaku (Native)" OR release:"土着:Dotyaku") AND artist:"Indus Bonze"',
+	);
+	expect(
+		getReleaseQuery({ artist: "Indus Bonze", title: "土着:Dotyaku (Live)" }),
+	).toBe('release:"土着:Dotyaku (Live)" AND artist:"Indus Bonze"');
+});
+
+test("accepts a title without its translation, after any exact title", () => {
+	const releases = [
+		release("translationless", "土着 (Dotyaku)", ["Indus Bonze"]),
+		release("other", "土着 (Dotyaku) (Live)", ["Indus Bonze"]),
+		release("exact", "土着:Dotyaku (Native)", ["Indus Bonze"]),
+	];
+	expect(
+		findMatchingReleases(releases, {
+			artist: "Indus Bonze",
+			title: "土着:Dotyaku (Native)",
+		}).map(({ id }) => id),
+	).toEqual(["exact", "translationless"]);
+});
+
+test("covers a localized title with the same single search", async () => {
+	const metadata = {
+		artist: "Auction",
+		title: "Сокровище",
+		titleAlias: "Sokrovishe",
+	};
+	expect(getReleaseQuery(metadata)).toBe(
+		'(release:"Сокровище" OR release:"Sokrovishe") AND artist:"Auction"',
+	);
+	expect(
+		findMatchingReleases(
+			[
+				release("other", "Ptitsa", ["Auction"]),
+				release("latin", "Sokrovishe", ["Auction"]),
+			],
+			metadata,
+		).map(({ id }) => id),
+	).toEqual(["latin"]);
+
+	vi.mocked(fetch).mockResolvedValueOnce(JSON.stringify({ releases: [] }));
+	await searchMusicBrainz(metadata);
+	await searchMusicBrainz({
+		...metadata,
+		title: "Sokrovishe",
+		titleAlias: "Сокровище",
+	});
+	expect(fetch).toHaveBeenCalledTimes(1);
+});

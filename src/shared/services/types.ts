@@ -33,6 +33,7 @@ export type SearchFunction = (metadata: {
 	artistAlias?: string;
 	artistUrls?: string[];
 	title: string;
+	titleAlias?: string;
 	releaseType?: ReleaseType;
 	serviceRegions?: Partial<Record<ServiceId, string>>;
 }) => Promise<string | undefined>;

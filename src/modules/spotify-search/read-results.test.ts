@@ -288,6 +288,66 @@ describe("readSpotifySearchPage", () => {
 		await expect(result).resolves.toBe(exactUrl);
 	});
 
+	test("finds Indus Bonze's 土着:Dotyaku (Native) without its translation after settling", async () => {
+		setSearchPage([
+			resultLink(
+				"土着 (Dotyaku)",
+				albumUrl,
+				"土着 (Dotyaku)2022 • Indus Bonze",
+			),
+		]);
+		const result = readSpotifySearchPage(
+			"Indus Bonze",
+			"土着:Dotyaku (Native)",
+		);
+
+		await vi.advanceTimersByTimeAsync(1_500);
+
+		await expect(result).resolves.toBe(albumUrl);
+	});
+
+	test("prefers an edition to a title without its translation", async () => {
+		const editionUrl = "https://open.spotify.com/album/4weQ0de3lNVjrAidDUFWcn";
+		setSearchPage([
+			resultLink(
+				"土着 (Dotyaku)",
+				albumUrl,
+				"土着 (Dotyaku)2022 • Indus Bonze",
+			),
+			resultLink(
+				"土着:Dotyaku (Native) (Deluxe Edition)",
+				editionUrl,
+				"2022 • Indus Bonze",
+			),
+		]);
+		const result = readSpotifySearchPage(
+			"Indus Bonze",
+			"土着:Dotyaku (Native)",
+		);
+
+		await vi.advanceTimersByTimeAsync(1_500);
+
+		await expect(result).resolves.toBe(editionUrl);
+	});
+
+	test("does not match a title without its translation by another artist", async () => {
+		setSearchPage([
+			resultLink(
+				"土着 (Dotyaku)",
+				albumUrl,
+				"土着 (Dotyaku)2022 • Someone Else",
+			),
+		]);
+		const result = readSpotifySearchPage(
+			"Indus Bonze",
+			"土着:Dotyaku (Native)",
+		);
+
+		await vi.advanceTimersByTimeAsync(7_000);
+
+		await expect(result).resolves.toBeUndefined();
+	});
+
 	test("treats Spotify's explicit no-results page as a normal no-match", async () => {
 		setSearchPage([], "No results found");
 

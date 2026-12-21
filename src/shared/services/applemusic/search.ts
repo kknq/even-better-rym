@@ -4,6 +4,7 @@ import {
 	getSearchArtists,
 	getSearchTitleSuffix,
 	getUnbracketedArtist,
+	isAlternateSearchTitle,
 	isEpTitle,
 	isExpandedTitle,
 	isReissueTitle,
@@ -129,6 +130,12 @@ const searchTitle: SearchFunction = async ({
 		) ??
 		results.find(
 			(album) => hasMatchingCollaboration(album) && isMatchingAlbum(album),
+		) ??
+		results.find(
+			(album) =>
+				album.collectionViewUrl &&
+				hasMatchingArtist(album) &&
+				isAlternateSearchTitle(album.collectionName ?? "", title),
 		);
 	const visitedArtists = new Set<number>();
 	const response = await request("search", {

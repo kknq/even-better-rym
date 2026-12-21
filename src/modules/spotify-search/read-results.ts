@@ -1,6 +1,7 @@
 import {
 	getSearchArtists,
 	getSearchTitleSuffix,
+	isAlternateSearchTitle,
 	isEditionTitle,
 	isEpTitle,
 	isExpandedTitle,
@@ -61,9 +62,12 @@ export const readSpotifySearchPage = async (
 
 	const findMatchingLinks = (links: Iterable<HTMLAnchorElement>) => {
 		let editionUrl: string | undefined;
+		// A title without its translation is the last resort, after any edition.
+		let alternateUrl: string | undefined;
 		for (const link of links) {
 			const spotifyTitle = normalizeSearchTitle(link.textContent ?? "");
-			if (!matchesTitle(spotifyTitle)) continue;
+			const isMatch = matchesTitle(spotifyTitle);
+			if (!isMatch && !isAlternateSearchTitle(spotifyTitle, title)) continue;
 			const match = /^\/(album|track)\/([a-zA-Z0-9]{22})(?:[/?#]|$)/.exec(
 				new URL(link.href).pathname,
 			);
@@ -73,13 +77,14 @@ export const readSpotifySearchPage = async (
 			if (spotifyTitle === searchedTitle)
 				return {
 					exactUrl: url,
-					editionUrl,
+					fallbackUrl: editionUrl ?? alternateUrl,
 				};
-			editionUrl ??= url;
+			if (isMatch) editionUrl ??= url;
+			else alternateUrl ??= url;
 		}
 		return {
 			exactUrl: undefined,
-			editionUrl,
+			fallbackUrl: editionUrl ?? alternateUrl,
 		};
 	};
 
@@ -118,8 +123,8 @@ export const readSpotifySearchPage = async (
 			settleTimeout = undefined;
 			try {
 				const result = find();
-				if (result.exactUrl || result.editionUrl || result.noResults)
-					finish(result.exactUrl ?? result.editionUrl);
+				if (result.exactUrl || result.fallbackUrl || result.noResults)
+					finish(result.exactUrl ?? result.fallbackUrl);
 			} catch (error) {
 				finish(
 					undefined,
@@ -131,7 +136,7 @@ export const readSpotifySearchPage = async (
 			try {
 				const result = find();
 				if (result.exactUrl || result.noResults) finish(result.exactUrl);
-				else if (result.editionUrl && !settleTimeout)
+				else if (result.fallbackUrl && !settleTimeout)
 					settleTimeout = setTimeout(settle, 1_500);
 			} catch (error) {
 				finish(
@@ -146,7 +151,7 @@ export const readSpotifySearchPage = async (
 				const result = find();
 				if (result.renderError)
 					finish(undefined, new Error("Spotify search page failed to render"));
-				else if (result.hasPage) finish(result.exactUrl ?? result.editionUrl);
+				else if (result.hasPage) finish(result.exactUrl ?? result.fallbackUrl);
 				else
 					finish(undefined, new Error("Spotify search results did not load"));
 			} catch (error) {
