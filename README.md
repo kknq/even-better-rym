@@ -172,7 +172,13 @@ Shows RYM's short artist search hint as a subtitle directly below the artist nam
 
 ---
 
-### Artist Top Main Releases
+### Replace Popular Songs with Top Songs
+
+Replaces the popularity-ranked song list on artist profiles with the artist's all-time Top Songs chart. Results are cached for a week. Disabled by default.
+
+---
+
+### Look up Artist's Top Main Releases
 
 Adds a button beside the discography tabs to open the artist's all-time chart of albums, EPs, mixtapes and DJ mixes. Check **Also include AKAs, bands and related artists** to add the aliases, bands and related artists listed on the profile.
 

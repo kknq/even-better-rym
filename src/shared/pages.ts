@@ -29,6 +29,7 @@ export const pages = {
 	searchFocus: "/",
 	genreChartControls: "/genre/",
 	artistSearchHint: "/artist/",
+	artistTopSongs: "/artist/",
 	artistTopReleases: "/artist/",
 	artistIssueRatings: "/artist/",
 	discographyProgress: "/artist/",
@@ -80,7 +81,8 @@ export const pageLabels: Record<PageKey, string> = {
 	searchFocus: "Focus Search",
 	genreChartControls: "Genre Chart Controls",
 	artistSearchHint: "Artist Search Hint",
-	artistTopReleases: "Artist Top Main Releases",
+	artistTopSongs: "Replace Popular Songs with Top Songs",
+	artistTopReleases: "Look up Artist's Top Main Releases",
 	artistIssueRatings: "Artist Issue Ratings",
 	discographyProgress: "Discography Progress",
 	discographySort: "Keep Discography Sorting",
@@ -141,6 +143,7 @@ export const featureGroups: readonly (readonly [string, readonly PageKey[]])[] =
 			"Artist profiles",
 			[
 				"artistSearchHint",
+				"artistTopSongs",
 				"artistTopReleases",
 				"artistIssueRatings",
 				"discographyProgress",
@@ -214,6 +217,8 @@ export const pageHints: Record<PageKey, string> = {
 	genreChartControls:
 		"Adds chart controls to music genre pages and film genre pages, and links film chart genres to their film genre pages.",
 	artistSearchHint: "Shows the artist's search hint below their name",
+	artistTopSongs:
+		"Replaces the popularity-ranked song list on artist profiles with the all-time Top Songs chart.",
 	artistTopReleases:
 		"Adds a link to the artist's all-time top albums, EPs, mixtapes, and DJ mixes.",
 	artistIssueRatings:

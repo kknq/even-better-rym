@@ -167,6 +167,12 @@ const sharedManifest = {
 			run_at: "document_start",
 		},
 		{
+			js: ["src/modules/artist-top-songs/main.ts"],
+			css: ["src/modules/artist-top-songs/artist-top-songs.css"],
+			matches: ["*://*.rateyourmusic.com/artist/*"],
+			run_at: "document_start",
+		},
+		{
 			js: ["src/modules/artist-top-releases/main.ts"],
 			css: ["src/modules/artist-top-releases/artist-top-releases.css"],
 			matches: ["*://*.rateyourmusic.com/artist/*"],

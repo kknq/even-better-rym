@@ -1,0 +1,28 @@
+.ebr-artist-top-songs-loading {
+	display: flex;
+	align-items: center;
+	gap: 0.5em;
+	padding: 1em 0;
+	color: var(--text-secondary, var(--mono-6));
+}
+
+.ebr-artist-top-songs-error {
+	padding: 1em 0;
+	color: var(--text-secondary, var(--mono-6));
+}
+
+.ebr-artist-top-songs-spinner {
+	width: 1em;
+	height: 1em;
+	flex: none;
+	border: 2px solid currentColor;
+	border-right-color: transparent;
+	border-radius: 50%;
+	animation: ebr-artist-top-songs-spin 0.8s linear infinite;
+}
+
+@keyframes ebr-artist-top-songs-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
