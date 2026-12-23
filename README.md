@@ -214,9 +214,10 @@ Shows artist discography sections in your preferred order, for example additiona
 
 ---
 
-### Artist Location Clear Buttons
+### Clear Buttons on Artist Submission
 
-Adds a **clear location** button beside each location section when submitting or editing an artist profile.
+Adds **clear date** buttons for birth/formation and death/disbandment dates plus **clear location** buttons for origin, current, and relevant locations when submitting or editing an artist profile.
+
 ---
 
 ### Search Bar Shortcuts

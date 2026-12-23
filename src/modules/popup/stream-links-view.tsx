@@ -9,6 +9,7 @@ import {
 } from "~/shared/stream-links/settings";
 
 import { styles } from "./styles";
+import { Toggle } from "./toggle";
 
 export function StreamLinksView({
 	onSettingsChange,
@@ -32,16 +33,16 @@ export function StreamLinksView({
 			<div style={styles.card}>
 				<div style={styles.groupHeader}>Link checks</div>
 				<label style={styles.row}>
-					<span style={styles.label}>
+					<span id="stream-links-search-downvoted" style={styles.label}>
 						Search again when RYM's link is voted down in your region
 					</span>
-					<input
-						type="checkbox"
+					<Toggle
 						checked={settings.searchDownvotedLinks}
-						onChange={(event) =>
+						labelledBy="stream-links-search-downvoted"
+						onChange={() =>
 							void update({
 								...settings,
-								searchDownvotedLinks: event.currentTarget.checked,
+								searchDownvotedLinks: !settings.searchDownvotedLinks,
 							})
 						}
 					/>
@@ -50,14 +51,16 @@ export function StreamLinksView({
 			<div style={styles.card}>
 				<div style={styles.groupHeader}>Icon colors</div>
 				<label style={styles.row}>
-					<span style={styles.label}>Use service branding colors</span>
-					<input
-						type="checkbox"
+					<span id="stream-links-service-colors" style={styles.label}>
+						Use service branding colors
+					</span>
+					<Toggle
 						checked={settings.useServiceColors}
-						onChange={(event) =>
+						labelledBy="stream-links-service-colors"
+						onChange={() =>
 							void update({
 								...settings,
-								useServiceColors: event.currentTarget.checked,
+								useServiceColors: !settings.useServiceColors,
 							})
 						}
 					/>
