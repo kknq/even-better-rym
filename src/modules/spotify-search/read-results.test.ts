@@ -63,6 +63,29 @@ afterEach(() => {
 });
 
 describe("readSpotifySearchPage", () => {
+	test.each([
+		[1, "55dZo9ylIawSesKlbKCFce"],
+		[2, "4jAxjH6dQRTWggW8T0mrwG"],
+	])("matches Modern Vocal Groups volume %i with a localized artist credit", async (volume, id) => {
+		const url = `https://open.spotify.com/album/${id}`;
+		const title = `Modern Vocal Groups Vol. ${volume}`;
+		setSearchPage([
+			resultLink(
+				`Modern Vocal Groups Vol. ${volume + 1}`,
+				albumUrl,
+				"1999 • Różni wykonawcy",
+			),
+			resultLink(title, albumUrl, "1999 • Another Artist"),
+			resultLink(title, url, `${title}1999 • Różni wykonawcy`),
+		]);
+		await expect(
+			readSpotifySearchPage(
+				"Various Artists",
+				`Modern Vocal Groups Volume ${volume}`,
+			),
+		).resolves.toBe(url);
+	});
+
 	test("matches alternate EP labels after settling", async () => {
 		setSearchPage([
 			resultLink("Pass Down - EP", albumUrl, "Pass Down - EP • Krtm"),

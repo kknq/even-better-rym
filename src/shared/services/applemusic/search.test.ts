@@ -14,6 +14,24 @@ describe("Apple Music search", () => {
 		vi.mocked(fetch).mockReset();
 	});
 
+	test("matches an artist credited with a leading article", async () => {
+		const url = "https://music.apple.com/us/album/midnight-cleaners/1479309415";
+		vi.mocked(fetch).mockResolvedValueOnce(
+			JSON.stringify({
+				results: [
+					{
+						artistName: "The Cleaners From Venus",
+						collectionName: "Midnight Cleaners",
+						collectionViewUrl: url,
+					},
+				],
+			}),
+		);
+		await expect(
+			search({ artist: "Cleaners From Venus", title: "Midnight Cleaners" }),
+		).resolves.toBe(url);
+	});
+
 	test("finds whyhaze's EP from an RYM EP route", async () => {
 		vi.mocked(fetch).mockResolvedValueOnce(
 			JSON.stringify({
@@ -598,6 +616,33 @@ describe("Apple Music search", () => {
 				title: "Compilation",
 			}),
 		).resolves.toBe("https://music.apple.com/pl/album/compilation/2");
+	});
+
+	test("matches a localized compilation credit and complete volume title", async () => {
+		const collectionViewUrl = "https://music.apple.com/pl/album/compilation/2";
+		respond({
+			results: [
+				{
+					...album,
+					collectionName: "Series: Volume 1 - 1950",
+					artistName: "Performer",
+				},
+				{
+					...album,
+					collectionName: "Series, Vol. 2: 1950",
+					artistName: "Varios artistas",
+				},
+				{
+					...album,
+					collectionName: "Series - Vol.1: 1950",
+					artistName: "Varios artistas",
+					collectionViewUrl,
+				},
+			],
+		});
+		await expect(
+			search({ artist: "Various Artists", title: "Series: Volume 1 - 1950" }),
+		).resolves.toBe(collectionViewUrl);
 	});
 
 	test.each([

@@ -2,10 +2,12 @@ import {
 	getSearchArtists,
 	getSearchTitleSuffix,
 	isAlternateSearchTitle,
+	isCompilationSearchTitle,
 	isEditionTitle,
 	isEpTitle,
 	isExpandedTitle,
 	isReissueTitle,
+	isVariousArtists,
 	normalizeSearchArtist,
 	normalizeSearchTitle,
 } from "~/shared/services/search-matching";
@@ -23,13 +25,16 @@ export const readSpotifySearchPage = async (
 		normalizeSearchArtist(name),
 	);
 	const searchedTitle = normalizeSearchTitle(title);
+	const variousArtists = category === "albums" && isVariousArtists(artist);
 	const entity = category === "albums" ? "album" : "track";
 	const resultSelector = `a[href^="/${entity}/"], a[href^="https://open.spotify.com/${entity}/"]`;
 	const videoSuffix =
-		/^(?:\s*(?:[([]|-\s+)\s*(?:official\s+)?(?:music\s+)?video[)\]]?)$/;
+		/^\s*(?:[([]|-\s+)\s*(?:official\s+)?(?:music\s+)?video[)\]]?$/;
 
 	const matchesTitle = (spotifyTitle: string) => {
 		if (spotifyTitle === searchedTitle) return true;
+		if (variousArtists && isCompilationSearchTitle(spotifyTitle, title))
+			return true;
 		if (isEpTitle(spotifyTitle, searchedTitle, releaseType)) return true;
 		if (!spotifyTitle.startsWith(searchedTitle)) return false;
 		const suffix = getSearchTitleSuffix(spotifyTitle, searchedTitle);
@@ -53,6 +58,24 @@ export const readSpotifySearchPage = async (
 					.filter(Boolean),
 			);
 			if (resultIds.size > 1) return false;
+			if (variousArtists) {
+				const artistLinks = card.querySelectorAll<HTMLAnchorElement>(
+					'a[href^="/artist/"], a[href^="https://open.spotify.com/artist/"]',
+				);
+				if (
+					[...artistLinks].some((anchor) =>
+						isVariousArtists(anchor.textContent ?? ""),
+					)
+				)
+					return true;
+				const details = (card.textContent ?? "").replace(
+					link.textContent ?? "",
+					"",
+				);
+				if (details.split("•").some(isVariousArtists)) return true;
+				card = card.parentElement;
+				continue;
+			}
 			const text = normalizeSearchArtist(card.textContent ?? "");
 			if (artistNames.some((name) => text.includes(name))) return true;
 			card = card.parentElement;

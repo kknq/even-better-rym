@@ -1,13 +1,16 @@
 import { fetch } from "~/shared/utils/fetch";
 import {
 	getAlbumSearchQuery,
+	getArtistMatchKey,
 	getSearchArtists,
 	getSearchTitleSuffix,
 	getUnbracketedArtist,
 	isAlternateSearchTitle,
+	isCompilationSearchTitle,
 	isEpTitle,
 	isExpandedTitle,
 	isReissueTitle,
+	isVariousArtists,
 	matchesArtistCollaboration,
 	normalizeSearchText as normalize,
 	normalizeSearchArtist,
@@ -61,9 +64,7 @@ const searchTitle: SearchFunction = async ({
 	const toUrl = (url: string) =>
 		appleMusicRegion ? toRegionalAppleMusicUrl(url, appleMusicRegion) : url;
 	const artists = getSearchArtists(artist, artistAlias);
-	const artistNames = new Set(
-		artists.map((name) => normalizeSearchArtist(name)),
-	);
+	const artistNames = new Set(artists.map(getArtistMatchKey));
 	const bracketArtistNames = new Set(
 		artists
 			.flatMap((name) => {
@@ -73,9 +74,10 @@ const searchTitle: SearchFunction = async ({
 			.filter(Boolean),
 	);
 	const albumTitle = normalizeSearchTitle(title);
-	const isVariousArtists = normalize(artist) === "various artists";
+	const variousArtists = isVariousArtists(artist);
 	const hasMatchingArtist = (album: SearchObject["results"][number]) =>
-		artistNames.has(normalizeSearchArtist(album.artistName ?? ""));
+		artistNames.has(getArtistMatchKey(album.artistName ?? "")) ||
+		(variousArtists && isVariousArtists(album.artistName ?? ""));
 	const hasBracketArtist = (album: SearchObject["results"][number]) =>
 		bracketArtistNames.has(normalizeSearchArtist(album.artistName ?? ""));
 	const hasMatchingCollaboration = (album: SearchObject["results"][number]) =>
@@ -106,13 +108,21 @@ const searchTitle: SearchFunction = async ({
 		results.find(
 			(album) => hasMatchingArtist(album) && isMatchingAlbum(album),
 		) ??
+		(variousArtists
+			? results.find(
+					(album) =>
+						album.collectionViewUrl &&
+						hasMatchingArtist(album) &&
+						isCompilationSearchTitle(album.collectionName ?? "", title),
+				)
+			: undefined) ??
 		results.find(
 			(album) =>
 				album.collectionViewUrl &&
 				hasMatchingArtist(album) &&
 				isReissueTitle(album.collectionName ?? "", title),
 		) ??
-		(isVariousArtists
+		(variousArtists
 			? results.find(
 					(album) =>
 						normalize(album.artistName ?? "").length > 0 &&

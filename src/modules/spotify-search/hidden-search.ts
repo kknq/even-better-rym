@@ -1,4 +1,9 @@
-import { getAlbumSearchQuery } from "~/shared/services/search-matching";
+import {
+	getAlbumSearchQuery,
+	getCompilationSeriesQuery,
+	getSearchTitleVariants,
+	isVariousArtists,
+} from "~/shared/services/search-matching";
 
 import {
 	type FrameRequest,
@@ -12,6 +17,7 @@ import {
 const searchFrame = (
 	data: SearchInput,
 	category: SearchCategory,
+	searchQuery = getAlbumSearchQuery(data.artist, data.title),
 ): Promise<SearchResult> =>
 	new Promise((resolve) => {
 		const frame = document.createElement("iframe");
@@ -21,9 +27,7 @@ const searchFrame = (
 		frame.setAttribute("sandbox", "allow-scripts allow-same-origin");
 		frame.style.cssText = "width:1280px;height:900px;border:0";
 		// Escape "%" twice for initial navigation, before Spotify rewrites the URL.
-		const query = encodeURIComponent(
-			getAlbumSearchQuery(data.artist, data.title),
-		).replaceAll("%25", "%2525");
+		const query = encodeURIComponent(searchQuery).replaceAll("%25", "%2525");
 		frame.src = `https://open.spotify.com/search/${query}/${category}`;
 		const finish = (result: SearchResult) => {
 			clearTimeout(timeout);
@@ -90,27 +94,42 @@ const searchFrame = (
 		document.body.append(frame);
 	});
 
+const getSearchCategories = (data: SearchInput): SearchCategory[] => {
+	if (data.releaseType === "music video") return ["tracks"];
+	if (data.releaseType === "single") return ["albums", "tracks"];
+	return ["albums"];
+};
+
+const getSearchQueries = (
+	data: SearchInput,
+	category: SearchCategory,
+): string[] => {
+	const series =
+		category === "albums" && isVariousArtists(data.artist)
+			? getCompilationSeriesQuery(data.title)
+			: undefined;
+	return series
+		? [...new Set([...getSearchTitleVariants(data.title), series])]
+		: [getAlbumSearchQuery(data.artist, data.title)];
+};
+
 export const searchHiddenSpotify = async (
 	data: SearchInput,
 ): Promise<SearchResult> => {
 	const diagnostics: SearchDiagnostic[] = [];
-	const categories: SearchCategory[] =
-		data.releaseType === "music video"
-			? ["tracks"]
-			: data.releaseType === "single"
-				? ["albums", "tracks"]
-				: ["albums"];
-	for (const category of categories) {
-		let result = await searchFrame(data, category);
-		diagnostics.push(...(result.diagnostics ?? []));
-		if (
-			result.status === "error" &&
-			result.message === "Spotify search page failed to render"
-		) {
-			result = await searchFrame(data, category);
+	for (const category of getSearchCategories(data)) {
+		for (const query of getSearchQueries(data, category)) {
+			let result = await searchFrame(data, category, query);
 			diagnostics.push(...(result.diagnostics ?? []));
+			if (
+				result.status === "error" &&
+				result.message === "Spotify search page failed to render"
+			) {
+				result = await searchFrame(data, category, query);
+				diagnostics.push(...(result.diagnostics ?? []));
+			}
+			if (result.status !== "not-found") return { ...result, diagnostics };
 		}
-		if (result.status !== "not-found") return { ...result, diagnostics };
 	}
 	return { status: "not-found", diagnostics };
 };
