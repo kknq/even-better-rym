@@ -97,9 +97,8 @@ describe("MapApp", () => {
 		expect(marker.dataset.city).toBe(point.name);
 		expect(marker.dataset.index).toBe("0");
 		expect(marker.style.getPropertyPriority("fill")).toBe("important");
-		expect(marker.parentElement?.getAttribute("transform")).toBe(
-			"translate(0,-5)",
-		);
+		// latLonToSmallMapCoords applies the map's vertical offset.
+		expect(marker.parentElement?.hasAttribute("transform")).toBe(false);
 		expect(getCachedCity).not.toHaveBeenCalled();
 		expect(geocodeCity).not.toHaveBeenCalled();
 	});
