@@ -223,18 +223,6 @@ export const injectHideStyles = (): void => {
 			stroke-linecap: round;
 			stroke-linejoin: round;
 		}
-		.btn.ebr-profile-rating-toggle {
-			display: inline-flex;
-			align-items: center;
-			gap: .3em;
-			margin: 0;
-			font-size: .99em;
-			vertical-align: baseline;
-		}
-		.ebr-profile-rating-control {
-			margin: 0;
-			padding: 0 1.5em;
-		}
 		.ebr-profile-rating-toggle svg {
 			width: 1em;
 			height: 1em;

@@ -1,18 +1,25 @@
-.ebr-profile-rating-control:has(.ebr-artist-top-releases) {
+.ebr-artist-chart-control {
+	position: relative;
 	display: flex;
-	align-items: stretch;
-	flex-wrap: wrap;
-	gap: 0.5em;
-	margin: 0;
-	padding: 0 1.5em;
+	min-width: 0;
 }
 
-.btn.ebr-artist-top-releases {
-	display: inline-flex;
+.ebr-artist-chart-control label {
+	/* Hang below the button so it neither shifts the button's center nor adds row height. */
+	position: absolute;
+	inset-block-start: 100%;
+	inset-inline-start: 0;
+	display: flex;
 	align-items: center;
 	gap: 0.3em;
+	margin: 3px 0 0;
+	font-size: 0.85em;
+	line-height: 1.3;
+	white-space: nowrap;
+}
+
+.ebr-artist-chart-control input {
 	margin: 0;
-	font-size: 0.99em;
 }
 
 .ebr-artist-top-releases-icon {
@@ -21,4 +28,67 @@
 	flex: none;
 	background-color: currentColor;
 	mask: url("./external-link.svg") center / contain no-repeat;
+}
+
+/* When the button wraps on narrow rows, wrap the label within the button's width. */
+@container (max-width: 560px) {
+	.ebr-artist-chart-control label {
+		inset-inline-end: 0;
+		align-items: flex-start;
+		margin-block-start: 2px;
+		line-height: 1;
+		white-space: normal;
+	}
+}
+
+@container (max-width: 760px) {
+	.artist_page_section_nav:has(
+			.artist_page_section_button_film,
+			.artist_page_section_active_film
+		)
+		~ .ebr-profile-rating-control
+		.ebr-artist-chart-control
+		label {
+		inset-inline-end: 0;
+		align-items: flex-start;
+		margin-block-start: 2px;
+		line-height: 1;
+		white-space: normal;
+	}
+}
+
+@container (max-width: 620px) {
+	.artist_page_section_nav:has(
+			.artist_page_section_button_film,
+			.artist_page_section_active_film
+		)
+		~ .ebr-profile-rating-control
+		.ebr-artist-top-releases-icon {
+		width: 11px;
+		height: 11px;
+	}
+
+	.artist_page_section_nav:has(
+			.artist_page_section_button_film,
+			.artist_page_section_active_film
+		)
+		~ .ebr-profile-rating-control
+		.ebr-artist-chart-control
+		label {
+		inset-inline-end: auto;
+		margin-block-start: 2px;
+		font-size: 0;
+		white-space: nowrap;
+	}
+
+	.artist_page_section_nav:has(
+			.artist_page_section_button_film,
+			.artist_page_section_active_film
+		)
+		~ .ebr-profile-rating-control
+		.ebr-artist-chart-control
+		input {
+		width: 11px;
+		height: 11px;
+	}
 }
