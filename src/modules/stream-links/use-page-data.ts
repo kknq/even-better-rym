@@ -1,6 +1,8 @@
 import { useEffect, useState } from "preact/hooks";
+import { getReleaseTitleData } from "~/shared/release-title";
 import { getSearchArtistMetadata } from "~/shared/search-artist";
 import { SEARCHABLES } from "~/shared/services";
+import { normalizeSearchText } from "~/shared/services/search-matching";
 import type { ReleaseType, ServiceId } from "~/shared/services/types";
 import {
 	runScript,
@@ -55,6 +57,7 @@ export type PageData = {
 		artistAlias?: string;
 		artistUrls?: string[];
 		title: string;
+		titleAlias?: string;
 		releaseType?: ReleaseType;
 		serviceRegions: StreamingPreferences["service_regions"];
 	};
@@ -69,6 +72,7 @@ async function getPageData(
 		getTitle(),
 		getLinks(),
 	]);
+	const titleAlias = getTitleAlias(title);
 	const serviceRegions = linksData.serviceRegions ?? {};
 	const linkVotes = hasRegionalLink(linksData.links, serviceRegions)
 		? await loadLinkVotes()
@@ -77,6 +81,7 @@ async function getPageData(
 		metadata: {
 			...artist,
 			title,
+			...(titleAlias ? { titleAlias } : {}),
 			releaseType: getReleaseTypeFromPath(location.pathname),
 			serviceRegions: linksData.serviceRegions,
 		},
@@ -130,6 +135,15 @@ async function getTitle() {
 		"meta[itemprop=name]",
 	);
 	return titleElement.content;
+}
+
+// Returns the page's localized or native title, whichever isn't the given one.
+export function getTitleAlias(title: string): string | undefined {
+	const titles = getReleaseTitleData();
+	return [titles?.albumTitle, titles?.nativeAlbumTitle].find(
+		(other) =>
+			other && normalizeSearchText(other) !== normalizeSearchText(title),
+	);
 }
 
 async function getLinks(): Promise<{

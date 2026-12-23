@@ -159,6 +159,58 @@ test("does not search an empty normalized query for punctuation-only names", asy
 	expect(fetch).toHaveBeenCalledOnce();
 });
 
+const indusBonze = { artist: "Indus Bonze", title: "土着:Dotyaku (Native)" };
+
+test("finds Indus Bonze's 土着:Dotyaku (Native) without its translation", async () => {
+	vi.mocked(fetch).mockResolvedValue(
+		`<div id="release-card-list-1">${card("dotyaku", "土着 (Dotyaku)", "Indus Bonze", 8)}</div>`,
+	);
+
+	await expect(search(indusBonze)).resolves.toBe(
+		"https://open.qobuz.com/album/dotyaku",
+	);
+});
+
+test("prefers the exact title to one without its translation", async () => {
+	vi.mocked(fetch).mockResolvedValue(
+		`<div id="release-card-list-1">
+			${card("translationless", "土着 (Dotyaku)", "Indus Bonze", 8)}
+			${card("exact", "土着:Dotyaku (Native)", "Indus Bonze", 8)}
+		</div>`,
+	);
+
+	await expect(search(indusBonze)).resolves.toBe(
+		"https://open.qobuz.com/album/exact",
+	);
+});
+
+test("prefers an exact title from the punctuation-free search to one without its translation", async () => {
+	vi.mocked(fetch)
+		.mockResolvedValueOnce(
+			`<div id="release-card-list-1">${card("translationless", "土着 (Dotyaku)", "Indus Bonze", 8)}</div>`,
+		)
+		.mockResolvedValueOnce(
+			`<div id="release-card-list-1">${card("exact", "土着:Dotyaku (Native)", "Indus Bonze", 8)}</div>`,
+		);
+
+	await expect(search(indusBonze)).resolves.toBe(
+		"https://open.qobuz.com/album/exact",
+	);
+});
+
+test("does not match a title without its translation unless the artist is shown and matches", async () => {
+	vi.mocked(fetch).mockResolvedValue(
+		`<div id="release-card-list-1">
+			${card("other", "土着 (Dotyaku)", "Someone Else", 8)}
+			<div id="release-card-release-card-list-1-grid-unknown">
+				<a href="/us-en/album/dotyaku/unknown">土着 (Dotyaku)</a>
+			</div>
+		</div>`,
+	);
+
+	await expect(search(indusBonze)).resolves.toBeUndefined();
+});
+
 test("returns no match when neither spelling finds an album", async () => {
 	vi.mocked(fetch).mockResolvedValue(noResults);
 

@@ -3,6 +3,7 @@ import { getCanonicalSearchArtist } from "../search-artist";
 import {
 	getAlbumSearchQuery,
 	getSearchTitleVariants,
+	getTitlesWithoutTranslation,
 	getUnbracketedArtist,
 	isAlternateSearchTitle,
 	isEditionSuffix,
@@ -17,6 +18,7 @@ import {
 	normalizeSearchTitle,
 	withArtistAlias,
 	withSearchTitleVariants,
+	withTitleAlias,
 } from "./search-matching";
 import type { SearchFunction } from "./types";
 
@@ -60,6 +62,70 @@ test.each([
 	["Album", "Album (東京) Live"],
 ])("rejects incomplete or mixed-script title alternatives: %s / %s", (candidate, title) => {
 	expect(isAlternateSearchTitle(candidate, title)).toBe(false);
+});
+
+test.each([
+	["土着 (Dotyaku)", "土着:Dotyaku (Native)"],
+	["土着: Dotyaku", "土着 (Dotyaku) (Native)"],
+])("ignores a translation after a title in two scripts: %s / %s", (candidate, title) => {
+	expect(isAlternateSearchTitle(candidate, title)).toBe(true);
+});
+
+test.each([
+	["土着 (Dotyaku)", "土着:Dotyaku (Live)"],
+	["土着 (Dotyaku)", "土着:Dotyaku (Gorge Remixes)"],
+	["土着 (Dotyaku)", "土着:Dotyaku (Deluxe Edition)"],
+	["土着 (Dotyaku)", "土着:Dotyaku (Vol. 2)"],
+	["土着 (Dotyaku)", "土着:Dotyaku (2016)"],
+	["土着 (Dotyaku)", "土着:Dotyaku (II)"],
+	["土着 (Dotyaku)", "土着:Dotyaku (Chapter 2)"],
+	["土着 (Dotyaku)", "土着:Sai (Native)"],
+	["Dotyaku", "Dotyaku (Native)"],
+	["Dotyaku Sai", "Dotyaku: Sai (Native)"],
+])("keeps a different release apart from a title in two scripts: %s / %s", (candidate, title) => {
+	expect(isAlternateSearchTitle(candidate, title)).toBe(false);
+});
+
+test.each([
+	["土着:Dotyaku (Native)", ["土着:Dotyaku"]],
+	["Горгород (Gorgorod)", ["Горгород", "Gorgorod"]],
+	["Gorgorod (Горгород)", ["Gorgorod", "Горгород"]],
+	["土着:Dotyaku (Live)", []],
+	["土着:Dotyaku (II)", []],
+	["Album (Deluxe Edition)", []],
+	["Album (123)", []],
+	["Album", []],
+])("lists the titles a store may use without the translation: %s", (title, expected) => {
+	expect(getTitlesWithoutTranslation(title)).toEqual(expected);
+});
+
+test("retries the other title only after every artist name misses", async () => {
+	const search = vi.fn<SearchFunction>(({ title }) =>
+		Promise.resolve(title === "Sokrovishe" ? "found" : undefined),
+	);
+	await expect(
+		withTitleAlias(withArtistAlias(search))({
+			artist: "АукцЫон",
+			artistAlias: "Auction",
+			title: "Сокровище",
+			titleAlias: "Sokrovishe",
+		}),
+	).resolves.toBe("found");
+	expect(
+		search.mock.calls.map(([{ artist, title }]) => [artist, title]),
+	).toEqual([
+		["АукцЫон", "Сокровище"],
+		["Auction", "Сокровище"],
+		["АукцЫон", "Sokrovishe"],
+	]);
+});
+
+test("doesn't search again when there is no different other title", async () => {
+	const search = vi.fn<SearchFunction>().mockResolvedValue(undefined);
+	const metadata = { artist: "Artist", title: "Album" };
+	await withTitleAlias(search)(metadata);
+	await withTitleAlias(search)({ ...metadata, titleAlias: "album " });
+	expect(search).toHaveBeenCalledTimes(2);
 });
 
 test("recognizes only the complete animated-series soundtrack label", () => {

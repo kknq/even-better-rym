@@ -65,3 +65,27 @@ test.each(
 	});
 	expect(search).toHaveBeenCalledTimes(2);
 });
+
+test.each(
+	SEARCHABLES,
+)("retries the localized title for $name", async (service) => {
+	const original = SERVICES.filter(isSearchable).find(
+		({ id }) => id === service.id,
+	);
+	if (!original) throw new Error(`Missing service: ${service.id}`);
+	const search = vi.mocked(original.search);
+	const url = `https://example.com/${service.id}/album`;
+	search.mockResolvedValueOnce(undefined).mockResolvedValueOnce(url);
+	const metadata = {
+		artist: "Auction",
+		title: "Сокровище",
+		titleAlias: "Sokrovishe",
+	};
+	await expect(service.search(metadata)).resolves.toBe(url);
+	expect(search).toHaveBeenCalledTimes(2);
+	expect(search).toHaveBeenLastCalledWith({
+		...metadata,
+		title: "Sokrovishe",
+		titleAlias: "Сокровище",
+	});
+});

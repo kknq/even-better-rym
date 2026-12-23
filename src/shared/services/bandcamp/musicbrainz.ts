@@ -2,17 +2,21 @@ import { get as getCached, set as setCached } from "~/shared/utils/cache";
 import { fetch } from "~/shared/utils/fetch";
 
 import {
+	getLooseTitle,
 	getSearchArtists,
 	getSearchTitleVariants,
+	getTitlesWithoutTranslation,
 	getUnbracketedArtist,
+	isAlternateSearchTitle,
 	isEpTitle,
 	isExpandedTitle,
 	isSoundtrackTitle,
 	normalizeSearchArtist,
 	normalizeSearchText,
 	normalizeSearchTitle,
+	stripPunctuation,
 } from "../search-matching";
-import type { SearchFunction } from "../types";
+import type { ReleaseType, SearchFunction } from "../types";
 
 type SearchMetadata = Parameters<SearchFunction>[0];
 
@@ -52,7 +56,8 @@ type ReleaseGroupBrowseResponse = {
 	"release-count"?: number;
 };
 type Lookup = {
-	title: string;
+	releaseType?: ReleaseType;
+	titles: Set<string>;
 	names: Set<string>;
 	result: Promise<string | undefined>;
 };
@@ -77,21 +82,6 @@ const uniqueBy = (values: string[], getKey: (value: string) => string) => {
 	});
 };
 
-// Drops punctuation between words; MusicBrainz's search ignores it too.
-const stripPunctuation = (text: string): string =>
-	text
-		.replace(/['‘’]/g, "")
-		.replace(/\p{P}+/gu, " ")
-		.replace(/\s+/g, " ")
-		.trim();
-
-// Reduces a title to its words, so "Minecraft – Volume Alpha" and "Minecraft, Volume Alpha" compare equal.
-export const getLooseTitle = (title: string): string => {
-	const normalized = normalizeSearchTitle(title);
-	// A title made only of punctuation has to match exactly.
-	return stripPunctuation(normalized) || normalized;
-};
-
 // Lists the artist's names to look for: as given, its alias, and either without enclosing brackets.
 export const getArtistNames = (
 	artist: string,
@@ -105,9 +95,16 @@ export const getArtistNames = (
 		normalizeSearchArtist,
 	);
 
-// Lists the title's spellings to search for, leaving out ones that differ only in punctuation.
-const getQueryTitles = ({ title, releaseType }: SearchMetadata): string[] => {
-	const variants = getSearchTitleVariants(title, releaseType);
+// Lists the release's titles: as given, and its other title.
+const getTitles = ({ title, titleAlias }: SearchMetadata): string[] =>
+	titleAlias ? [title, titleAlias] : [title];
+
+// Lists the titles' spellings to search for, leaving out ones that differ only in punctuation.
+const getQueryTitles = (metadata: SearchMetadata): string[] => {
+	const { releaseType } = metadata;
+	const variants = getTitles(metadata)
+		.flatMap((title) => [title, ...getTitlesWithoutTranslation(title)])
+		.flatMap((title) => getSearchTitleVariants(title, releaseType));
 	// MusicBrainz usually leaves the EP label out, and a phrase without it still finds titles with it.
 	const titles =
 		releaseType === "ep"
@@ -161,27 +158,32 @@ const hasMatchingArtists = (
 };
 
 // Returns the releases by the RYM artist with the same title, then ones differing only in punctuation,
-// then its EP, expanded and soundtrack forms.
+// then its EP, expanded and soundtrack forms, then the title without its translation.
 export const findMatchingReleases = (
 	releases: MusicBrainzRelease[],
 	metadata: SearchMetadata,
 ): MusicBrainzRelease[] => {
-	const { artist, title, releaseType } = metadata;
-	const normalizedTitle = normalizeSearchTitle(title);
-	const looseTitle = getLooseTitle(title);
-	const names = getArtistNames(artist, metadata.artistAlias);
+	const { artist, artistAlias, releaseType } = metadata;
+	const titles = getTitles(metadata);
+	const names = getArtistNames(artist, artistAlias);
 	const byArtist = releases.filter((release) =>
 		hasMatchingArtists(release, names),
 	);
 	const titleMatchers = [
-		(candidate: string) => normalizeSearchTitle(candidate) === normalizedTitle,
-		(candidate: string) => getLooseTitle(candidate) === looseTitle,
-		(candidate: string) => isEpTitle(candidate, title, releaseType),
-		(candidate: string) => isExpandedTitle(candidate, title),
-		(candidate: string) => isSoundtrackTitle(candidate, title),
+		(candidate: string, title: string) =>
+			normalizeSearchTitle(candidate) === normalizeSearchTitle(title),
+		(candidate: string, title: string) =>
+			getLooseTitle(candidate) === getLooseTitle(title),
+		(candidate: string, title: string) =>
+			isEpTitle(candidate, title, releaseType),
+		isExpandedTitle,
+		isSoundtrackTitle,
+		isAlternateSearchTitle,
 	];
-	const matches = titleMatchers.flatMap((matches) =>
-		byArtist.filter((release) => matches(release.title)),
+	const matches = titleMatchers.flatMap((isMatch) =>
+		byArtist.filter((release) =>
+			titles.some((title) => isMatch(release.title, title)),
+		),
 	);
 	return [...new Set(matches)];
 };
@@ -369,13 +371,11 @@ const findCachedBandcampUrl = async (
 	return url;
 };
 
-// Looks a release up on MusicBrainz, once per title for any set of the artist's names an earlier lookup
-// already covered, since the search is retried under each of the artist's other names.
+// Looks a release up on MusicBrainz, unless an earlier lookup already covered its titles and the artist's
+// names, since the search is retried under each of the other names and titles.
 export const searchMusicBrainz: SearchFunction = (metadata) => {
-	const title = JSON.stringify([
-		normalizeSearchTitle(metadata.title),
-		metadata.releaseType ?? null,
-	]);
+	const { releaseType } = metadata;
+	const titles = new Set(getTitles(metadata).map(normalizeSearchTitle));
 	const names = new Set(
 		getArtistNames(metadata.artist, metadata.artistAlias).map(
 			normalizeSearchArtist,
@@ -383,14 +383,17 @@ export const searchMusicBrainz: SearchFunction = (metadata) => {
 	);
 	const covering = lookups.find(
 		(lookup) =>
-			lookup.title === title &&
+			lookup.releaseType === releaseType &&
+			[...titles].every((title) => lookup.titles.has(title)) &&
 			[...names].every((name) => lookup.names.has(name)),
 	);
 	if (covering) return covering.result;
 
-	const key = JSON.stringify([CACHE_KEY, title, [...names].sort()]);
+	const titleKey = JSON.stringify([...[...titles].sort(), releaseType ?? null]);
+	const key = JSON.stringify([CACHE_KEY, titleKey, [...names].sort()]);
 	const lookup: Lookup = {
-		title,
+		releaseType,
+		titles,
 		names,
 		result: findCachedBandcampUrl(metadata, key),
 	};
