@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>What's new in EvenBetterRYM 3.4.2</title>
+    <title>What's new in EvenBetterRYM 3.5.0</title>
     <link rel="stylesheet" href="changelog.css" />
     <script src="changelog.js" defer></script>
   </head>
@@ -16,6 +16,141 @@
       </div>
     </header>
     <main>
+      <section class="release" aria-labelledby="version-3-5-0">
+        <header class="release-header">
+          <h2 class="version" id="version-3-5-0">3.5.0</h2>
+          <p class="date">23 December 2026</p>
+          <p class="release-subtitle">Merry Christmas ❅</p>
+        </header>
+        <ul class="changes">
+          <li class="change">
+            <span class="badge">New</span>
+            <div>
+              <h3 class="change-title">Import from a RYM Album ID</h3>
+              <p class="change-description">On release submissions you can now switch between importing from a music service and copying details from an existing RYM edition by Album ID. Can be useful for submitting releases with multiple vinyl variants.</p>
+            </div>
+          </li>
+          <li class="change">
+            <span class="badge">New</span>
+            <div>
+              <h3 class="change-title">Replace Popular Songs with Top Songs</h3>
+              <p class="change-description">Optionally replace the popularity-ranked song list on artist profiles with the artist's all-time Top Songs chart. Results are cached for a week. Disabled by default.</p>
+            </div>
+          </li>
+          <li class="change">
+            <span class="badge">Improved</span>
+            <div>
+              <h3 class="change-title">Top Main Releases chart link on Artist page</h3>
+              <p class="change-description">The Top Main Releases button now sits with the artist's discography controls and can include listed aliases, bands and related artists. I moved the Hide Ratings button there too.</p>
+            </div>
+          </li>
+          <li class="change">
+            <span class="badge">New</span>
+            <div>
+              <h3 class="change-title">Clear artist dates</h3>
+              <p class="change-description">Clear birth/formation and death/disbandment dates with one click when editing an artist profile.</p>
+            </div>
+          </li>
+          <li class="change">
+            <span class="badge">Improved</span>
+            <div>
+              <h3 class="change-title">Unrated tracks in the rating average</h3>
+              <p class="change-description">Choose whether unrated tracks count as zero or are ignored in the track-rating average.</p>
+            </div>
+          </li>
+          <li class="change">
+            <span class="badge">Fixed</span>
+            <div>
+              <h3 class="change-title">Track tags on non-primary issues</h3>
+              <p class="change-description">Track genres and descriptors can now appear on non-primary issues when their tracks match the voting page.</p>
+            </div>
+          </li>
+          <li class="change">
+            <span class="badge">Improved</span>
+            <div>
+              <h3 class="change-title">Scenes and movements in track tags</h3>
+              <p class="change-description">Scenes and movements are hidden by default unless they are also genres. You can now turn on Display Scenes and Movements in the track tag settings to include them.</p>
+            </div>
+          </li>
+          <li class="change">
+            <span class="badge">New</span>
+            <div>
+              <h3 class="change-title">Language shortcuts</h3>
+              <p class="change-description">Add common languages with one click while adding/editing a release.</p>
+            </div>
+          </li>
+          <li class="change">
+            <span class="badge">Improved</span>
+            <div>
+              <h3 class="change-title">Release themes</h3>
+              <p class="change-description">Friend ratings and reviews now get distinct colors that match the cover-based theme while keeping text readable.</p>
+            </div>
+          </li>
+          <li class="change">
+            <span class="badge">Improved</span>
+            <div>
+              <h3 class="change-title">Suggested links for various-artists releases</h3>
+              <p class="change-description">Improved matching for releases credited to Various Artists.</p>
+            </div>
+          </li>
+          <li class="change">
+            <span class="badge">Improved</span>
+            <div>
+              <h3 class="change-title">Suggested links for translated titles</h3>
+              <p class="change-description">Searches can match a release under its other RYM title or fall back to a title without the appended translation when the artist matches.</p>
+            </div>
+          </li>
+          <li class="change">
+            <span class="badge">New</span>
+            <div>
+              <h3 class="change-title">Bandcamp fallback</h3>
+              <p class="change-description">When Bandcamp search is blocked, the extension can find a working Bandcamp release link through MusicBrainz (we couldn't find a better solution).</p>
+            </div>
+          </li>
+          <li class="change">
+            <span class="badge">Fixed</span>
+            <div>
+              <h3 class="change-title">Beatport imports</h3>
+              <p class="change-description">Fixed importing release details from Beatport links.</p>
+            </div>
+          </li>
+          <li class="change">
+            <span class="badge">Fixed</span>
+            <div>
+              <h3 class="change-title">Imported credits and Discogs attributes</h3>
+              <p class="change-description">Corrected suggested roles for songwriting, studio production and guitar for credits overall. For Discogs in particular the imports now use Numbered Edition rather than also marking numbered copies as Limited Edition.</p>
+            </div>
+          </li>
+          <li class="change">
+            <span class="badge">Fixed</span>
+            <div>
+              <h3 class="change-title">Metal-Archives cover downloads</h3>
+              <p class="change-description">Fixed cover art downloads from Metal-Archives.</p>
+            </div>
+          </li>
+          <li class="change">
+            <span class="badge">Fixed</span>
+            <div>
+              <h3 class="change-title">Image crop controls</h3>
+              <p class="change-description">Crop adjustment buttons now wrap and stay aligned when space is limited.</p>
+            </div>
+          </li>
+          <li class="change">
+            <span class="badge">Fixed</span>
+            <div>
+              <h3 class="change-title">Artist map markers</h3>
+              <p class="change-description">Corrected the position of concert markers on artist maps. Sorry for putting Roanoke in NY.</p>
+            </div>
+          </li>
+          <li class="change">
+            <span class="badge">Fixed</span>
+            <div>
+              <h3 class="change-title">Artist timeline date estimates</h3>
+              <p class="change-description">The timeline no longer tries to estimate dates from empty parentheses in member listings.</p>
+            </div>
+          </li>
+        </ul>
+      </section>
       <section class="release" aria-labelledby="version-3-4-2">
         <header class="release-header">
           <h2 class="version" id="version-3-4-2">3.4.2</h2>

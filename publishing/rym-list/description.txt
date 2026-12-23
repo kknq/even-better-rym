@@ -27,10 +27,10 @@ Adds links to switch between a release's genre and descriptor pages.
 Shows release lengths over an hour in hours and minutes instead of a long string of minutes.
 
 [b]Suggested Rating Based on Track Average[/b]
-Shows the average of your track ratings and a suggested release rating rounded to the nearest half-star, with a button to apply it. Unrated tracks count as zero. This is disabled by default.
+Shows the average of your track ratings and a suggested release rating rounded to the nearest half-star, with a button to apply it. Choose whether unrated tracks count as zero or are ignored. This is disabled by default.
 
 [b]Track Genres and Descriptors (beta)[/b]
-Shows accepted track genres and descriptors on release and song pages when the tracklist matches the voting page. This is disabled by default. Once enabled, you can choose to load tags automatically or only when you click a button. Results are cached for a week.
+Shows accepted track genres and descriptors on release and song pages when the tracklist matches the voting page, including non-primary release issues. This is disabled by default. Once enabled, you can choose which tags to load, load them automatically or only when you click a button, and whether to display scenes and movements. Results are cached for a week.
 
 [b]Cover-Based Release Themes (beta)[/b]
 Uses colors from the cover art to theme release pages. This is disabled by default, turn it on in the extension settings if you want to try it.
@@ -90,8 +90,11 @@ Adds a searchable descriptor picker and keeps your view settings when moving bet
 [b]Artist Search Hint[/b]
 Shows RYM's short artist search hint below the artist name.
 
-[b]Artist Top Main Releases[/b]
-Adds a button to open an all-time chart of an artist's albums, EPs, mixtapes and DJ mixes (those are considered main entries by RYM).
+[b]Look up Artist's Top Main Releases[/b]
+Adds a button beside the artist's discography controls to open an all-time chart of their albums, EPs, mixtapes and DJ mixes (those are considered main entries by RYM). You can also include the aliases, bands and related artists listed on the profile.
+
+[b]Replace Popular Songs with Top Songs[/b]
+Replaces the popularity-ranked song list on artist profiles with the artist's all-time Top Songs chart. Results are cached for a week. This is disabled by default.
 
 [b]Artist Issue Ratings[/b]
 Shows your first rated issue and average rating for releases with multiple cataloged issues. Click the summary to see the individual issues.
@@ -114,13 +117,13 @@ Shows a timeline of group members' activity and releases. Thanks to [https://rat
 [b]Artist Location Map[/b]
 Shows a map of concert locations on artist pages where shows are available. Also thanks to [https://rateyourmusic.com/~MauroMauricio,MauroMauricio].
 
-[b]Artist Location Clear Buttons[/b]
-Adds clear buttons beside location fields when submitting or editing an artist profile.
+[b]Clear Buttons on Artist Submission[/b]
+Adds clear buttons for location and birth/formation and death/disbandment date fields when submitting or editing an artist profile.
 
 [h3][b]Release submission tools[/b][/h3]
 
 [b]Release Submission Helper[/b]
-Paste a supported service link to fill in release details, cover art and tracklists, or import suggested credits. There are also buttons for dates, labels, catalogue numbers, track lengths and credits. You can choose what to import and review credit suggestions before adding them. Please check everything before submitting.
+Paste a supported service link to fill in release details, cover art and tracklists, or import suggested credits. You can also copy details from an existing RYM edition using its Album ID. There are buttons for dates, labels, catalogue numbers, track lengths, credits and common languages. Choose what to import and review everything before submitting.
 
 [b]Cover Art Submission Helper[/b]
 Paste a supported service link on the cover art upload page to download the artwork and fill in its source.
