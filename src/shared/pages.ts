@@ -58,7 +58,7 @@ export const pageLabels: Record<PageKey, string> = {
 	releaseComments: "Load All Release Comments",
 	releaseTheme: "Cover-Based Release Themes (beta)",
 	releaseSubmission: "Release Submission Helper",
-	artistSubmission: "Artist Location Clear Buttons",
+	artistSubmission: "Clear Buttons on Artist Submission",
 	coverArt: "Cover Art Submission Helper",
 	userReception: "User Reception",
 	whoSampled: "WhoSampled Link",
@@ -176,7 +176,7 @@ export const pageHints: Record<PageKey, string> = {
 	releaseSubmission:
 		"Pre-fills the release submission form with data found on the provided page.",
 	artistSubmission:
-		"Adds clear buttons for origin, current, and relevant locations when submitting or editing artist profiles.",
+		"Adds clear buttons for artist profile dates and locations when submitting or editing profiles.",
 	coverArt: "Adds download controls to the cover art upload page.",
 	userReception:
 		"Summarizes the release's rating distribution into a user reception meter and ranked categories.",

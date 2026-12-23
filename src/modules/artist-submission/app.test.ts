@@ -9,6 +9,7 @@ vi.mock("~/shared/utils/messaging", () => ({
 }));
 
 const prefixes = ["o", "c", "r"] as const;
+const datePrefixes = ["b", "d"] as const;
 
 function field(id: string): HTMLInputElement | HTMLSelectElement {
 	const element = document.getElementById(id);
@@ -29,11 +30,34 @@ function button(prefix: string): HTMLButtonElement {
 	return element;
 }
 
+function dateButton(prefix: string): HTMLButtonElement {
+	const element = document.querySelector<HTMLButtonElement>(
+		`[data-ebr-clear-date="${prefix}"]`,
+	);
+	if (!element) throw new Error(`Missing clear date button: ${prefix}`);
+	return element;
+}
+
 beforeEach(() => {
 	// Field IDs and the optional relevance checkboxes match the saved artist form.
 	document.body.innerHTML = `
 		<form id="artist_ac" action="/artist/profile_ac_2">
 			<input id="lastname" name="lastname" value="Artist">
+			${datePrefixes
+				.map(
+					(prefix) => `
+						<select id="${prefix}_month" name="${prefix}_month">
+							<option value="00"></option>
+							<option value="01" selected>January</option>
+						</select>
+						<select id="${prefix}_day" name="${prefix}_day">
+							<option value="00"></option>
+							<option value="01" selected>1</option>
+						</select>
+						<input id="${prefix}_year" name="${prefix}_year" value="1980">
+					`,
+				)
+				.join("")}
 			${prefixes
 				.map(
 					(prefix) => `
@@ -59,7 +83,7 @@ describe("artist location clear buttons", () => {
 	it("adds accessible, non-submitting buttons without changing initial values", async () => {
 		await main();
 
-		expect(document.querySelectorAll("button")).toHaveLength(3);
+		expect(document.querySelectorAll("button")).toHaveLength(5);
 		for (const prefix of prefixes) {
 			expect(button(prefix).type).toBe("button");
 			expect(button(prefix).textContent).toBe("clear location");
@@ -69,6 +93,56 @@ describe("artist location clear buttons", () => {
 			);
 			expect(field(`${prefix}_city`).value).toBe("Edinburgh");
 			expect(field(`${prefix}_country`).value).toBe("GB");
+		}
+		for (const prefix of datePrefixes) {
+			expect(dateButton(prefix).type).toBe("button");
+			expect(dateButton(prefix).textContent).toBe("clear date");
+			expect(dateButton(prefix).className).toBe("btn blue_btn btn_small");
+			expect(dateButton(prefix).getAttribute("aria-label")).toBe(
+				dateButton(prefix).title,
+			);
+			expect(field(`${prefix}_month`).value).toBe("01");
+			expect(field(`${prefix}_day`).value).toBe("01");
+			expect(field(`${prefix}_year`).value).toBe("1980");
+		}
+	});
+
+	it.each(
+		datePrefixes,
+	)("clears only the %s date and its submitted values", async (prefix) => {
+		await main();
+		const form = document.querySelector<HTMLFormElement>("#artist_ac");
+		if (!form) throw new Error("Missing artist form");
+
+		dateButton(prefix).click();
+
+		const data = new FormData(form);
+		for (const other of datePrefixes) {
+			for (const suffix of ["month", "day", "year"]) {
+				const id = `${other}_${suffix}`;
+				if (other === prefix) {
+					expect(field(id).value).toBe(suffix === "year" ? "" : "00");
+					expect(data.get(id)).toBe(suffix === "year" ? "" : "00");
+				} else {
+					expect(field(id).value).not.toBe("");
+				}
+			}
+		}
+		expect(data.get("lastname")).toBe("Artist");
+	});
+
+	it("stretches date buttons to the year field height like location buttons", async () => {
+		await main();
+
+		for (const prefix of datePrefixes) {
+			const year = field(`${prefix}_year`);
+			const clear = dateButton(prefix);
+			expect(clear.parentElement).toBe(year.parentElement);
+			expect(year.nextElementSibling).toBe(clear);
+			expect(clear.parentElement?.style.display).toBe("inline-flex");
+			expect(clear.parentElement?.style.alignItems).toBe("stretch");
+			expect(clear.style.paddingBlock).toBe("0px");
+			expect(clear.style.lineHeight).toBe("1");
 		}
 	});
 
@@ -136,7 +210,7 @@ describe("artist location clear buttons", () => {
 	it("does not duplicate buttons on repeated initialization", async () => {
 		await main();
 		await main();
-		expect(document.querySelectorAll("button")).toHaveLength(3);
+		expect(document.querySelectorAll("button")).toHaveLength(5);
 	});
 
 	it("supports empty locations on a new artist submission", async () => {
