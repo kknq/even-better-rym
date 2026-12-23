@@ -9,6 +9,10 @@ html#page_release.ebr-release-theme {
 	--ebr-theme-link: var(--ebr-release-theme-light-link);
 	--ebr-theme-track-genre: var(--ebr-release-theme-light-track-genre);
 	--ebr-theme-descriptor: var(--ebr-release-theme-light-descriptor);
+	--ebr-theme-friend: var(--ebr-release-theme-light-friend);
+	--ebr-theme-friend-link: var(--ebr-release-theme-light-friend-link);
+	--ebr-theme-friend-muted: var(--ebr-release-theme-light-friend-muted);
+	--ebr-theme-friend-text: var(--ebr-release-theme-light-friend-text);
 }
 
 html#page_release.ebr-release-theme-background-gradient
@@ -40,6 +44,10 @@ html#page_release.ebr-release-theme:is(
 	--ebr-theme-link: var(--ebr-release-theme-dark-link);
 	--ebr-theme-track-genre: var(--ebr-release-theme-dark-track-genre);
 	--ebr-theme-descriptor: var(--ebr-release-theme-dark-descriptor);
+	--ebr-theme-friend: var(--ebr-release-theme-dark-friend);
+	--ebr-theme-friend-link: var(--ebr-release-theme-dark-friend-link);
+	--ebr-theme-friend-muted: var(--ebr-release-theme-dark-friend-muted);
+	--ebr-theme-friend-text: var(--ebr-release-theme-dark-friend-text);
 }
 
 html#page_release.ebr-release-theme :is(.release_page, #page_header) {
@@ -476,8 +484,46 @@ html#page_release.ebr-release-theme:not(
 
 html#page_release.ebr-release-theme
 	.release_page
-	:is(.catalog_btn.catalog_o, .catalog_btn.catalog_w) {
-	box-shadow: inset 0 0 0 2px var(--ebr-release-theme-button);
+	:is(.catalog_btn.catalog_o, .catalog_btn.catalog_w, .format_btn):not(
+		.has_review,
+		.has_ratings,
+		.has_tags
+	) {
+	background-color: var(--ebr-release-theme-light-friend);
+	color: var(--ebr-release-theme-light-ink);
+}
+
+html#page_release.ebr-release-theme
+	.release_page
+	:is(.catalog_btn.catalog_o, .catalog_btn.catalog_w, .format_btn):not(
+		.has_review,
+		.has_ratings,
+		.has_tags
+	):hover {
+	background-color: color-mix(
+		in srgb,
+		var(--ebr-release-theme-light-friend) 85%,
+		var(--ebr-release-theme-light-ink)
+	);
+}
+
+html#page_release.ebr-release-theme
+	.release_page
+	:is(.review_header.friend, .catalog_header.friend) {
+	--ebr-theme-link: var(--ebr-theme-friend-link);
+	--link-text-default: var(--ebr-theme-friend-link);
+	--text-secondary: var(--ebr-theme-friend-muted);
+	--mono-5: var(--ebr-theme-friend-muted);
+	--mono-6: var(--ebr-theme-friend-muted);
+	--mono-7: var(--ebr-theme-friend-muted);
+	--mono-8: var(--ebr-theme-friend-muted);
+	--mono-9: var(--ebr-theme-friend-muted);
+	--mono-a: var(--ebr-theme-friend-muted);
+	background: var(--ebr-theme-friend);
+}
+
+html#page_release.ebr-release-theme .release_page .avg_rating_friends {
+	color: var(--ebr-theme-friend-text);
 }
 
 html#page_release.ebr-release-theme

@@ -112,6 +112,37 @@ const trackTagColors = (
 	return { genre: foreground, descriptor };
 };
 
+const colorDistance = (first: RGB, second: RGB): number =>
+	Math.hypot(first[0] - second[0], first[1] - second[1], first[2] - second[2]);
+
+const minimumFriendSeparation = 50;
+
+// Friend highlights deepen the accent-tinted row color so they stay on-theme
+// while remaining distinguishable from rows of other users.
+const friendBackground = (
+	accent: RGB,
+	base: RGB,
+	rows: RGB[],
+	ink: RGB,
+	toward: RGB,
+): RGB => {
+	const tint = contrastingColor(boostSaturation(accent), [base], toward);
+	let fallback = base;
+	for (let step = 15; step <= 70; step++) {
+		const candidate = mix(base, tint, step / 100);
+		if (contrast(ink, candidate) < 4.5) break;
+		fallback = candidate;
+		if (
+			rows.every(
+				(row) => colorDistance(candidate, row) >= minimumFriendSeparation,
+			)
+		) {
+			return candidate;
+		}
+	}
+	return fallback;
+};
+
 export const createReleasePalette = (accent: RGB): Record<string, string> => {
 	const black: RGB = [0, 0, 0];
 	const white: RGB = [255, 255, 255];
@@ -151,6 +182,30 @@ export const createReleasePalette = (accent: RGB): Record<string, string> => {
 	const darkLink = contrastingColor(accent, darkBackgrounds, white);
 	const lightTrackTags = trackTagColors(lightLink, lightBackgrounds, false);
 	const darkTrackTags = trackTagColors(darkLink, darkBackgrounds, true);
+	const lightFriend = friendBackground(
+		accent,
+		lightRaised,
+		[lightSurface, lightRaised],
+		lightInk,
+		black,
+	);
+	const darkFriend = friendBackground(
+		accent,
+		darkRaised,
+		[darkSurface, darkRaised],
+		darkInk,
+		white,
+	);
+	const lightFriendText = contrastingColor(
+		boostSaturation(accent),
+		lightBackgrounds,
+		black,
+	);
+	const darkFriendText = contrastingColor(
+		boostSaturation(accent),
+		darkBackgrounds,
+		white,
+	);
 	const colors: Record<string, RGB> = {
 		accent,
 		button: contrastingColor(accent, [white], black),
@@ -167,6 +222,10 @@ export const createReleasePalette = (accent: RGB): Record<string, string> => {
 		"light-link": lightLink,
 		"light-track-genre": lightTrackTags.genre,
 		"light-descriptor": lightTrackTags.descriptor,
+		"light-friend": lightFriend,
+		"light-friend-link": contrastingColor(lightLink, [lightFriend], black),
+		"light-friend-muted": contrastingColor(lightMuted, [lightFriend], black),
+		"light-friend-text": lightFriendText,
 		"dark-surface": darkSurface,
 		"dark-raised": darkRaised,
 		"dark-canvas": darkCanvas,
@@ -175,6 +234,10 @@ export const createReleasePalette = (accent: RGB): Record<string, string> => {
 		"dark-link": darkLink,
 		"dark-track-genre": darkTrackTags.genre,
 		"dark-descriptor": darkTrackTags.descriptor,
+		"dark-friend": darkFriend,
+		"dark-friend-link": contrastingColor(darkLink, [darkFriend], white),
+		"dark-friend-muted": contrastingColor(darkMuted, [darkFriend], white),
+		"dark-friend-text": darkFriendText,
 	};
 	return Object.fromEntries(
 		Object.entries(colors).map(([key, color]) => [key, toHex(color)]),

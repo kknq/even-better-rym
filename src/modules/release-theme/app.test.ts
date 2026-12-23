@@ -13,6 +13,15 @@ const luminance = (hex: string): number => {
 	return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
 };
 
+const distance = (first: string, second: string): number =>
+	Math.hypot(
+		...[1, 3, 5].map(
+			(index) =>
+				Number.parseInt(first.slice(index, index + 2), 16) -
+				Number.parseInt(second.slice(index, index + 2), 16),
+		),
+	);
+
 const contrast = (first: string, second: string): number => {
 	const values = [luminance(first), luminance(second)];
 	return (Math.max(...values) + 0.05) / (Math.min(...values) + 0.05);
@@ -136,6 +145,81 @@ describe("release theme descriptor colors", () => {
 					descriptor?.matches(rule.selectorText),
 			),
 		).toBe(true);
+		style.remove();
+	});
+
+	test("keeps friend highlights as distinct, readable accent tones", () => {
+		for (const red of [0, 128, 255]) {
+			for (const green of [0, 128, 255]) {
+				for (const blue of [0, 128, 255]) {
+					const accent: [number, number, number] = [red, green, blue];
+					const palette = createReleasePalette(accent);
+					expect(luminance(palette["light-friend"])).toBeLessThan(
+						luminance(palette["light-raised"]),
+					);
+					for (const theme of ["light", "dark"]) {
+						const friend = palette[`${theme}-friend`];
+						for (const row of ["surface", "raised"]) {
+							expect(
+								distance(friend, palette[`${theme}-${row}`]),
+							).toBeGreaterThanOrEqual(50);
+						}
+						for (const text of ["ink", "friend-link", "friend-muted"]) {
+							expect(
+								contrast(palette[`${theme}-${text}`], friend),
+							).toBeGreaterThanOrEqual(4.5);
+						}
+						for (const surface of ["surface", "raised", "canvas"]) {
+							expect(
+								contrast(
+									palette[`${theme}-friend-text`],
+									palette[`${theme}-${surface}`],
+								),
+							).toBeGreaterThanOrEqual(4.5);
+						}
+					}
+				}
+			}
+		}
+	});
+
+	test("highlights collection and friend rows without an outline", () => {
+		const doc = document.implementation.createHTMLDocument();
+		doc.documentElement.id = "page_release";
+		doc.documentElement.classList.add("ebr-release-theme");
+		doc.body.innerHTML = `<div class="release_page">
+			<div class="catalog_btn catalog_o">In collection</div>
+			<div class="format_btn">Vinyl</div>
+			<div class="catalog_header friend"></div>
+			<div class="review_header friend"></div>
+		</div>`;
+		const style = document.createElement("style");
+		style.textContent = readFileSync(
+			"src/modules/release-theme/release-theme.css",
+			"utf8",
+		);
+		document.head.append(style);
+		const rules = [...style.sheet!.cssRules].filter(
+			(rule): rule is CSSStyleRule => rule instanceof CSSStyleRule,
+		);
+		const matching = (selector: string) =>
+			rules.filter((rule) =>
+				doc.querySelector(selector)?.matches(rule.selectorText),
+			);
+		for (const selector of [".catalog_o", ".format_btn"]) {
+			const matched = matching(selector);
+			expect(matched.some((rule) => rule.style.boxShadow)).toBe(false);
+			expect(matched.at(-1)?.style.backgroundColor).toBe(
+				"var(--ebr-release-theme-light-friend)",
+			);
+		}
+		for (const selector of [".catalog_header", ".review_header"]) {
+			expect(
+				matching(selector).some(
+					(rule) => rule.style.background === "var(--ebr-theme-friend)",
+				),
+			).toBe(true);
+		}
 		style.remove();
 	});
 });
