@@ -12,6 +12,17 @@ export const importRelease = (
 	data: ResolveData,
 	options: ReleaseOptions,
 ): Promise<void> =>
+	runReleaseImport(async () => {
+		await fill(data, options);
+		document.dispatchEvent(
+			new CustomEvent("importCompleteEvent", { detail: { data, options } }),
+		);
+	}, data);
+
+export const runReleaseImport = (
+	apply: () => Promise<void>,
+	data: ResolveData = {},
+): Promise<void> =>
 	enqueueImport(async () => {
 		document.dispatchEvent(
 			new CustomEvent<ResolveData>("importEvent", { detail: data }),
@@ -20,8 +31,5 @@ export const importRelease = (
 		await closeShortcutPopup();
 		// Let in-flight credit edits settle before filling the next release.
 		await enqueueCreditEdit(() => Promise.resolve());
-		await fill(data, options);
-		document.dispatchEvent(
-			new CustomEvent("importCompleteEvent", { detail: { data, options } }),
-		);
+		await apply();
 	});

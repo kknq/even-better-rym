@@ -122,6 +122,19 @@ export async function fillLabel(label: ReleaseLabel) {
 		label.catno ?? "";
 }
 
+export function clearLabel() {
+	const label = document.querySelector<HTMLInputElement>("input#label");
+	if (label) label.value = "0";
+
+	const labeltext = document.querySelector("#labeltext");
+	if (labeltext) {
+		const span = document.createElement("span");
+		span.className = "smallgray";
+		span.textContent = " (Use search box on right to choose label )";
+		labeltext.replaceChildren(span);
+	}
+}
+
 export function fillAttributes(attributes: ReleaseAttribute[]) {
 	for (const attribute of attributes) fillAttribute(attribute);
 }

@@ -3,6 +3,7 @@ import { useCallback } from "preact/hooks";
 
 import { waitForElement } from "~/shared/utils/dom";
 
+import { clearLabel } from "../utils/fillers";
 import { goInfobox } from "../utils/page-functions";
 
 export default async function injectLabelControls() {
@@ -14,20 +15,6 @@ export default async function injectLabelControls() {
 }
 
 function Label() {
-	const handleClearClick = useCallback(() => {
-		const label = document.querySelector<HTMLInputElement>("input#label");
-		if (label) label.value = "0";
-
-		const labeltext = document.querySelector("#labeltext");
-		if (labeltext) {
-			const span = document.createElement("span");
-			span.className = "smallgray";
-			span.textContent = " (Use search box on right to choose label )";
-			labeltext.textContent = "";
-			labeltext.append(span);
-		}
-	}, []);
-
 	const handleNoLabelClick = useCallback(() => {
 		void goInfobox(897);
 
@@ -41,7 +28,7 @@ function Label() {
 				type="button"
 				className="btn blue_btn"
 				value="Clear"
-				onClick={handleClearClick}
+				onClick={clearLabel}
 				style={{ fontSize: "14px !important" }}
 			/>
 			<input
