@@ -7,6 +7,7 @@ import injectFileUnderControls from "./use-cases/file-under-controls";
 import injectGuestCreditPicker from "./use-cases/guest-credit-picker";
 import injectImportControls from "./use-cases/import-controls";
 import injectLabelControls from "./use-cases/label-controls";
+import injectLanguageControls from "./use-cases/language-controls";
 import injectReleaseArtistPicker from "./use-cases/release-artist-picker";
 import injectTracklistControls from "./use-cases/tracklist-controls";
 
@@ -23,5 +24,6 @@ export const main = () => {
 		injectLabelControls(),
 		injectCatalogNumberControls(),
 		injectDateControls(),
+		injectLanguageControls(),
 	]);
 };
