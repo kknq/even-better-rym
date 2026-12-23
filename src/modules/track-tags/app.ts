@@ -4,7 +4,7 @@ import { waitForDocumentReady } from "~/shared/utils/dom";
 import { fetchInPage } from "~/shared/utils/fetch";
 import {
 	getReleaseScenePaths,
-	matchTracks,
+	matchesTracklist,
 	parseVotingPage,
 	parseVotingResponse,
 	type TrackTags,
@@ -39,13 +39,20 @@ function withoutTrailingSlashes(path: string): string {
 	return path.slice(0, end);
 }
 
-function getRows(list: Element): TrackRow[] {
+function getRows(list: Element, includeUnlinked: boolean): TrackRow[] {
 	return Array.from(list.querySelectorAll<HTMLElement>(":scope > li.track"))
 		.map((element) => {
-			const link = element.querySelector(".tracklist_title a.song");
-			const rawTitle = link?.textContent?.trim();
+			const container = element.querySelector(".tracklist_title");
+			const titleElement =
+				container?.querySelector("a.song") ??
+				(includeUnlinked
+					? container?.querySelector(
+							".rendered_text:not(:has(a.artist), a.artist *)",
+						)
+					: undefined);
+			const rawTitle = titleElement?.textContent?.trim();
 			const title =
-				rawTitle && element.querySelector(".tracklist_title a.artist")
+				rawTitle && container?.querySelector("a.artist")
 					? rawTitle.replace(/^\s*-\s*/, "")
 					: rawTitle;
 			return title ? { title, element } : undefined;
@@ -58,7 +65,7 @@ function getContext(): Context | undefined {
 		const host = document.querySelector(".page_song_header_info");
 		if (!host) return undefined;
 		const list = document.querySelector("#track_ratings");
-		const rows = list ? getRows(list) : [];
+		const rows = list ? getRows(list, false) : [];
 		const album = document.querySelector<HTMLAnchorElement>(
 			'#my_track_ratings .track_rating_release_title a[title^="[Album"]',
 		);
@@ -89,7 +96,7 @@ function getContext(): Context | undefined {
 	}
 	const lists = Array.from(
 		document.querySelectorAll("#tracks, #tracks_mobile"),
-		getRows,
+		(list) => getRows(list, true),
 	).filter((rows) => rows.length > 0);
 	if (!lists.length) return undefined;
 	const albumId = Array.from(
@@ -396,11 +403,9 @@ async function getTrackIndex(
 ): Promise<VotingTrack[]> {
 	const key = `${indexCachePrefix}.index.${context.albumId}`;
 	const cached = await cache.get<unknown>(key);
+	const titles = context.rows.map((row) => row.title);
 	const matches = (index: VotingTrack[]) =>
-		matchTracks(
-			context.rows.map((row) => row.title),
-			index,
-		).every(Boolean);
+		matchesTracklist(titles, index, !context.song);
 	if (validIndex(cached) && matches(cached)) return cached;
 	const index = (await getVotingPage()).tracks;
 	if (!matches(index)) {
@@ -442,7 +447,7 @@ async function loadTracks(
 	statuses: HTMLElement[],
 	content: TrackTagContent,
 	displayScenesAndMovements: boolean,
-): Promise<void> {
+): Promise<boolean> {
 	if (
 		!context.albumId ||
 		!context.rows.length ||
@@ -454,7 +459,7 @@ async function loadTracks(
 	const index = await getTrackIndex(context, client.getVotingPage);
 	const indexes = context.song
 		? [context.selectedIndex ?? -1]
-		: context.rows.map((_, i) => i);
+		: index.map((_, i) => i);
 
 	// Each track must finish before the next starts to preserve request pacing.
 	await indexes.reduce<Promise<void>>(
@@ -479,6 +484,7 @@ async function loadTracks(
 			}),
 		Promise.resolve(),
 	);
+	return context.rows.length > index.length;
 }
 
 function addRetry(statuses: HTMLElement[], retryAction: () => void): void {
@@ -584,8 +590,18 @@ export async function main(): Promise<void> {
 			true,
 		);
 		try {
-			await loadTracks(context, statuses, content, displayScenesAndMovements);
-			setStatus(statuses, "");
+			const hasUnmatchedTracks = await loadTracks(
+				context,
+				statuses,
+				content,
+				displayScenesAndMovements,
+			);
+			setStatus(
+				statuses,
+				hasUnmatchedTracks
+					? "Only tracks listed on RYM's voting page are tagged."
+					: "",
+			);
 		} catch (error) {
 			console.error(
 				"EvenBetterRYM: could not load track genres and descriptors",

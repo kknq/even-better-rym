@@ -48,6 +48,11 @@ const track = `<li class="track"><div class="tracklist_title"><a class="song" hr
 const release = `<a href="/rgenre/set?album_id=123">Genres</a>
 	<div class="section_tracklisting"><div class="release_page_header"><h2>Track listing</h2><div class="track_credit_show_link">Show track credits</div></div><ul id="tracks">${track}</ul></div>
 	<div class="section_tracklisting"><div class="release_page_header"><h2>Track listing</h2><div class="track_credit_show_link">Show track credits</div></div><ul id="tracks_mobile">${track}</ul></div>`;
+const issueTrack = `<li class="track"><div class="tracklist_line"><span class="tracklist_title"><span><span itemprop="name"><span class="rendered_text">First</span></span><span class="tracklist_duration">3:57</span></span></span></div></li>`;
+const issueRelease = release.replaceAll(
+	track,
+	`${issueTrack}<li class="track"><span class="tracklist_total">Total length: 3:57</span></li>`,
+);
 const splitSongs = [
 	{ artistId: "21095", artist: "Color Filter", title: "Painter From New York" },
 	{ artistId: "14287", artist: "Sweet Trip", title: "Aah! Sealife" },
@@ -446,6 +451,89 @@ describe("track tags", () => {
 				`RefreshGenre2|example|123|l|g|${index + 1}`,
 				`RefreshDescriptor2|example|123|l|${index + 1}`,
 			]),
+		);
+	});
+
+	test("loads the primary release's tags for an issue with unlinked track titles", async () => {
+		window.history.replaceState({}, "", "/release/album/artist/example-2/");
+		document.body.innerHTML = issueRelease;
+		mocks.fetch
+			.mockResolvedValueOnce(page)
+			.mockResolvedValueOnce(genres)
+			.mockResolvedValueOnce(descriptors);
+
+		const loading = main();
+		await vi.advanceTimersByTimeAsync(3000);
+		await loading;
+
+		expect(mocks.fetch).toHaveBeenNthCalledWith(
+			1,
+			expect.objectContaining({
+				url: `${location.origin}/rgenre/set?album_id=123`,
+			}),
+		);
+		for (const id of ["tracks", "tracks_mobile"]) {
+			expect(
+				document.querySelector(`#${id} > .track > .ebr-track-tags`)
+					?.textContent,
+			).toBe("Rockenergetic");
+		}
+		expect(document.querySelectorAll(".ebr-track-tags")).toHaveLength(2);
+	});
+
+	test("loads tags for the original tracks of an issue with a bonus disc", async () => {
+		window.history.replaceState({}, "", "/release/album/artist/example-2/");
+		const numberedTrack = (number: string, title: string) =>
+			issueTrack
+				.replace(
+					'<span class="tracklist_title">',
+					`<span class="tracklist_num">${number}</span><span class="tracklist_title">`,
+				)
+				.replace(">First<", `>${title}<`);
+		document.body.innerHTML = issueRelease.replaceAll(
+			issueTrack,
+			numberedTrack("1.1", "First") +
+				numberedTrack("1.2", "Second") +
+				numberedTrack("", "<b>Bonus CD</b>") +
+				numberedTrack("2.1", "Bonus track"),
+		);
+		const votingPage = page.replace(
+			"</ul>",
+			'<li class="trackselect_btn" id="trackselect_btn_7"><span class="tracknum">2</span> Second</li></ul>',
+		);
+		mocks.fetch
+			.mockResolvedValueOnce(votingPage)
+			.mockResolvedValueOnce(genres)
+			.mockResolvedValueOnce(descriptors)
+			.mockResolvedValueOnce(
+				genres.replace("/rock/", "/pop/").replace(">Rock<", ">Pop<"),
+			)
+			.mockResolvedValueOnce(descriptors.replace("energetic", "warm"));
+
+		const loading = main();
+		await vi.advanceTimersByTimeAsync(5000);
+		await loading;
+
+		const actions = mocks.fetch.mock.calls
+			.slice(1)
+			.map(([request]) => new URLSearchParams(request.body).get("action"));
+		expect(actions).toEqual([
+			"RefreshGenre2|example|123|l|g|1",
+			"RefreshDescriptor2|example|123|l|1",
+			"RefreshGenre2|example|123|l|g|7",
+			"RefreshDescriptor2|example|123|l|7",
+		]);
+		for (const id of ["tracks", "tracks_mobile"]) {
+			const rows = document.querySelectorAll(`#${id} > .track`);
+			expect(
+				Array.from(
+					rows,
+					(row) => row.querySelector(".ebr-track-tags")?.textContent,
+				),
+			).toEqual(["Rockenergetic", "Popwarm", undefined, undefined, undefined]);
+		}
+		expect(document.querySelector(".ebr-track-tags-status")?.textContent).toBe(
+			"Only tracks listed on RYM's voting page are tagged.",
 		);
 	});
 
@@ -1055,11 +1143,17 @@ describe("track tags", () => {
 		expect(log).toHaveBeenCalledOnce();
 	});
 
-	test("refuses to assign votes to a mismatched tracklist", async () => {
-		document.body.innerHTML = release.replaceAll(
-			">First</a>",
-			">Different</a>",
-		);
+	test.each([
+		["release", release.replaceAll(">First</a>", ">Different</a>")],
+		[
+			"issue",
+			issueRelease.replaceAll(
+				issueTrack,
+				issueTrack.replace(">First<", ">Bonus<") + issueTrack,
+			),
+		],
+	])("refuses to assign votes to a mismatched %s tracklist", async (_, html) => {
+		document.body.innerHTML = html;
 		mocks.fetch.mockResolvedValue(page);
 		vi.spyOn(console, "error").mockImplementation(() => undefined);
 		await main();
