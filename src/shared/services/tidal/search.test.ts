@@ -57,6 +57,33 @@ describe("Tidal search", () => {
 		});
 	});
 
+	test.each([
+		[1, "1939-1949", "59625587"],
+		[2, "1950", "59625396"],
+	])("finds Street Corner Symphonies volume %i without substituting a different year", async (volume, year, id) => {
+		const series = "Street Corner Symphonies";
+		const subtitle = "The Complete Story of Doo Wop";
+		const title = `${series}: ${subtitle} - Volume ${volume}: ${year}`;
+		vi.mocked(fetch).mockResolvedValueOnce(
+			result([
+				{
+					id: "other-year",
+					title: `${series} - ${subtitle} Vol.${volume} - 1960`,
+					artist: "Various Artists",
+				},
+				{ id: "other-artist", title, artist: "The Persuasions" },
+				{
+					id,
+					title: `${series} - ${subtitle} Vol.${volume} - ${year}`,
+					artist: "Various Artists",
+				},
+			]),
+		);
+		await expect(search({ artist: "Various Artists", title })).resolves.toBe(
+			`https://tidal.com/browse/album/${id}`,
+		);
+	});
+
 	test("finds Re/Invent without requiring spaces around the slash", async () => {
 		vi.mocked(fetch).mockResolvedValueOnce(
 			result([

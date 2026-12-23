@@ -1,24 +1,28 @@
 import { fetch } from "~/shared/utils/fetch";
 
 import {
+	getArtistMatchKey,
+	getCompilationSeriesQuery,
 	getSearchArtists,
 	getSearchTitleVariants,
 	isAlternateSearchTitle,
+	isCompilationSearchTitle,
 	isEpTitle,
 	isExpandedTitle,
 	isSoundtrackTitle,
+	isVariousArtists,
 	normalizeSearchArtist,
 	normalizeSearchText,
 	normalizeSearchTitle,
 } from "../search-matching";
-import type { SearchFunction } from "../types";
+import type { ReleaseType, SearchFunction } from "../types";
 import { DEEZER_ALBUM_REGEX } from "./regex";
 
 type DeezerSearchResponse = {
 	data?: {
 		link: string;
 		title: string;
-		artist: { name: string };
+		artist: { id?: number; name: string };
 		record_type?: string;
 	}[];
 	total?: number;
@@ -31,6 +35,8 @@ type AlbumFinder = (results: DeezerSearchResponse) => DeezerAlbum | undefined;
 type DeezerError = { error?: { message: string; code: number } };
 
 const SEARCH_LIMIT = 100;
+// Deezer localizes this catalog artist's display name.
+const VARIOUS_ARTISTS_ID = 5080;
 
 const parseResponse = <T extends DeezerError>(response: string): T => {
 	const data = JSON.parse(response) as T;
@@ -65,6 +71,35 @@ const searchQueries = async (queries: string[], findAlbum: AlbumFinder) => {
 	return undefined;
 };
 
+const searchCompilation = async (title: string, releaseType?: ReleaseType) => {
+	const titles = getSearchTitleVariants(title, releaseType);
+	// A shorter series query can surface entries omitted from the full-title results.
+	const series = getCompilationSeriesQuery(title);
+	const normalizedTitle = normalizeSearchTitle(title);
+	return searchQueries(
+		[...new Set(series ? [...titles, series] : titles)].map(
+			(query) => `"${query}"`,
+		),
+		({ data }) => {
+			const albums = data?.filter(
+				(album) =>
+					(album.record_type !== "single" || releaseType === "single") &&
+					(album.artist.id === VARIOUS_ARTISTS_ID ||
+						isVariousArtists(album.artist.name)),
+			);
+			return (
+				albums?.find(
+					(album) => normalizeSearchTitle(album.title) === normalizedTitle,
+				) ??
+				albums?.find((album) => isCompilationSearchTitle(album.title, title)) ??
+				albums?.find((album) => isEpTitle(album.title, title, releaseType)) ??
+				albums?.find((album) => isSoundtrackTitle(album.title, title)) ??
+				albums?.find((album) => isExpandedTitle(album.title, title))
+			);
+		},
+	);
+};
+
 const searchArtistCatalog = async (
 	artist: { id: number; name: string },
 	findAlbum: AlbumFinder,
@@ -90,7 +125,7 @@ const searchArtistCatalog = async (
 
 const searchArtistCatalogs = async (
 	artist: string,
-	artistNames: Set<string>,
+	matchesArtist: (name: string) => boolean,
 	findAlbum: AlbumFinder,
 ) => {
 	const response = await fetch({
@@ -107,7 +142,7 @@ const searchArtistCatalogs = async (
 	for (const candidate of candidates.data ?? []) {
 		if (
 			!candidate.name ||
-			!artistNames.has(normalizeSearchArtist(candidate.name)) ||
+			!matchesArtist(candidate.name) ||
 			visited.has(candidate.id)
 		)
 			continue;
@@ -152,17 +187,19 @@ export const search: SearchFunction = async ({
 		url.pathname = `/${region.toLowerCase()}/album/${match[1]}`;
 		return url.toString();
 	};
+	if (isVariousArtists(artist)) {
+		const match = await searchCompilation(title, releaseType);
+		return match ? toUrl(match.link) : undefined;
+	}
 	const albumTitle = normalizeSearchTitle(title);
 	const artistNames = new Set(
-		getSearchArtists(artist, artistAlias).map((name) =>
-			normalizeSearchArtist(name),
-		),
+		getSearchArtists(artist, artistAlias).map(getArtistMatchKey),
 	);
+	const matchesNamedArtist = (name: string) =>
+		artistNames.has(getArtistMatchKey(name));
 	const isMatchingArtist = (
 		candidate: NonNullable<DeezerSearchResponse["data"]>[number],
-	) =>
-		normalizeSearchText(artist) === "various artists" ||
-		artistNames.has(normalizeSearchArtist(candidate.artist.name));
+	) => matchesNamedArtist(candidate.artist.name);
 	const isMatchingType = (candidate: DeezerAlbum) =>
 		!(releaseType === "album" || releaseType === "ep") ||
 		candidate.record_type !== "single";
@@ -210,7 +247,7 @@ export const search: SearchFunction = async ({
 		artist,
 		(candidate) =>
 			isMatchingType(candidate) &&
-			artistNames.has(normalizeSearchArtist(candidate.artist.name)) &&
+			matchesNamedArtist(candidate.artist.name) &&
 			normalizeSearchTitle(candidate.title) === albumTitle,
 		(candidate) =>
 			isMatchingType(candidate) &&
@@ -226,20 +263,12 @@ export const search: SearchFunction = async ({
 	const localized = await searchAlbums(`"${artist}" "${title}"`);
 	const localizedAlbum = findAlbum(localized);
 	if (localizedAlbum) return toUrl(localizedAlbum.link);
-	if (normalizeSearchText(artist) === "various artists") {
-		const results = await searchAlbums(`"${title}"`);
-		const match = findAlbum({
-			...results,
-			data: results.data?.filter(
-				(candidate) =>
-					normalizeSearchText(candidate.artist.name) === "various artists",
-			),
-		});
-		if (match) return toUrl(match.link);
-	} else {
-		const match = await searchArtistCatalogs(artist, artistNames, findAlbum);
-		if (match) return toUrl(match.link);
-	}
+	const match = await searchArtistCatalogs(
+		artist,
+		matchesNamedArtist,
+		findAlbum,
+	);
+	if (match) return toUrl(match.link);
 	const fallback = artistAlbums.ep ?? artistAlbums.expanded;
 	return fallback ? toUrl(fallback.link) : undefined;
 };

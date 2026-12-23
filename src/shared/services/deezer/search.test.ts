@@ -6,7 +6,67 @@ import { search } from "./search";
 
 vi.mock("~/shared/utils/fetch", () => ({ fetch: vi.fn() }));
 
-beforeEach(() => vi.mocked(fetch).mockReset());
+beforeEach(() => {
+	vi.mocked(fetch).mockReset();
+});
+
+test("finds Midnight Cleaners with Deezer's leading article in the artist credit", async () => {
+	vi.mocked(fetch).mockResolvedValueOnce(
+		JSON.stringify({
+			data: [
+				{
+					title: "Midnight Cleaners",
+					artist: { name: "The Cleaners From Venus" },
+					link: "https://www.deezer.com/album/110381542",
+				},
+			],
+		}),
+	);
+	await expect(
+		search({ artist: "Cleaners From Venus", title: "Midnight Cleaners" }),
+	).resolves.toBe("https://www.deezer.com/album/110381542");
+});
+
+test.each([
+	[1, "1939-1949", 12906280],
+	[2, "1950", 61129402],
+])("finds Street Corner Symphonies volume %i from a broader query", async (volume, year, id) => {
+	const series = "Street Corner Symphonies";
+	const subtitle = "The Complete Story of Doo Wop";
+	const title = `${series}: ${subtitle} - Volume ${volume}: ${year}`;
+	const album = (
+		volume: number,
+		year: string,
+		id: number,
+		artistId = 5080,
+	) => ({
+		title: `${series} - ${subtitle}, Vol.${volume} - ${year}`,
+		artist: { id: artistId, name: "Localized credit" },
+		link: `https://www.deezer.com/album/${id}`,
+	});
+	vi.mocked(fetch).mockImplementation(({ urlParameters }) =>
+		Promise.resolve(
+			JSON.stringify({
+				data:
+					urlParameters?.q === `"${series}"`
+						? [
+								album(volume + 1, year, 1),
+								album(volume, "1960", 2),
+								album(volume, year, 3, 42),
+								album(volume, year, id),
+							]
+						: [],
+			}),
+		),
+	);
+	await expect(
+		search({
+			artist: "Various Artists",
+			title,
+			serviceRegions: { deezer: "PL" },
+		}),
+	).resolves.toBe(`https://www.deezer.com/pl/album/${id}`);
+});
 
 test("selects Morphine's Cocoon album instead of its same-title single", async () => {
 	vi.mocked(fetch).mockResolvedValueOnce(
@@ -234,26 +294,22 @@ test("finds Avatar's animated-series soundtrack without accepting another book",
 });
 
 test("finds the Various Artists soundtrack with a title-only query", async () => {
-	vi.mocked(fetch)
-		.mockResolvedValueOnce('{"data":[]}')
-		.mockResolvedValueOnce('{"data":[]}')
-		.mockResolvedValueOnce('{"data":[]}')
-		.mockResolvedValueOnce(
-			JSON.stringify({
-				data: [
-					{
-						title: "Lost In Translation",
-						artist: { name: "Palaye Royale" },
-						link: "https://www.deezer.com/album/wrong",
-					},
-					{
-						title: "Lost In Translation - Original Soundtrack",
-						artist: { name: "Various Artists" },
-						link: "https://www.deezer.com/album/671003",
-					},
-				],
-			}),
-		);
+	vi.mocked(fetch).mockResolvedValueOnce(
+		JSON.stringify({
+			data: [
+				{
+					title: "Lost In Translation",
+					artist: { name: "Palaye Royale" },
+					link: "https://www.deezer.com/album/wrong",
+				},
+				{
+					title: "Lost In Translation - Original Soundtrack",
+					artist: { name: "Various Artists" },
+					link: "https://www.deezer.com/album/671003",
+				},
+			],
+		}),
+	);
 	await expect(
 		search({ artist: "Various Artists", title: "Lost in Translation" }),
 	).resolves.toBe("https://www.deezer.com/album/671003");
@@ -435,7 +491,7 @@ test("retries GTA V's volume spelling and accepts localized Various Artists cred
 		}),
 	).resolves.toBe("https://www.deezer.com/pl/album/377010107");
 	expect(vi.mocked(fetch).mock.calls[2][0].urlParameters?.q).toBe(
-		'"Various Artists" "The Music of Grand Theft Auto V, Vol. 1: Original Music"',
+		'"The Music of Grand Theft Auto V, Vol. 1: Original Music"',
 	);
 });
 

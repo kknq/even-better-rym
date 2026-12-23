@@ -187,10 +187,41 @@ export const withSearchTitleVariants =
 		return undefined;
 	};
 
+const variousArtistNames = new Set([
+	"various artists",
+	"różni wykonawcy",
+	"artistes divers",
+	"varios artistas",
+	"vários artistas",
+	"artisti vari",
+	"verschiedene interpreten",
+]);
+
+export const isVariousArtists = (artist: string): boolean =>
+	variousArtistNames.has(normalizeSearchText(artist));
+
+export const isCompilationSearchTitle = (
+	candidate: string,
+	title: string,
+): boolean => {
+	const expected = getLooseTitle(title);
+	return expected.length > 0 && getLooseTitle(candidate) === expected;
+};
+
+export const getCompilationSeriesQuery = (
+	title: string,
+): string | undefined => {
+	const normalized = title.replace(/\s+/g, " ");
+	const volume = /\b(?:vol\.?|volume) ?\d/i.exec(normalized);
+	if (!volume) return undefined;
+	const prefix = normalized.slice(0, volume.index).split(":", 1)[0].trim();
+	let end = prefix.length;
+	while (end > 0 && " ,–—-".includes(prefix[end - 1])) end--;
+	return prefix.slice(0, end) || undefined;
+};
+
 export const getAlbumSearchQuery = (artist: string, title: string): string =>
-	normalizeSearchText(artist) === "various artists"
-		? title
-		: `${artist} ${title}`;
+	isVariousArtists(artist) ? title : `${artist} ${title}`;
 
 const latinLetters: Readonly<Record<string, string>> = {
 	æ: "ae",
@@ -208,6 +239,10 @@ export const normalizeSearchArtist = (name: string): string =>
 		.normalize("NFKD")
 		.replace(/\p{M}/gu, "")
 		.replace(/[æðøþßđłœ]/g, (letter) => latinLetters[letter]);
+
+// For cases where services and RYM disagree on a leading "The" (e.g. "The Cleaners From Venus").
+export const getArtistMatchKey = (name: string): string =>
+	normalizeSearchArtist(name).replace(/^the (?=\S)/, "");
 
 export const getSearchArtists = (artist: string, alias?: string): string[] => {
 	const name = artist.trim();
@@ -271,7 +306,7 @@ export const withArtistAlias =
 			});
 			if (result !== undefined) return result;
 		}
-		if (metadata.artistUrls?.length) {
+		if (metadata.artistUrls?.length && !isVariousArtists(metadata.artist)) {
 			const artist = await getCanonicalSearchArtist(metadata.artistUrls);
 			if (!attempted.has(normalizeSearchText(artist))) {
 				return withArtistAlias(search)({

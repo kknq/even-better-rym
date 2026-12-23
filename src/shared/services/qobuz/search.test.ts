@@ -33,6 +33,29 @@ const metadata = {
 
 beforeEach(() => vi.mocked(fetch).mockReset());
 
+test("matches the full compilation title and the localized Qobuz credit", async () => {
+	vi.mocked(fetch).mockResolvedValueOnce(`<div id="release-card-list-1">
+		<div id="release-card-release-card-list-1-grid-1">
+			<a href="/us-en/album/modern-vocal-groups/wrong">Modern Vocal Groups Vol. 2</a>
+			<a href="/us-en/interpreter/various-artists/1">Various Artists</a>
+		</div>
+		<div id="release-card-release-card-list-1-grid-2">
+			<a href="/us-en/album/modern-vocal-groups/right">Modern Vocal Groups, Vol. 1</a>
+			<button data-eqho--modules--purchase-modal-launcher-subtitle-value="Album • Artistes divers"></button>
+		</div>
+	</div>`);
+	await expect(
+		search({
+			artist: "Various Artists",
+			title: "Modern Vocal Groups Volume 1",
+		}),
+	).resolves.toBe("https://open.qobuz.com/album/right");
+	expect(fetch).toHaveBeenCalledWith({
+		url: "https://www.qobuz.com/us-en/search/albums/Modern%20Vocal%20Groups%20Volume%201",
+		method: "GET",
+	});
+});
+
 const card = (id: string, title: string, artist: string, tracks: number) =>
 	`<div id="release-card-release-card-list-1-grid-${id}">
 		<span>${tracks} ${tracks === 1 ? "track" : "tracks"}</span>
@@ -61,6 +84,40 @@ test("does not suggest a one-track result as an EP", async () => {
 	await expect(
 		search({ artist: "serpentwithfeet", title: "Sentinel", releaseType: "ep" }),
 	).resolves.toBeUndefined();
+});
+
+test("prefers an exact result with a track count over one without", async () => {
+	vi.mocked(fetch).mockResolvedValueOnce(
+		`<div id="release-card-list-1">
+			<div id="release-card-release-card-list-1-grid-unknown">
+				<a href="/us-en/album/sentinel/unknown">sentinel</a>
+				<a href="/us-en/interpreter/artist/1">serpentwithfeet</a>
+			</div>
+			${card("known", "sentinel", "serpentwithfeet", 7)}
+		</div>`,
+	);
+	await expect(
+		search({ artist: "serpentwithfeet", title: "Sentinel", releaseType: "ep" }),
+	).resolves.toBe("https://open.qobuz.com/album/known");
+});
+
+test("uses an exact result without a track count before an alternate title", async () => {
+	vi.mocked(fetch).mockResolvedValueOnce(
+		`<div id="release-card-list-1">
+			${card("alternate", "土着 (Dotyaku)", "Indus Bonze", 8)}
+			<div id="release-card-release-card-list-1-grid-unknown">
+				<a href="/us-en/album/dotyaku/unknown">土着:Dotyaku (Native)</a>
+				<a href="/us-en/interpreter/artist/1">Indus Bonze</a>
+			</div>
+		</div>`,
+	);
+	await expect(
+		search({
+			artist: "Indus Bonze",
+			title: "土着:Dotyaku (Native)",
+			releaseType: "album",
+		}),
+	).resolves.toBe("https://open.qobuz.com/album/unknown");
 });
 
 test("retries the saved RYM artist spelling as No Man when Qobuz has no original match", async () => {

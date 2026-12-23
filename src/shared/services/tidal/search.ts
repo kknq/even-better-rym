@@ -1,13 +1,16 @@
 import { fetch } from "~/shared/utils/fetch";
 import {
 	getAlbumSearchQuery,
+	getArtistMatchKey,
 	getSearchArtists,
 	isAlternateSearchTitle,
+	isCompilationSearchTitle,
 	isEditionTitle,
 	isEpTitle,
 	isExpandedTitle,
 	isReissueTitle,
 	isSoundtrackTitle,
+	isVariousArtists,
 	normalizeSearchArtist,
 	normalizeSearchText,
 	normalizeSearchTitle,
@@ -47,11 +50,10 @@ const searchTitle: SearchFunction = async ({
 	serviceRegions,
 }) => {
 	const token = await requestToken();
+	const variousArtists = isVariousArtists(artist);
 	const artists = getSearchArtists(artist, artistAlias);
 	const artistNames = new Set(artists.map(normalizeSearchText));
-	const foldedArtistNames = new Set(
-		artists.map((name) => normalizeSearchArtist(name)),
-	);
+	const foldedArtistNames = new Set(artists.map(getArtistMatchKey));
 	const searchQuery = getAlbumSearchQuery(artist, title);
 	const response = await fetch({
 		url: "https://openapi.tidal.com/v2/searchResults",
@@ -135,8 +137,10 @@ const searchTitle: SearchFunction = async ({
 		.map((album) => included.get(`albums:${album.id}`))
 		.filter((album): album is TidalResource => album !== undefined);
 	const matches = albums.filter((album) =>
-		getArtistNames(album).some((name) =>
-			foldedArtistNames.has(normalizeSearchArtist(name)),
+		getArtistNames(album).some(
+			(name) =>
+				foldedArtistNames.has(getArtistMatchKey(name)) ||
+				(variousArtists && isVariousArtists(name)),
 		),
 	);
 	const exactArtists = matches.filter((album) =>
@@ -155,6 +159,11 @@ const searchTitle: SearchFunction = async ({
 	const album =
 		exactArtists.find(hasExactTitle) ??
 		matches.find(hasExactTitle) ??
+		(variousArtists
+			? matches.find((candidate) =>
+					isCompilationSearchTitle(candidate.attributes?.title ?? "", title),
+				)
+			: undefined) ??
 		exactArtists.find((candidate) =>
 			isEpTitle(candidate.attributes?.title ?? "", title, releaseType),
 		) ??

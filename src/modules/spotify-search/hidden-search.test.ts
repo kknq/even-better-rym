@@ -62,6 +62,52 @@ test("searches the tribute by title alone while retaining Various Artists for va
 	await expect(pending).resolves.toMatchObject({ status: "found" });
 });
 
+test("retries Modern Vocal Groups with abbreviated and series queries while retaining the full title", async () => {
+	const data = {
+		artist: "Various Artists",
+		title: "Modern Vocal Groups Volume 1",
+	};
+	const pending = searchHiddenSpotify(data);
+	for (const query of [data.title, "Modern Vocal Groups Vol. 1"]) {
+		expect(document.querySelector("iframe")?.src).toBe(
+			`https://open.spotify.com/search/${encodeURIComponent(query)}/albums`,
+		);
+		expect(respond({ status: "not-found" }).data).toEqual(data);
+		await Promise.resolve();
+	}
+	expect(document.querySelector("iframe")?.src).toBe(
+		"https://open.spotify.com/search/Modern%20Vocal%20Groups/albums",
+	);
+	expect(
+		respond({
+			status: "found",
+			url: "https://open.spotify.com/album/55dZo9ylIawSesKlbKCFce",
+		}).data,
+	).toEqual(data);
+	await expect(pending).resolves.toMatchObject({ status: "found" });
+});
+
+test("searches tracks after an album search misses for a single", async () => {
+	const data = {
+		artist: "Artist",
+		title: "Single",
+		releaseType: "single" as const,
+	};
+	const pending = searchHiddenSpotify(data);
+	expect(respond({ status: "not-found" }).category).toBe("albums");
+	await Promise.resolve();
+	expect(
+		respond({
+			status: "found",
+			url: "https://open.spotify.com/track/3SRxE9NuyRHYLcmCTaCEL3",
+		}).category,
+	).toBe("tracks");
+	await expect(pending).resolves.toMatchObject({
+		status: "found",
+		url: "https://open.spotify.com/track/3SRxE9NuyRHYLcmCTaCEL3",
+	});
+});
+
 test.each([
 	{
 		artist: "72%",

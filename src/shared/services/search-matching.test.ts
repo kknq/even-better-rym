@@ -2,6 +2,7 @@ import { expect, test, vi } from "vitest";
 import { getCanonicalSearchArtist } from "../search-artist";
 import {
 	getAlbumSearchQuery,
+	getArtistMatchKey,
 	getSearchTitleVariants,
 	getTitlesWithoutTranslation,
 	getUnbracketedArtist,
@@ -206,6 +207,19 @@ test("does not resolve a canonical name when the credited name matches", async (
 			artistUrls: ["https://rateyourmusic.com/artist/artist"],
 		}),
 	).resolves.toBe("found");
+	expect(getCanonicalSearchArtist).not.toHaveBeenCalled();
+});
+
+test("does not resolve a canonical name for Various Artists", async () => {
+	vi.mocked(getCanonicalSearchArtist).mockClear();
+	const search = vi.fn<SearchFunction>().mockResolvedValue(undefined);
+	await expect(
+		withArtistAlias(search)({
+			artist: "Various Artists",
+			title: "Compilation",
+			artistUrls: ["https://rateyourmusic.com/artist/various-artists"],
+		}),
+	).resolves.toBeUndefined();
 	expect(getCanonicalSearchArtist).not.toHaveBeenCalled();
 });
 
@@ -588,4 +602,13 @@ test("does not retry or hide errors", async () => {
 		withArtistAlias(search)({ artist: "Svartidauði", title: "Album" }),
 	).rejects.toThrow("HTTP 429");
 	expect(search).toHaveBeenCalledOnce();
+});
+
+test("ignores only a leading article when matching artists", () => {
+	expect(getArtistMatchKey("The Cleaners From Venus")).toBe(
+		getArtistMatchKey("Cleaners From Venus"),
+	);
+	expect(getArtistMatchKey("The")).toBe("the");
+	expect(getArtistMatchKey("Theory")).not.toBe(getArtistMatchKey("ory"));
+	expect(getArtistMatchKey("Band of the Night")).toBe("band of the night");
 });

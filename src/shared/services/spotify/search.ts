@@ -5,7 +5,11 @@ import type {
 } from "~/shared/utils/messaging";
 import { sendBackgroundMessage } from "~/shared/utils/messaging";
 
-import { withSearchTitleVariants } from "../search-matching";
+import {
+	getCompilationSeriesQuery,
+	isVariousArtists,
+	withSearchTitleVariants,
+} from "../search-matching";
 import type { SearchFunction } from "../types";
 
 const searchTitle: SearchFunction = async ({
@@ -52,4 +56,11 @@ const searchTitle: SearchFunction = async ({
 	return response.data.url;
 };
 
-export const search = withSearchTitleVariants(searchTitle);
+const searchVariants = withSearchTitleVariants(searchTitle);
+
+export const search: SearchFunction = (metadata) =>
+	metadata.releaseType !== "music video" &&
+	isVariousArtists(metadata.artist) &&
+	getCompilationSeriesQuery(metadata.title)
+		? searchTitle(metadata)
+		: searchVariants(metadata);
