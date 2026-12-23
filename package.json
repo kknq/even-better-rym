@@ -1,6 +1,6 @@
 {
 	"name": "even-better-rym",
-	"version": "3.4.2",
+	"version": "3.5.0",
 	"displayName": "EvenBetterRYM",
 	"author": "kknq",
 	"description": "Improvements for RateYourMusic",
@@ -33,7 +33,9 @@
 		},
 		"content-security-policy-parser": "^0.6.0",
 		"esbuild": "^0.25.0",
-		"vite": "^7.3.1"
+		"node-html-parser": "^9.0.23",
+		"parse5": "^8.1.1",
+		"vite": "^7.3.8"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.4.13",
@@ -51,7 +53,7 @@
 		"postcss-preset-env": "^11.2.0",
 		"typescript": "^5.2.2",
 		"typescript-eslint": "^8.57.0",
-		"vite": "^7.3.1",
+		"vite": "^7.3.8",
 		"vitest": "^4.0.18",
 		"web-ext": "^10.6.0"
 	}
