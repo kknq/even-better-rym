@@ -10,6 +10,7 @@ import { DebugOptions } from "./debug-options";
 import { DiscographyOrderView } from "./discography-order-view";
 import { DiscographyProgressView } from "./discography-progress-view";
 import { ReferenceLinksView } from "./reference-links-view";
+import { ReleaseSubmissionView } from "./release-submission-view";
 import { ReleaseThemeView } from "./release-theme-view";
 import { ShortcutView } from "./shortcut-view";
 import { StreamLinksView } from "./stream-links-view";
@@ -29,6 +30,7 @@ type View =
 	| "hideVotes"
 	| "referenceLinks"
 	| "releaseTheme"
+	| "releaseSubmission"
 	| "streamLinks"
 	| "trackRatingAverage"
 	| "trackTags"
@@ -46,6 +48,7 @@ const viewTitles: Record<View, string> = {
 	hideVotes: "Hide Votes",
 	referenceLinks: "External Reference Links",
 	releaseTheme: "Cover-Based Release Themes (beta)",
+	releaseSubmission: "Release Submission Helper",
 	streamLinks: "Suggested Streaming Links",
 	trackRatingAverage: "Suggested Rating Based on Track Average",
 	trackTags: "Track Genres and Descriptors (beta)",
@@ -64,6 +67,7 @@ const viewSubtitles: Record<View, string> = {
 	hideVotes: "Configure visibility",
 	referenceLinks: "Customize button colors",
 	releaseTheme: "Customize release page backgrounds",
+	releaseSubmission: "Customize import options",
 	streamLinks: "Customize streaming icon colors",
 	trackRatingAverage: "Choose how unrated tracks count",
 	trackTags: "Choose when to load",
@@ -272,6 +276,8 @@ function SettingsContent({
 			return <StreamLinksView onSettingsChange={onSettingsChange} />;
 		case "releaseTheme":
 			return <ReleaseThemeView onSettingsChange={onSettingsChange} />;
+		case "releaseSubmission":
+			return <ReleaseSubmissionView onSettingsChange={onSettingsChange} />;
 		case "trackTags":
 			return <TrackTagsView onSettingsChange={onSettingsChange} />;
 		case "trackRatingAverage":
@@ -439,6 +445,7 @@ function FeatureList({
 										key === "discogsSearch" ||
 										key === "streamLinks" ||
 										key === "releaseTheme" ||
+										key === "releaseSubmission" ||
 										key === "trackRatingAverage" ||
 										key === "trackTags" ||
 										key === "discographyProgress" ||

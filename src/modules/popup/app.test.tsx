@@ -76,6 +76,17 @@ vi.mock("./release-theme-view", () => ({
 		</button>
 	),
 }));
+vi.mock("./release-submission-view", () => ({
+	ReleaseSubmissionView: ({
+		onSettingsChange,
+	}: {
+		onSettingsChange: () => void;
+	}) => (
+		<button type="button" onClick={onSettingsChange}>
+			Release submission settings
+		</button>
+	),
+}));
 vi.mock("./stream-links-view", () => ({
 	StreamLinksView: ({ onSettingsChange }: { onSettingsChange: () => void }) => (
 		<button type="button" onClick={onSettingsChange}>
@@ -534,6 +545,12 @@ describe("App", () => {
 
 	test.each([
 		["Charts", "chartShortcuts", "Chart Shortcuts", "Shortcut settings"],
+		[
+			"Release Submission Tools",
+			"releaseSubmission",
+			"Release Submission Helper",
+			"Release submission settings",
+		],
 		[
 			"Release Page",
 			"streamLinks",

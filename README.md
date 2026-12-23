@@ -24,6 +24,8 @@ Optionally use service branding colors instead of gray icons, with customizable 
 
 Paste a supported music-service link to fill in a release submission faster. It can bring in release details and cover art, and adds handy buttons for dates, labels, catalogue numbers, track lengths, and credits.
 
+Now can pre-fill data based on RYM's AlbumID!
+
 ---
 
 ### Cover Art Submission Helper

@@ -55,8 +55,8 @@ export const isTracklistEditPending = (): boolean => pendingEditCount > 0;
 export const waitForTracklistEdits = (): Promise<void> =>
 	enqueueTracklistEdit(() => Promise.resolve());
 
-const getRows = (): HTMLTableRowElement[] => [
-	...document.querySelectorAll<HTMLTableRowElement>(
+const getRows = (root: ParentNode = document): HTMLTableRowElement[] => [
+	...root.querySelectorAll<HTMLTableRowElement>(
 		`${SIMPLE_SELECTOR} ${ROW_SELECTOR}`,
 	),
 ];
@@ -79,13 +79,13 @@ const getKeyedRows = (): [TrackKey, HTMLTableRowElement][] => {
 };
 
 // Checks whether the advanced (text) editor is the one showing.
-const isAdvancedShowing = (): boolean =>
-	forceQuerySelector<HTMLElement>(document)(ADVANCED_SELECTOR).style.display !==
+const isAdvancedShowing = (root: ParentNode): boolean =>
+	forceQuerySelector<HTMLElement>(root)(ADVANCED_SELECTOR).style.display !==
 	"none";
 
 // Returns the rows' fields as advanced tracklist text, as RYM builds it.
-const readSimpleText = (): string =>
-	getRows()
+const readSimpleText = (root: ParentNode): string =>
+	getRows(root)
 		.map((row) =>
 			[NUMBER_INPUT_SELECTOR, TITLE_INPUT_SELECTOR, LENGTH_INPUT_SELECTOR]
 				.map((selector) => readRowInput(row, selector))
@@ -94,12 +94,12 @@ const readSimpleText = (): string =>
 		.join(TRACKLIST_LINE_SEPARATOR);
 
 // Returns the tracklist as advanced text, from whichever editor is showing.
-export const readTracklistText = (): string =>
-	isAdvancedShowing()
-		? forceQuerySelector<HTMLTextAreaElement>(document)(
+export const readTracklistText = (root: ParentNode = document): string =>
+	isAdvancedShowing(root)
+		? forceQuerySelector<HTMLTextAreaElement>(root)(
 				ADVANCED_INPUT_SELECTOR,
 			).value.trimEnd()
-		: readSimpleText();
+		: readSimpleText(root);
 
 // Writes each title into its row's title input.
 const writeRowTitles = (titles: Map<TrackKey, string>): void => {
@@ -146,7 +146,7 @@ export const editTracklistText = (
 		if (currentText === text) {
 			return;
 		}
-		if (isAdvancedShowing()) {
+		if (isAdvancedShowing(document)) {
 			forceQuerySelector<HTMLTextAreaElement>(document)(
 				ADVANCED_INPUT_SELECTOR,
 			).value = text;

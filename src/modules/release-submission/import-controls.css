@@ -1,5 +1,13 @@
+#even-better-rym {
+	--ebr-import-input-width: 572px;
+}
+
 #even-better-rym .submit_step_box form > .ebr-service-link-actions {
+	display: flex;
 	align-self: flex-start;
+	align-items: center;
+	gap: 8px;
+	flex-shrink: 0;
 }
 
 #even-better-rym
@@ -8,13 +16,62 @@
 	> input[type="submit"] {
 	box-sizing: border-box;
 	height: 96px;
+	align-self: stretch;
+	cursor: pointer;
+}
+
+#even-better-rym
+	.ebr-import-edition
+	.ebr-service-link-actions
+	> input[type="submit"] {
+	font-size: 0.875em;
 }
 
 .ebr-import-capitalization,
+.ebr-import-source,
+.ebr-import-source label,
 .ebr-import-extra-options label {
 	display: flex;
 	align-items: center;
 	gap: 4px;
+}
+
+.ebr-import-source {
+	flex-wrap: wrap;
+	gap: 4px 12px;
+	margin-bottom: 8px;
+}
+
+.ebr-import-edition {
+	display: flex;
+	gap: 8px;
+	max-width: 100%;
+}
+
+.ebr-import-edition-fields {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	width: var(--ebr-import-input-width);
+	min-width: 0;
+}
+
+.ebr-import-edition-fields > input[type="text"] {
+	box-sizing: border-box;
+	width: 100%;
+}
+
+.ebr-import-edition p {
+	margin: 0;
+}
+
+.ebr-import-edition-success {
+	color: var(--gen-bg-darkgreen, #2a6b2a);
+	margin-top: -4px;
+}
+
+.ebr-import-options {
+	width: min(100%, var(--ebr-import-input-width));
 }
 
 .ebr-import-summary {
@@ -33,6 +90,7 @@
 
 #brym-release-options table {
 	border-collapse: collapse;
+	width: min(100%, 24rem);
 }
 
 #brym-release-options th,
