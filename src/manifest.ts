@@ -326,6 +326,14 @@ const sharedManifest = {
 			run_at: "document_start",
 		},
 		{
+			js: ["src/modules/compact-chart-media-links/main.ts"],
+			css: [
+				"src/modules/compact-chart-media-links/compact-chart-media-links.css",
+			],
+			matches: ["*://*.rateyourmusic.com/charts/*"],
+			run_at: "document_start",
+		},
+		{
 			js: ["src/modules/image-cropper/main.ts"],
 			matches: ["*://*.rateyourmusic.com/admin/imaq/crop*"],
 			run_at: "document_start",
