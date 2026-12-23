@@ -117,6 +117,15 @@ test("track rating averages are opt-in and honor the saved switch", async () => 
 	expect(await getModuleEnabled("trackRatingAverage")).toBe(false);
 });
 
+test("artist top songs are opt-in and honor the saved switch", async () => {
+	expect(await getModuleEnabled("artistTopSongs")).toBe(false);
+	expect((await getAllModulesEnabled()).artistTopSongs).toBe(false);
+
+	await setModuleEnabled("artistTopSongs", true);
+	expect(await getModuleEnabled("artistTopSongs")).toBe(true);
+	expect((await getAllModulesEnabled()).artistTopSongs).toBe(true);
+});
+
 test("can toggle follow status independently of profile editing", async () => {
 	saved.set("pages.userPage", false);
 	await setModuleEnabled("followStatus", true);

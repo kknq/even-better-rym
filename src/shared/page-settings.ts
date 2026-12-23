@@ -13,6 +13,7 @@ const modulesDisabledByDefault = new Set<PageKey>([
 	"releaseTheme",
 	"trackTags",
 	"trackRatingAverage",
+	"artistTopSongs",
 ]);
 
 export const getModuleEnabled = async (key: PageKey): Promise<boolean> => {
