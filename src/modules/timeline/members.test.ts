@@ -63,9 +63,22 @@ describe("parseMembersFromText", () => {
 });
 
 describe("estimateMemberStints", () => {
-	test("estimates the dated bass handoff in the Деревянные киты example", () => {
+	test("keeps wholly undated members full-span despite same-role departures", () => {
 		const parsed = parseMembersFromText(
-			"Artyom (bass, ?-2021), Sergey (bass), Ekaterina (drums), Aleksey (drums)",
+			"A (guitar, 1975-77), B (guitar), C (vocals, guitar), D (drums)",
+		);
+		const estimated = estimateMemberStints(parsed.members, 1975, 1979);
+		for (const member of estimated.slice(1)) {
+			expect(member.stints).toEqual([{ start: 1975, end: 1979 }]);
+		}
+		expect(
+			parsed.members.slice(1).every((member) => !member.stints.length),
+		).toBe(true);
+	});
+
+	test("estimates a dated bass handoff only for explicitly unknown dates", () => {
+		const parsed = parseMembersFromText(
+			"Artyom (bass, ?-2021), Sergey (bass, ?-present), Ekaterina (drums), Aleksey (drums)",
 		);
 		const estimated = estimateMemberStints(parsed.members, 2015, 2026);
 		expect(estimated[0].stints[0]).toMatchObject({ start: 2015, end: 2021 });
@@ -76,7 +89,7 @@ describe("estimateMemberStints", () => {
 		);
 		expect(estimated[2].stints[0].startEstimate).toBeUndefined();
 		expect(parsed.members[0].stints[0].start).toBeNaN();
-		expect(parsed.members[1].stints).toEqual([]);
+		expect(parsed.members[1].stints[0].start).toBeNaN();
 	});
 
 	test("leaves Frail Body's undated drum handoff as a window", () => {
