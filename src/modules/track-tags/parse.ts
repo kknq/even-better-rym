@@ -183,10 +183,11 @@ export function getReleaseScenePaths(doc: Document): string[] {
 	return [...scenes].filter((path) => !genres.has(path));
 }
 
-export function matchTracks(
+export function matchesTracklist(
 	displayed: string[],
 	voting: VotingTrack[],
-): (VotingTrack | undefined)[] {
+	allowTrailingTracks: boolean,
+): boolean {
 	const normalize = (text: string) =>
 		text
 			.replace(/^\[Artist\d+]\s*-\s*/, "")
@@ -194,14 +195,12 @@ export function matchTracks(
 			.replace(/\s+/g, " ")
 			.trim()
 			.toLocaleLowerCase();
-	// Match the complete ordered tracklist rather than guessing when titles repeat.
-	if (
-		displayed.length !== voting.length ||
-		displayed.some(
-			(title, index) => normalize(title) !== normalize(voting[index].title),
+	// Bonus material may follow the complete voting tracklist, but must not shift it.
+	return (
+		displayed.length >= voting.length &&
+		(allowTrailingTracks || displayed.length === voting.length) &&
+		voting.every(
+			(track, index) => normalize(displayed[index]) === normalize(track.title),
 		)
-	) {
-		return displayed.map(() => undefined);
-	}
-	return voting;
+	);
 }
