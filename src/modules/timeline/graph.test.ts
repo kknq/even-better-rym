@@ -7,6 +7,28 @@ import { parseMembersFromText } from "./members";
 import type { Member } from "./types";
 
 describe("buildGraph", () => {
+	test("shows September's undated memberships across the band's full lifetime", () => {
+		const container = document.createElement("div");
+		const parsed = parseMembersFromText(
+			"Tihomir Pop Asanović (organ), Janez Bončina Benč (vocals, guitar), Braco Doblekar (saxophone, percussion), Petar Ugrin (trumpet, violin, 1975-77), Ratko Divjak (drums, 1975-77), Karel Novak (bass guitar, 1975-77), Marjan Maliković (guitar, 1977-79), Jadran Ogrin (bass, 1977-79), Delfi Depanger (drums, 1977-79), Ante Mažuran (guitar, 1979), Dani Gančev (bass, 1979), Tone Dimnik (drums, 1979)",
+		);
+		buildGraph(container, parsed.members, {
+			formedYear: 1975,
+			disbandedYear: decimalYearOf(new Date(1979, 11, 31)),
+		});
+
+		const rows = [...container.querySelectorAll(".rymmt-row")];
+		const janezRow = rows.find(
+			(row) =>
+				row.querySelector(".rymmt-name")?.textContent === "Janez Bončina Benč",
+		);
+		const bar = janezRow?.querySelector<HTMLElement>(".rymmt-bar");
+		expect(bar?.style.left).toBe("0%");
+		expect(bar?.style.width).toBe("100%");
+		expect(container.querySelector(".rymmt-bar-estimated")).toBeNull();
+		expect(container.querySelector(".rymmt-estimate-note")).toBeNull();
+	});
+
 	test("scales a disbanded band's members and releases to its last year", () => {
 		const container = document.createElement("div");
 		const parsed = parseMembersFromText("Danny (guitar, 1990-2002, 2003-20)");

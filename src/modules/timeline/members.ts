@@ -107,6 +107,13 @@ export function estimateMemberStints(
 	}));
 
 	return enrichedMembers.map(({ member, canons }) => {
+		if (!member.stints.length) {
+			return {
+				...member,
+				stints: [{ start: axisMin, end: axisMax }],
+			};
+		}
+
 		const others = enrichedMembers.filter(
 			(other) =>
 				other.member !== member &&
@@ -117,9 +124,7 @@ export function estimateMemberStints(
 						other.canons.has(role),
 				),
 		);
-		const stints = member.stints.length
-			? member.stints
-			: [{ start: Number.NaN, end: Number.POSITIVE_INFINITY }];
+		const stints = member.stints;
 		return {
 			...member,
 			stints: stints.map((stint, index): Stint => {
@@ -145,14 +150,10 @@ export function estimateMemberStints(
 					);
 					const unique = [...new Set(candidates)];
 					result.start = unique.length === 1 ? unique[0] : lowerBound;
-					// Preserve the existing full-span behavior for wholly undated members
-					// unless a dated role handoff provides evidence for a later start.
-					if (member.stints.length || unique.length === 1) {
-						result.startEstimate =
-							unique.length === 1
-								? `Start estimated at ${result.start} from a same-role departure; overlap is possible.`
-								: `Start unknown; possible from ${lowerBound} to ${upperBound}.`;
-					}
+					result.startEstimate =
+						unique.length === 1
+							? `Start estimated at ${result.start} from a same-role departure; overlap is possible.`
+							: `Start unknown; possible from ${lowerBound} to ${upperBound}.`;
 				}
 				if (Number.isNaN(stint.end)) {
 					const nextStart = stints[index + 1]?.start;
@@ -183,13 +184,10 @@ export function estimateMemberStints(
 	});
 }
 
-export function parseMembersFromText(
-	text: string,
-	domElement?: HTMLElement | null,
-): ParsedMembers {
-	const sourceString = (text || "").replaceAll(/\s+/g, " ").trim();
-	const regExp = /([^()]+?)\s*\(([^)]*)\)\s*(?:,|$)/g;
-
+function collectMemberLinkMetadata(domElement?: HTMLElement | null): {
+	urlsByName: Map<string, string>;
+	titlesByName: Map<string, string>;
+} {
 	const urlsByName = new Map<string, string>();
 	const titlesByName = new Map<string, string>();
 	if (domElement) {
@@ -203,6 +201,17 @@ export function parseMembersFromText(
 			if (name && title) titlesByName.set(name, title);
 		}
 	}
+
+	return { urlsByName, titlesByName };
+}
+
+export function parseMembersFromText(
+	text: string,
+	domElement?: HTMLElement | null,
+): ParsedMembers {
+	const sourceString = (text || "").replaceAll(/\s+/g, " ").trim();
+	const regExp = /([^()]+?)\s*\(([^)]*)\)\s*(?:,|$)/g;
+	const { urlsByName, titlesByName } = collectMemberLinkMetadata(domElement);
 
 	const memberMap = new Map<string, Member>();
 	let maxYearMentioned: number | null = null;
