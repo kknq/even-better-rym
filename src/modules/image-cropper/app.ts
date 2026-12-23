@@ -72,6 +72,12 @@ export async function main(): Promise<void> {
 function addControls(bar: HTMLElement): void {
 	if (bar.dataset.ebrImageCropper === "true") return;
 
+	bar.style.display = "flex";
+	bar.style.flexWrap = "wrap";
+	bar.style.alignItems = "center";
+	bar.style.columnGap = "3px";
+	bar.style.rowGap = "3px";
+
 	const inputs = [...bar.querySelectorAll<HTMLInputElement>("input")];
 	const anchors = new Map<number, HTMLElement>();
 
@@ -112,7 +118,6 @@ function createControl({
 	button.textContent = `${movement.arrow} ${label}`;
 	button.title = `Move ${direction} edge ${movement.label} by ${Math.abs(adjustment)} pixels`;
 	button.setAttribute("aria-label", button.title);
-	button.style.margin = "3px";
 	button.addEventListener("click", () => {
 		void runScript(`${pageFunctions[direction]}(${adjustment})`);
 	});
