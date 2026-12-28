@@ -1,11 +1,26 @@
+.page_song_breadcrumb_share_breadcrumb_share
+	.page_section_share.ebr-song-id-share-layout {
+	position: relative;
+}
+
 .ebr-song-id-container {
+	position: absolute;
+	top: 100%;
+	right: 0;
+	z-index: 1;
 	display: flex;
 	align-items: center;
+	justify-content: flex-end;
+	flex-wrap: wrap;
 	gap: 0.5em;
 	margin-block: 0.35em;
+	white-space: nowrap;
 }
 
 .ebr-song-id-copy {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35em;
 	box-sizing: border-box;
 	padding: 0.2em 0.45em;
 	border: 1px solid var(--ui-divider-line, #ccc);

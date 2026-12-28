@@ -21,7 +21,9 @@ export const renderSongIdCopy = (
 			'input[readonly][aria-label="RYM Shortcut"]',
 		),
 	).find((input) => songShortcutPattern.test(input.value.trim()));
-	const host = doc.querySelector<HTMLElement>(".page_song_header_info");
+	const host = doc.querySelector<HTMLElement>(
+		".page_song_breadcrumb_share_breadcrumb_share .page_section_share_box_frame",
+	);
 	if (!shortcut || !host) return false;
 
 	const songId = shortcut.value.trim();
@@ -31,7 +33,10 @@ export const renderSongIdCopy = (
 	const button = doc.createElement("button");
 	button.type = "button";
 	button.className = controlClass;
-	button.textContent = songId;
+	const icon = doc.createElement("i");
+	icon.className = "far fa-copy";
+	icon.setAttribute("aria-hidden", "true");
+	button.append(icon, doc.createTextNode(` ${songId}`));
 	button.title = "Click to copy Song ID";
 	button.setAttribute("aria-label", `Copy ${songId} to clipboard`);
 
@@ -58,9 +63,8 @@ export const renderSongIdCopy = (
 	});
 
 	container.append(button, status);
-	const details = host.querySelector(":scope > .page_song_header_info_rest");
-	if (details) details.before(container);
-	else host.append(container);
+	host.parentElement?.classList.add("ebr-song-id-share-layout");
+	host.after(container);
 	return true;
 };
 

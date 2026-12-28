@@ -11,11 +11,12 @@ const songPage = (value = "[Song123456]") => `
 			<div class="page_song_header_info_rest">Song details</div>
 		</div>
 	</section>
-	<div class="share-dialog">
+	<div class="page_song_breadcrumb_share_breadcrumb_share"><div class="page_section_share"><div class="page_section_share_box_frame">
+		<a class="btn shortcut_link_btn">Share</a><div class="share-dialog">
 		<input readonly aria-label="RYM Shortcut"
 			onclick="page.section.share.onClickCopyShortcut(this)"
 			value="${value}">
-	</div>`;
+	</div></div></div></div>`;
 
 beforeEach(() => {
 	document.body.innerHTML = "";
@@ -30,12 +31,19 @@ describe("song ID copy", () => {
 
 		const button =
 			document.querySelector<HTMLButtonElement>(".ebr-song-id-copy");
-		const details = document.querySelector(".page_song_header_info_rest");
-		expect(button?.textContent).toBe("[Song123456]");
+		const shareFrame = document.querySelector(".page_section_share_box_frame");
+		expect(button?.textContent?.trim()).toBe("[Song123456]");
 		expect(button?.getAttribute("aria-label")).toBe(
 			"Copy [Song123456] to clipboard",
 		);
-		expect(button?.parentElement?.nextElementSibling).toBe(details);
+		expect(shareFrame?.nextElementSibling).toBe(button?.parentElement);
+		expect(
+			shareFrame?.parentElement?.classList.contains("ebr-song-id-share-layout"),
+		).toBe(true);
+		expect(button?.querySelector("i.far.fa-copy")).not.toBeNull();
+		expect(document.querySelector(".shortcut_link_btn")?.textContent).toBe(
+			"Share",
+		);
 		expect(document.querySelector(".share-dialog input")).not.toBeNull();
 	});
 
@@ -63,9 +71,9 @@ describe("song ID copy", () => {
 		document.body.innerHTML = songPage("[Song42]");
 
 		await vi.waitFor(() =>
-			expect(document.querySelector(".ebr-song-id-copy")?.textContent).toBe(
-				"[Song42]",
-			),
+			expect(
+				document.querySelector(".ebr-song-id-copy")?.textContent?.trim(),
+			).toBe("[Song42]"),
 		);
 		stop();
 	});
