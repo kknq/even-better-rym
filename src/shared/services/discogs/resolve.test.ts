@@ -150,6 +150,42 @@ test("imports Czech Republic as Czechia", async () => {
 	expect(result.countries).toEqual(["Czechia"]);
 });
 
+test("prioritizes unofficial release classification over video format", async () => {
+	vi.mocked(fetch).mockResolvedValueOnce(
+		JSON.stringify({
+			...release,
+			formats: [
+				{
+					name: "DVD",
+					descriptions: ["Unofficial Release", "NTSC"],
+				},
+			],
+		}),
+	);
+
+	const result = await resolve("https://www.discogs.com/release/123-Example");
+
+	expect(result.type).toBe("bootleg");
+	expect(result.format).toBe("dvd");
+});
+
+test("uses unofficial release classification from a secondary format", async () => {
+	vi.mocked(fetch).mockResolvedValueOnce(
+		JSON.stringify({
+			...release,
+			formats: [
+				{ name: "Vinyl", descriptions: ["LP"] },
+				{ name: "DVD", descriptions: ["Unofficial Release"] },
+			],
+		}),
+	);
+
+	const result = await resolve("https://www.discogs.com/release/123-Example");
+
+	expect(result.type).toBe("bootleg");
+	expect(result.format).toBe("vinyl");
+});
+
 test.each([
 	{ descriptions: ["Limited Edition"], edition: "limited edition" },
 	{ descriptions: ["Numbered"], edition: "numbered edition" },
