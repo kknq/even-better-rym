@@ -264,7 +264,9 @@ export const matchesArtistCollaboration = (
 	artist: string,
 ): boolean => {
 	const split = (name: string) =>
-		normalizeSearchText(name).split(" & ").map(normalizeSearchArtist);
+		normalizeSearchText(name)
+			.split(/ & |, /)
+			.map(normalizeSearchArtist);
 	const expected = split(artist);
 	const actual = split(candidate);
 	return (

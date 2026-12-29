@@ -166,6 +166,55 @@ describe("Apple Music search", () => {
 		).resolves.toBeUndefined();
 	});
 
+	test.each([
+		["Access to Arasaka, Dirk Geiger & Erode", true],
+		["Access to Arasaka, Erode & Dirk Geiger", true],
+		["Access to Arasaka & Erode", false],
+		["Access to Arasaka, Dirk Geiger & Other Artist", false],
+		["Access to Arasaka, Dirk Geiger, Erode & Other Artist", false],
+	])("matches comma-separated credits only when every artist is there (%s)", async (artistName, matches) => {
+		const url =
+			"https://music.apple.com/us/album/reports-from-the-abyss/1293401442?uo=4";
+		vi.mocked(fetch).mockResolvedValue(
+			JSON.stringify({
+				results: [
+					{
+						artistId: 1,
+						artistName,
+						collectionName: "Reports from the Abyss",
+						collectionViewUrl: url,
+					},
+				],
+			}),
+		);
+		await expect(
+			search({
+				artist: "Access to Arasaka & Erode & Dirk Geiger",
+				title: "Reports From the Abyss",
+				releaseType: "album",
+			}),
+		).resolves.toBe(matches ? url : undefined);
+	});
+
+	test("matches a reordered collaborator whose own name has a comma", async () => {
+		const url = "https://music.apple.com/us/album/album/1";
+		vi.mocked(fetch).mockResolvedValue(
+			JSON.stringify({
+				results: [
+					{
+						artistId: 1,
+						artistName: "Second Artist & Tyler, The Creator",
+						collectionName: "Album",
+						collectionViewUrl: url,
+					},
+				],
+			}),
+		);
+		await expect(
+			search({ artist: "Tyler, The Creator & Second Artist", title: "Album" }),
+		).resolves.toBe(url);
+	});
+
 	test("prefers exact joint credits to reordered collaborators", async () => {
 		vi.mocked(fetch).mockResolvedValueOnce(
 			JSON.stringify({
