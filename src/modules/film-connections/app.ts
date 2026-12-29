@@ -1,7 +1,13 @@
 import { getReferenceLinkSettings } from "~/shared/reference-links/settings";
 import { waitForDocumentReady } from "~/shared/utils/dom";
+import {
+	type FilmConnectionOpenRequest,
+	type FilmConnectionOpenResponse,
+	sendBackgroundMessage,
+} from "~/shared/utils/messaging";
 
-import imdbLogoUrl from "./assets/imdb-logo.png";
+import imdbLogoUrl from "./assets/imdb-logo.png?inline";
+import { findWikidataFilmId } from "./wikidata";
 
 export const getImdbConnectionsUrl = (
 	doc: Document = document,
@@ -65,30 +71,116 @@ export const renderFilmConnections = (
 	buttonColor?: string,
 ): boolean => {
 	if (doc.querySelector(".ebr-film-connections-link")) return true;
-	const buyButton = getFilmBuyButton(doc);
+	const title = doc.querySelector<HTMLElement>(".film_title");
 	const connectionsUrl = getImdbConnectionsUrl(doc);
 	const url = connectionsUrl ?? getImdbSearchUrl(doc);
-	if (!url || !buyButton) return false;
+	if (!url || !title) return false;
 
 	const link = doc.createElement("a");
-	link.className = "buy_button ebr-film-connections-link";
+	link.className =
+		"btn blue_btn btn_small ebr-reference-link ebr-film-connections-link";
 	if (buttonColor)
 		link.style.setProperty("--ebr-reference-button-color", buttonColor);
-	link.href = url;
+	if (connectionsUrl) link.href = url;
+	else {
+		link.setAttribute("role", "button");
+		link.tabIndex = 0;
+	}
 	link.target = "_blank";
 	link.rel = "noopener noreferrer";
 	const logo = doc.createElement("img");
 	logo.className = "ebr-film-connections-logo";
 	logo.src = imdbLogoUrl;
-	logo.alt = "IMDb";
-	link.append(logo, doc.createTextNode(" Connections"));
+	logo.alt = "";
+	const divider = doc.createElement("span");
+	divider.setAttribute("aria-hidden", "true");
+	divider.textContent = "|";
+	const label = doc.createElement("span");
+	label.textContent = "IMDb Connections";
+	label.setAttribute("role", "status");
+	link.append(logo, divider, label);
 	link.setAttribute(
 		"aria-label",
 		connectionsUrl
 			? "Open this film's IMDb Connections (opens in a new tab)"
 			: "Search for this film's IMDb Connections (opens in a new tab)",
 	);
-	buyButton.after(link);
+	if (!connectionsUrl) {
+		let loading = false;
+		link.addEventListener("keydown", (event) => {
+			if (event.key === "Enter" || event.key === " ") {
+				event.preventDefault();
+				link.click();
+			}
+		});
+		link.addEventListener("click", (event) => {
+			event.preventDefault();
+			if (loading) return;
+			const year = doc
+				.querySelector<HTMLMetaElement>(
+					'.film_info meta[itemprop="dateCreated"]',
+				)
+				?.content.slice(0, 4);
+			const heading = title.querySelector<HTMLElement>("h1");
+			const original = heading?.cloneNode(true) as HTMLElement | undefined;
+			original?.querySelector(".sub_text")?.remove();
+			const titles = [
+				heading?.querySelector(".sub_text")?.textContent?.trim(),
+				original?.textContent?.trim(),
+			].filter((name): name is string => !!name);
+			const directorRow = [...doc.querySelectorAll(".film_info tr")].find(
+				(row) => row.querySelector("th")?.textContent?.trim() === "Directed by",
+			);
+			const directors = [
+				...(directorRow?.querySelectorAll("a.film_artist") ?? []),
+			]
+				.map((anchor) => {
+					const name = anchor.textContent?.trim() ?? "";
+					return [
+						name.replace(/\s*\[[^\]]+\]\s*/g, "").trim(),
+						...[...name.matchAll(/\[([^\]]+)\]/g)].map((m) => m[1].trim()),
+					].filter(Boolean);
+				})
+				.filter((variants) => variants.length > 0);
+			loading = true;
+			link.setAttribute("aria-busy", "true");
+			label.textContent = "Finding IMDb…";
+			void (async () => {
+				let id: string | undefined;
+				try {
+					if (titles.length)
+						id = await findWikidataFilmId(titles, year ?? "", directors);
+				} catch {
+					/* Use the search fallback. */
+				}
+				const destination = id
+					? `https://www.imdb.com/title/${id}/movieconnections/`
+					: url;
+				const response = await sendBackgroundMessage<
+					FilmConnectionOpenRequest,
+					FilmConnectionOpenResponse
+				>({ type: "filmConnectionOpen", data: { url: destination } });
+				if (response.data.error) throw new Error(response.data.error);
+				label.textContent = id ? "IMDb Connections" : "Search opened";
+			})()
+				.catch(() => {
+					label.textContent = "Could not open IMDb";
+				})
+				.finally(() => {
+					loading = false;
+					link.removeAttribute("aria-busy");
+				});
+		});
+	}
+	title.classList.add("ebr-film-connections-title");
+	const shortcut = title.querySelector<HTMLInputElement>(".film_shortcut");
+	if (shortcut) {
+		shortcut.style.setProperty(
+			"--ebr-film-shortcut-width",
+			`${shortcut.value.length + 1}ch`,
+		);
+		shortcut.before(link);
+	} else title.append(link);
 	return true;
 };
 

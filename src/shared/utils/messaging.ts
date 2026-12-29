@@ -109,6 +109,17 @@ export type DiscogsSearchResponse = {
 	data: { url?: string; error?: string };
 };
 
+export type FilmConnectionOpenRequest = {
+	id: string;
+	type: "filmConnectionOpen";
+	data: { url: string };
+};
+export type FilmConnectionOpenResponse = {
+	id: string;
+	type: "filmConnectionOpen";
+	data: { error?: string };
+};
+
 export type TidalCreditsRequest = {
 	id: string;
 	type: "tidalCredits";
@@ -161,7 +172,8 @@ export type BackgroundRequest =
 	| SpotifySearchRequest
 	| TidalCreditsRequest
 	| WikipediaSearchRequest
-	| DiscogsSearchRequest;
+	| DiscogsSearchRequest
+	| FilmConnectionOpenRequest;
 export type BackgroundResponse =
 	| FetchResponse
 	| DownloadResponse
@@ -169,7 +181,8 @@ export type BackgroundResponse =
 	| SpotifySearchResponse
 	| TidalCreditsResponse
 	| WikipediaSearchResponse
-	| DiscogsSearchResponse;
+	| DiscogsSearchResponse
+	| FilmConnectionOpenResponse;
 
 export const isBackgroundRequest = (o: unknown): o is BackgroundRequest =>
 	typeof o === "object" && o !== null && "id" in o && "type" in o;
