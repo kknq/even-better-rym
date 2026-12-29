@@ -20,6 +20,7 @@ export const pages = {
 	wishlistShuffle: ["/collection", "/~"],
 	filmCollection: "/film_collection",
 	userPage: "/~",
+	deadTags: "/~",
 	followStatus: ["/~", "/friends/", "/account/friends"],
 	listComments: "/list/",
 	voteHistoryGenres: "/rgenre/vote_history",
@@ -72,6 +73,7 @@ export const pageLabels: Record<PageKey, string> = {
 	wishlistShuffle: "Wishlist Shuffle",
 	filmCollection: "Film Collection Enhancements",
 	userPage: "Profile Edit Boxes",
+	deadTags: "Fix Dead Tags Link",
 	followStatus: "Follow Status",
 	listComments: "List Comment Enhancements",
 	voteHistoryGenres: "Enhancements for Music and Film Genre Vote History",
@@ -132,6 +134,7 @@ export const featureGroups: readonly (readonly [string, readonly PageKey[]])[] =
 				"wishlistShuffle",
 				"filmCollection",
 				"userPage",
+				"deadTags",
 				"followStatus",
 				"listComments",
 				"streamLinkMissing",
@@ -201,6 +204,7 @@ export const pageHints: Record<PageKey, string> = {
 		"Adds configurable filters, columns, and page-size controls to film collections.",
 	userPage:
 		"Adds edit buttons for favorite artists and other comments on your profile.",
+	deadTags: "Adds a link to dead tags page in your profile's tags tab.",
 	followStatus:
 		"Shows whether users follow you on profiles, in your friends list, and beside friends' activity and online status. Also marks which followers you follow back.",
 	listComments:
