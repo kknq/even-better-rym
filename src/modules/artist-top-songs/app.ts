@@ -1,5 +1,6 @@
 import * as cache from "~/shared/utils/cache";
 import { waitForDocumentReady } from "~/shared/utils/dom";
+import { fetchInPage } from "~/shared/utils/fetch";
 
 export type TopSong = {
 	href: string;
@@ -170,14 +171,10 @@ const loadTopSongs = async (topUrl: URL): Promise<TopSong[]> => {
 	const cached = await cache.get<TopSong[]>(key);
 	if (cached && cached.length > 0) return cached;
 
-	const response = await fetch(topUrl.href, { credentials: "include" });
-	if (!response.ok) {
-		throw new Error(
-			`Could not load the artist's Top Songs chart: ${response.status} ${response.statusText}`,
-		);
-	}
+	// Firefox content-script fetches lack the page context and RYM rejects them.
+	const html = await fetchInPage({ url: topUrl.href, credentials: "include" });
 	const songs = parseTopSongs(
-		new DOMParser().parseFromString(await response.text(), "text/html"),
+		new DOMParser().parseFromString(html, "text/html"),
 	);
 	if (songs.length === 0) {
 		throw new Error(`No songs found in the Top Songs chart at ${topUrl.href}`);

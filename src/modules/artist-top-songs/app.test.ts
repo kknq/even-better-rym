@@ -2,7 +2,10 @@
 // @vitest-environment-options {"url": "https://rateyourmusic.com/artist/abigor/"}
 
 import { beforeEach, expect, it, vi } from "vitest";
+import { fetchInPage } from "~/shared/utils/fetch";
 import { main } from "./app";
+
+vi.mock("~/shared/utils/fetch", () => ({ fetchInPage: vi.fn() }));
 
 vi.mock("~/shared/utils/dom", () => ({
 	waitForDocumentReady: vi.fn().mockResolvedValue(undefined),
@@ -75,10 +78,7 @@ const chartSong = (
 	</div>`;
 
 const respond = (html: string) =>
-	vi.stubGlobal(
-		"fetch",
-		vi.fn().mockResolvedValue({ ok: true, text: () => Promise.resolve(html) }),
-	);
+	vi.mocked(fetchInPage).mockResolvedValue(html);
 
 const songs = () =>
 	[...document.querySelectorAll(".page_artist_songs_song")].map((song) => ({
@@ -94,6 +94,7 @@ const songs = () =>
 
 beforeEach(() => {
 	saved.clear();
+	vi.mocked(fetchInPage).mockReset();
 	document.getElementById("ebr-artist-top-songs-hide")?.remove();
 	vi.useRealTimers();
 	window.history.replaceState({}, "", "/artist/abigor/");
@@ -119,10 +120,10 @@ it("replaces popular songs with chart songs and swaps the header", async () => {
 
 	await main();
 
-	expect(fetch).toHaveBeenCalledWith(
-		"https://rateyourmusic.com/charts/top/song/all-time/a:abigor/",
-		{ credentials: "include" },
-	);
+	expect(fetchInPage).toHaveBeenCalledWith({
+		url: "https://rateyourmusic.com/charts/top/song/all-time/a:abigor/",
+		credentials: "include",
+	});
 	expect(songs()).toEqual([
 		{
 			title: "The Dark Kiss",
@@ -153,12 +154,8 @@ it("replaces popular songs with chart songs and swaps the header", async () => {
 
 it("hides the popular list and shows a loader until the chart loads", async () => {
 	let resolve!: (html: string) => void;
-	vi.stubGlobal(
-		"fetch",
-		vi.fn().mockResolvedValue({
-			ok: true,
-			text: () => new Promise<string>((done) => (resolve = done)),
-		}),
+	vi.mocked(fetchInPage).mockReturnValue(
+		new Promise<string>((done) => (resolve = done)),
 	);
 
 	const running = main();
@@ -181,18 +178,18 @@ it("reuses cached chart songs for a week", async () => {
 	respond(chartSong("dornen", "Dornen", "4.20", "200"));
 	const html = document.body.innerHTML;
 	await main();
-	expect(fetch).toHaveBeenCalledOnce();
+	expect(fetchInPage).toHaveBeenCalledOnce();
 
 	document.body.innerHTML = html;
 	vi.setSystemTime(Date.now() + 6 * 24 * 60 * 60 * 1000);
 	await main();
-	expect(fetch).toHaveBeenCalledOnce();
+	expect(fetchInPage).toHaveBeenCalledOnce();
 	expect(songs().map(({ title }) => title)).toEqual(["Dornen"]);
 
 	document.body.innerHTML = html;
 	vi.setSystemTime(Date.now() + 2 * 24 * 60 * 60 * 1000);
 	await main();
-	expect(fetch).toHaveBeenCalledTimes(2);
+	expect(fetchInPage).toHaveBeenCalledTimes(2);
 });
 
 it("keeps the popular list hidden and shows an error when loading fails", async () => {
