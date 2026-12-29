@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
+// @vitest-environment-options {"url": "https://rateyourmusic.com/releases/ac"}
 
 import { afterEach, expect, test, vi } from "vitest";
+import { fetchInPage } from "~/shared/utils/fetch";
 import { importRymEdition } from "./import-rym-edition";
 import { addArtistCredit, goInfobox } from "./page-functions";
 import type { ReleaseOptions } from "./types";
 
 vi.mock("webextension-polyfill", () => ({ default: {} }));
+vi.mock("~/shared/utils/fetch", () => ({ fetchInPage: vi.fn() }));
 vi.mock("./page-functions", () => ({
 	closeShortcutPopup: vi.fn(),
 	showAdvancedTracklist: vi.fn(),
@@ -94,9 +97,7 @@ function form(isSource = false, parent = isSource ? "other" : "0") {
 }
 
 function serve(html: string) {
-	const fetchEdition = vi.fn().mockResolvedValue(new Response(html));
-	vi.stubGlobal("fetch", fetchEdition);
-	return fetchEdition;
+	return vi.mocked(fetchInPage).mockResolvedValue(html);
 }
 
 const field = (id: string) =>
@@ -120,10 +121,13 @@ test("prefills native fields on a new sibling edition and copies only eligible, 
 
 	await importRymEdition(" 456 ", options);
 
-	expect(fetchEdition).toHaveBeenCalledWith("/releases/ac?album_id=456", {
-		mode: "same-origin",
-		redirect: "error",
-	});
+	expect(fetchEdition).toHaveBeenCalledWith(
+		{
+			url: "https://rateyourmusic.com/releases/ac?album_id=456",
+			credentials: "same-origin",
+		},
+		{ redirect: "error" },
+	);
 	expect(parentChanges).toHaveReturnedWith("[Album123]");
 	expect(field("filed_under_same_as_parent_yes")).toHaveProperty(
 		"checked",
@@ -200,9 +204,22 @@ test.each([
 		fillFields: { ...options.fillFields, credits: false },
 	});
 	expect(fetchEdition).toHaveBeenCalledWith(
-		"/releases/ac?album_id=456",
-		expect.any(Object),
+		{
+			url: "https://rateyourmusic.com/releases/ac?album_id=456",
+			credentials: "same-origin",
+		},
+		{ redirect: "error" },
 	);
+});
+
+test("reports a page fetch failure without changing the draft", async () => {
+	document.body.innerHTML = form();
+	vi.mocked(fetchInPage).mockRejectedValue(new Error("HTTP 403: Forbidden"));
+	await expect(importRymEdition("456", options)).rejects.toThrow(
+		"HTTP 403: Forbidden",
+	);
+	expect(field("parent_id")?.value).toBe("0");
+	expect(field("title")?.value).toBe("");
 });
 
 test("rejects invalid IDs and nonmatching edit forms without modifying the draft", async () => {

@@ -20,7 +20,11 @@ export const fetch = async (data: FetchRequest["data"]): Promise<string> => {
  */
 export const fetchInPage = async (
 	data: FetchRequest["data"],
-	options: { cache?: RequestCache; timeoutMs?: number } = {},
+	options: {
+		cache?: RequestCache;
+		redirect?: RequestRedirect;
+		timeoutMs?: number;
+	} = {},
 ): Promise<string> => {
 	const requestId = crypto.randomUUID();
 	const origin = globalThis.location.origin;
@@ -96,6 +100,7 @@ export const fetchInPage = async (
               headers: req.headers,
               credentials: req.credentials,
               cache: req.cache,
+              redirect: req.redirect,
               signal: controller.signal,
             });
             if (!res.ok) throw new Error('HTTP ' + res.status + ': ' + res.statusText);

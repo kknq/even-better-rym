@@ -1,4 +1,5 @@
 import { forceQuerySelector, runScript } from "~/shared/utils/dom";
+import { fetchInPage } from "~/shared/utils/fetch";
 import { addCreditLine, enqueueCreditEdit } from "./credit-lines";
 import { clearLabel } from "./fillers";
 import { runReleaseImport } from "./import-release";
@@ -235,15 +236,16 @@ export async function importRymEdition(
 		);
 	}
 
-	const response = await fetch(`/releases/ac?album_id=${albumId}`, {
-		mode: "same-origin",
-		redirect: "error",
-	});
-	if (!response.ok)
-		throw new Error(`Could not load the RYM edit page (${response.status}).`);
+	const html = await fetchInPage(
+		{
+			url: new URL(`/releases/ac?album_id=${albumId}`, location.origin).href,
+			credentials: "same-origin",
+		},
+		{ redirect: "error" },
+	);
 	// Only read values from the source; never attach its markup to the live page.
 	const template = document.createElement("template");
-	template.innerHTML = await response.text();
+	template.innerHTML = html;
 	const source = template.content.querySelector(FORM);
 	if (
 		!source ||
