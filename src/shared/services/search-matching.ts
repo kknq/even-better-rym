@@ -244,6 +244,9 @@ export const normalizeSearchArtist = (name: string): string =>
 export const getArtistMatchKey = (name: string): string =>
 	normalizeSearchArtist(name).replace(/^the (?=\S)/, "");
 
+export const getWhitespaceArtistMatchKey = (name: string): string =>
+	normalizeSearchText(name).replaceAll(" ", "");
+
 export const getSearchArtists = (artist: string, alias?: string): string[] => {
 	const name = artist.trim();
 	const alternate = alias?.trim();
@@ -397,13 +400,7 @@ export const isEditionTitle = (candidate: string, title: string): boolean => {
 	);
 };
 
-export const isSoundtrackTitle = (
-	candidate: string,
-	title: string,
-): boolean => {
-	const normalized = normalizeSearchTitle(candidate);
-	const original = normalizeSearchTitle(title);
-	const suffix = getSearchTitleSuffix(normalized, original);
+const isSoundtrackSuffix = (suffix: string): boolean => {
 	let label: string;
 	if (suffix.startsWith(" (") && suffix.endsWith(")")) {
 		label = suffix.slice(2, -1);
@@ -414,19 +411,46 @@ export const isSoundtrackTitle = (
 		? label.slice(0, -" original game soundtrack".length).trim()
 		: "";
 	return (
-		original.length > 0 &&
-		normalized.startsWith(original) &&
-		([
+		[
 			"soundtrack",
 			"official soundtrack",
 			"original soundtrack",
 			"original motion picture soundtrack",
+			"music from the original motion picture soundtrack",
+			"original game soundtrack",
 			"original video game soundtrack",
 			"original score",
 			"music from the animated series",
 		].includes(label) ||
-			(namedGameSoundtrack.length > 0 &&
-				!/[()[\]]/.test(namedGameSoundtrack) &&
-				!/\b(?:unofficial|remix(?:es)?)\b/.test(namedGameSoundtrack)))
+		(namedGameSoundtrack.length > 0 &&
+			!/[()[\]]/.test(namedGameSoundtrack) &&
+			!/\b(?:unofficial|remix(?:es)?)\b/.test(namedGameSoundtrack))
+	);
+};
+
+export const isSoundtrackTitle = (
+	candidate: string,
+	title: string,
+): boolean => {
+	const normalized = normalizeSearchTitle(candidate);
+	const original = normalizeSearchTitle(title);
+	if (!original) return false;
+	if (
+		normalized.startsWith(original) &&
+		isSoundtrackSuffix(getSearchTitleSuffix(normalized, original))
+	)
+		return true;
+	const suffixStarts = [
+		normalized.lastIndexOf(" ("),
+		normalized.lastIndexOf(" - "),
+		normalized.lastIndexOf(" – "),
+		normalized.lastIndexOf(" — "),
+	];
+	const looseTitle = getLooseTitle(original);
+	return suffixStarts.some(
+		(start) =>
+			start > 0 &&
+			getLooseTitle(normalized.slice(0, start)) === looseTitle &&
+			isSoundtrackSuffix(normalized.slice(start)),
 	);
 };

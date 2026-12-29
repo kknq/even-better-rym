@@ -57,6 +57,248 @@ describe("Tidal search", () => {
 		});
 	});
 
+	test("finds Dropped when Tidal separates the artist name", async () => {
+		vi.mocked(fetch).mockResolvedValueOnce(
+			result([
+				{ id: "wrong-title", title: "Dropped Again", artist: "Mind Funk" },
+				{ id: "203231777", title: "Dropped", artist: "Mind Funk" },
+			]),
+		);
+		await expect(
+			search({
+				artist: "MindFunk",
+				title: "Dropped",
+				releaseType: "album",
+				serviceRegions: { tidal: "PL" },
+			}),
+		).resolves.toBe("https://tidal.com/browse/album/203231777");
+	});
+
+	test("prefers an exact artist over a whitespace variant on Tidal", async () => {
+		vi.mocked(fetch).mockResolvedValueOnce(
+			result([
+				{ id: "loose", title: "Dropped", artist: "Mind Funk" },
+				{ id: "exact", title: "Dropped", artist: "MindFunk" },
+			]),
+		);
+		await expect(
+			search({ artist: "MindFunk", title: "Dropped" }),
+		).resolves.toBe("https://tidal.com/browse/album/exact");
+	});
+
+	test.each([
+		[
+			{ id: "1", title: "Dropped", artist: "Mind Funk" },
+			{ id: "2", title: "Dropped", artist: "Mind Funk" },
+		],
+		[{ id: "1", title: "Dropped Again", artist: "Mind Funk" }],
+		[{ id: "1", title: "Dropped", artist: "Mind Funky" }],
+	])("rejects ambiguous or inexact Tidal whitespace matches", async (...albums) => {
+		vi.mocked(fetch).mockResolvedValue(result(albums));
+		await expect(
+			search({ artist: "MindFunk", title: "Dropped", releaseType: "album" }),
+		).resolves.toBeUndefined();
+	});
+
+	test("finds Minecraft Volume Beta despite Tidal's different separator", async () => {
+		vi.mocked(fetch).mockResolvedValueOnce(
+			result([
+				{ id: "488529240", title: "Minecraft - Volume Alpha", artist: "C418" },
+				{
+					id: "wrong-artist",
+					title: "Minecraft - Volume Beta",
+					artist: "Another Artist",
+				},
+				{
+					id: "488529268",
+					title: "Minecraft - Volume Beta",
+					artist: "C418",
+				},
+			]),
+		);
+		await expect(
+			search({
+				artist: "C418",
+				title: "Minecraft: Volume Beta",
+				releaseType: "album",
+				serviceRegions: { tidal: "PL" },
+			}),
+		).resolves.toBe("https://tidal.com/browse/album/488529268");
+		expect(vi.mocked(fetch).mock.calls[0][0].urlParameters).toMatchObject({
+			"filter[query]": "C418 Minecraft: Volume Beta",
+			countryCode: "PL",
+		});
+	});
+
+	test("prefers an exact title over a punctuation-only match", async () => {
+		vi.mocked(fetch).mockResolvedValueOnce(
+			result([
+				{ id: "loose", title: "Minecraft - Volume Beta", artist: "C418" },
+				{ id: "exact", title: "Minecraft: Volume Beta", artist: "C418" },
+			]),
+		);
+		await expect(
+			search({ artist: "C418", title: "Minecraft: Volume Beta" }),
+		).resolves.toBe("https://tidal.com/browse/album/exact");
+	});
+
+	test("does not confuse Minecraft volumes or accept a different artist", async () => {
+		vi.mocked(fetch).mockResolvedValue(
+			result([
+				{ id: "alpha", title: "Minecraft - Volume Alpha", artist: "C418" },
+				{
+					id: "remix",
+					title: "Minecraft - Volume Beta Remixed",
+					artist: "C418",
+				},
+				{
+					id: "wrong-artist",
+					title: "Minecraft - Volume Beta",
+					artist: "Another Artist",
+				},
+			]),
+		);
+		await expect(
+			search({ artist: "C418", title: "Minecraft: Volume Beta" }),
+		).resolves.toBeUndefined();
+	});
+
+	test("finds The Witcher 3 soundtrack with separately credited collaborators", async () => {
+		const title = "The Witcher 3: Wild Hunt";
+		vi.mocked(fetch).mockResolvedValueOnce(
+			result([
+				{
+					id: "wrong-artist",
+					title: `${title} (Original Game Soundtrack)`,
+					artist: "Someone Else",
+				},
+				{
+					id: "live",
+					title: `${title} (Original Game Soundtrack) (Live at Video Game Show 2016)`,
+					artist: ["Marcin Przybyłowicz", "Mikolai Stroinski"],
+				},
+				{
+					id: "expansion",
+					title: `${title} - Blood and Wine (Official Soundtrack)`,
+					artist: ["Marcin Przybyłowicz", "Mikolai Stroinski"],
+				},
+				{
+					id: "partial",
+					title: `${title} (Original Game Soundtrack)`,
+					artist: "Marcin Przybyłowicz",
+				},
+				{
+					id: "83256996",
+					title: `${title} (Original Game Soundtrack)`,
+					artist: ["Marcin Przybyłowicz", "Mikolai\u00a0Stroinski"],
+				},
+			]),
+		);
+		await expect(
+			search({
+				artist: "Marcin Przybyłowicz & Mikolai Stroinski",
+				title,
+				releaseType: "album",
+				serviceRegions: { tidal: "PL" },
+			}),
+		).resolves.toBe("https://tidal.com/browse/album/83256996");
+	});
+
+	test("prefers an exact collaborative title over a partial-artist soundtrack", async () => {
+		const title = "The Witcher 3: Wild Hunt";
+		vi.mocked(fetch).mockResolvedValueOnce(
+			result([
+				{
+					id: "partial",
+					title: `${title} (Original Game Soundtrack)`,
+					artist: "Marcin Przybyłowicz",
+				},
+				{
+					id: "exact",
+					title,
+					artist: ["Marcin Przybyłowicz", "Mikolai Stroinski"],
+				},
+			]),
+		);
+		await expect(
+			search({ artist: "Marcin Przybyłowicz & Mikolai Stroinski", title }),
+		).resolves.toBe("https://tidal.com/browse/album/exact");
+	});
+
+	test("finds Star Wars Battlefront II with Tidal's colon and soundtrack label", async () => {
+		vi.mocked(fetch).mockResolvedValueOnce(
+			result([
+				{
+					id: "wrong-game",
+					title: "Star Wars: Battlefront III (Original Video Game Soundtrack)",
+					artist: "Gordy Haab",
+				},
+				{
+					id: "wrong-artist",
+					title: "Star Wars: Battlefront II (Original Video Game Soundtrack)",
+					artist: "Another Artist",
+				},
+				{
+					id: "171984038",
+					title: "Star Wars: Battlefront II (Original Video Game Soundtrack)",
+					artist: "Gordy Haab",
+				},
+			]),
+		);
+		await expect(
+			search({
+				artist: "Gordy Haab",
+				title: "Star Wars Battlefront II",
+				releaseType: "album",
+				serviceRegions: { tidal: "PL" },
+			}),
+		).resolves.toBe("https://tidal.com/browse/album/171984038");
+	});
+
+	test("retries a self-titled release without repeating the artist in the query", async () => {
+		vi.mocked(fetch)
+			.mockResolvedValueOnce(
+				result([{ id: "other", title: "Other", artist: "Whiteweek" }]),
+			)
+			.mockResolvedValueOnce(
+				result([
+					{ id: "wrong-artist", title: "Whiteweek", artist: "Someone Else" },
+					{
+						id: "wrong-title",
+						title: "Whiteweek II: Goodnight Cybergrind",
+						artist: "Whiteweek",
+					},
+					{ id: "484224679", title: "Whiteweek", artist: "Whiteweek" },
+				]),
+			);
+		await expect(
+			search({
+				artist: "Whiteweek",
+				title: "Whiteweek",
+				releaseType: "additional releases",
+				serviceRegions: { tidal: "PL" },
+			}),
+		).resolves.toBe("https://tidal.com/browse/album/484224679");
+		expect(
+			vi
+				.mocked(fetch)
+				.mock.calls.map(
+					([request]) => request.urlParameters?.["filter[query]"],
+				),
+		).toEqual(["Whiteweek Whiteweek", "Whiteweek"]);
+		expect(requestToken).toHaveBeenCalledOnce();
+	});
+
+	test("keeps the first self-titled result without retrying", async () => {
+		vi.mocked(fetch).mockResolvedValueOnce(
+			result([{ id: "484224679", title: "Whiteweek", artist: "Whiteweek" }]),
+		);
+		await expect(
+			search({ artist: "Whiteweek", title: "Whiteweek" }),
+		).resolves.toBe("https://tidal.com/browse/album/484224679");
+		expect(fetch).toHaveBeenCalledOnce();
+	});
+
 	test.each([
 		[1, "1939-1949", "59625587"],
 		[2, "1950", "59625396"],

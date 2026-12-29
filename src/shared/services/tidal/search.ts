@@ -2,9 +2,10 @@ import { fetch } from "~/shared/utils/fetch";
 import {
 	getAlbumSearchQuery,
 	getArtistMatchKey,
+	getLooseTitle,
 	getSearchArtists,
+	getWhitespaceArtistMatchKey,
 	isAlternateSearchTitle,
-	isCompilationSearchTitle,
 	isEditionTitle,
 	isEpTitle,
 	isExpandedTitle,
@@ -42,19 +43,21 @@ type TidalSearchResponse = {
 	errors?: { detail?: string; title?: string }[];
 };
 
-const searchTitle: SearchFunction = async ({
-	artist,
-	artistAlias,
-	title,
-	releaseType,
-	serviceRegions,
-}) => {
-	const token = await requestToken();
+const searchQuery = async (
+	{
+		artist,
+		artistAlias,
+		title,
+		releaseType,
+		serviceRegions,
+	}: Parameters<SearchFunction>[0],
+	token: Awaited<ReturnType<typeof requestToken>>,
+	query: string,
+) => {
 	const variousArtists = isVariousArtists(artist);
 	const artists = getSearchArtists(artist, artistAlias);
 	const artistNames = new Set(artists.map(normalizeSearchText));
 	const foldedArtistNames = new Set(artists.map(getArtistMatchKey));
-	const searchQuery = getAlbumSearchQuery(artist, title);
 	const response = await fetch({
 		url: "https://openapi.tidal.com/v2/searchResults",
 		method: "GET",
@@ -64,7 +67,7 @@ const searchTitle: SearchFunction = async ({
 			"Content-Type": "application/vnd.api+json",
 		},
 		urlParameters: {
-			"filter[query]": searchQuery,
+			"filter[query]": query,
 			explicitFilter: "INCLUDE",
 			countryCode: serviceRegions?.tidal ?? "US",
 			include: "albums,albums.artists",
@@ -151,6 +154,10 @@ const searchTitle: SearchFunction = async ({
 	const normalizedTitle = normalizeSearchTitle(title);
 	const hasExactTitle = (album: TidalResource) =>
 		normalizeSearchTitle(album.attributes?.title ?? "") === normalizedTitle;
+	const looseTitle = getLooseTitle(title);
+	const hasLooseTitle = (album: TidalResource) =>
+		looseTitle.length > 0 &&
+		getLooseTitle(album.attributes?.title ?? "") === looseTitle;
 	const hasReissueTitle = (album: TidalResource) =>
 		isReissueTitle(album.attributes?.title ?? "", title);
 	const hasSoundtrackTitle = (album: TidalResource) =>
@@ -159,11 +166,8 @@ const searchTitle: SearchFunction = async ({
 	const album =
 		exactArtists.find(hasExactTitle) ??
 		matches.find(hasExactTitle) ??
-		(variousArtists
-			? matches.find((candidate) =>
-					isCompilationSearchTitle(candidate.attributes?.title ?? "", title),
-				)
-			: undefined) ??
+		exactArtists.find(hasLooseTitle) ??
+		matches.find(hasLooseTitle) ??
 		exactArtists.find((candidate) =>
 			isEpTitle(candidate.attributes?.title ?? "", title, releaseType),
 		) ??
@@ -186,6 +190,14 @@ const searchTitle: SearchFunction = async ({
 		) ??
 		albums.find(
 			(candidate) =>
+				hasSoundtrackTitle(candidate) && hasMatchingCollaboration(candidate),
+		) ??
+		albums.find(
+			(candidate) =>
+				hasSoundtrackTitle(candidate) && hasMatchingCollaborator(candidate),
+		) ??
+		albums.find(
+			(candidate) =>
 				isAlternateSearchTitle(candidate.attributes?.title ?? "", title) &&
 				(matches.includes(candidate) || hasMatchingCollaborator(candidate)),
 		) ??
@@ -204,7 +216,42 @@ const searchTitle: SearchFunction = async ({
 	if (album) {
 		return `https://tidal.com/browse/album/${album.id}`;
 	}
+	if (!variousArtists && normalizedTitle) {
+		const artistKeys = new Set(artists.map(getWhitespaceArtistMatchKey));
+		artistKeys.delete("");
+		const candidates = new Map(
+			albums
+				.filter(
+					(candidate) =>
+						hasExactTitle(candidate) &&
+						getArtistNames(candidate).some((name) =>
+							artistKeys.has(getWhitespaceArtistMatchKey(name)),
+						),
+				)
+				.map((candidate) => [candidate.id, candidate]),
+		);
+		if (candidates.size === 1) {
+			const [candidate] = candidates.values();
+			return `https://tidal.com/browse/album/${candidate.id}`;
+		}
+	}
 	return undefined;
+};
+
+const searchTitle: SearchFunction = async (metadata) => {
+	const token = await requestToken();
+	const match = await searchQuery(
+		metadata,
+		token,
+		getAlbumSearchQuery(metadata.artist, metadata.title),
+	);
+	if (
+		match !== undefined ||
+		!normalizeSearchText(metadata.artist) ||
+		normalizeSearchText(metadata.artist) !== normalizeSearchText(metadata.title)
+	)
+		return match;
+	return searchQuery(metadata, token, metadata.title);
 };
 
 export const search = withSearchTitleVariants(searchTitle);

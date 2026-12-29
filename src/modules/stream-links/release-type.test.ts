@@ -10,6 +10,9 @@ describe("getReleaseTypeFromPath", () => {
 		expect(getReleaseTypeFromPath("/artist/musicvideo/title")).toBe(
 			"music video",
 		);
+		expect(
+			getReleaseTypeFromPath("/release/additional/whiteweek/whiteweek/"),
+		).toBe("additional releases");
 	});
 
 	test("returns undefined for other or incomplete routes", () => {

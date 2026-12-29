@@ -63,6 +63,29 @@ afterEach(() => {
 });
 
 describe("readSpotifySearchPage", () => {
+	test("finds Whiteweek's instrumental release instead of the vocal release", async () => {
+		const title = "The Diminishing Shine (Instrumental)";
+		const url = "https://open.spotify.com/album/0fbtpsg4ERGxbaqDmO5oBY";
+		setSearchPage([
+			resultLink("The Diminishing Shine", albumUrl, "2025 • Whiteweek"),
+			resultLink(title, albumUrl, "2025 • Another Artist"),
+			resultLink(title, url, "2025 • Whiteweek"),
+		]);
+		await expect(readSpotifySearchPage("Whiteweek", title)).resolves.toBe(url);
+	});
+
+	test("does not substitute the vocal release for the instrumental", async () => {
+		setSearchPage([
+			resultLink("The Diminishing Shine", albumUrl, "2025 • Whiteweek"),
+		]);
+		const pending = readSpotifySearchPage(
+			"Whiteweek",
+			"The Diminishing Shine (Instrumental)",
+		);
+		await vi.advanceTimersByTimeAsync(7_000);
+		await expect(pending).resolves.toBeUndefined();
+	});
+
 	test.each([
 		[1, "55dZo9ylIawSesKlbKCFce"],
 		[2, "4jAxjH6dQRTWggW8T0mrwG"],
