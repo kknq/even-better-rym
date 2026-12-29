@@ -10,6 +10,225 @@ beforeEach(() => {
 	vi.mocked(fetch).mockReset();
 });
 
+const mindFunkAlbum = (
+	artist: string,
+	title = "Dropped",
+	id = "269608612",
+) => ({
+	artist: { name: artist },
+	title,
+	record_type: "album",
+	link: `https://www.deezer.com/album/${id}`,
+});
+
+test("finds Dropped when Deezer separates the artist name", async () => {
+	vi.mocked(fetch).mockImplementation(({ urlParameters }) =>
+		Promise.resolve(
+			JSON.stringify({
+				data:
+					urlParameters?.q === '"MindFunk" "Dropped"'
+						? [
+								mindFunkAlbum("Mind Funk", "Dropped Again", "1"),
+								mindFunkAlbum("Mind Funk"),
+							]
+						: [],
+			}),
+		),
+	);
+	await expect(
+		search({
+			artist: "MindFunk",
+			title: "Dropped",
+			releaseType: "album",
+			serviceRegions: { deezer: "PL" },
+		}),
+	).resolves.toBe("https://www.deezer.com/pl/album/269608612");
+});
+
+test("prefers an exact artist over a whitespace variant on Deezer", async () => {
+	vi.mocked(fetch).mockImplementation(({ urlParameters }) =>
+		Promise.resolve(
+			JSON.stringify({
+				data:
+					urlParameters?.q === '"MindFunk" "Dropped"'
+						? [
+								mindFunkAlbum("Mind Funk"),
+								mindFunkAlbum("MindFunk", "Dropped", "2"),
+							]
+						: [],
+			}),
+		),
+	);
+	await expect(search({ artist: "MindFunk", title: "Dropped" })).resolves.toBe(
+		"https://www.deezer.com/album/2",
+	);
+});
+
+test.each([
+	[
+		mindFunkAlbum("Mind Funk", "Dropped", "1"),
+		mindFunkAlbum("Mind Funk", "Dropped", "2"),
+	],
+	[mindFunkAlbum("Mind Funk", "Dropped Again")],
+	[mindFunkAlbum("Mind Funky")],
+	[{ ...mindFunkAlbum("Mind Funk"), record_type: "single" }],
+])("rejects ambiguous or inexact Deezer whitespace matches", async (...albums) => {
+	vi.mocked(fetch).mockImplementation(({ urlParameters }) =>
+		Promise.resolve(
+			JSON.stringify({
+				data: urlParameters?.q === '"MindFunk" "Dropped"' ? albums : [],
+			}),
+		),
+	);
+	await expect(
+		search({ artist: "MindFunk", title: "Dropped", releaseType: "album" }),
+	).resolves.toBeUndefined();
+});
+
+test("finds The Witcher 3 soundtrack credited to one of the RYM collaborators", async () => {
+	vi.mocked(fetch).mockResolvedValueOnce(
+		JSON.stringify({
+			data: [
+				{
+					title:
+						"The Witcher 3: Wild Hunt - Blood and Wine (Official Soundtrack)",
+					artist: { name: "Marcin Przybyłowicz" },
+					record_type: "album",
+					link: "https://www.deezer.com/album/13195254",
+				},
+				{
+					title:
+						"The Witcher 3: Wild Hunt (Original Game Soundtrack) (Live at Video Game Show 2016)",
+					artist: { name: "Marcin Przybyłowicz" },
+					record_type: "album",
+					link: "https://www.deezer.com/album/51249662",
+				},
+				{
+					title: "The Witcher 3: Wild Hunt (Original Game Soundtrack)",
+					artist: { name: "Another Artist" },
+					record_type: "album",
+					link: "https://www.deezer.com/album/1",
+				},
+				{
+					title: "The Witcher 3: Wild Hunt (Original Game Soundtrack)",
+					artist: { name: "Marcin Przybyłowicz" },
+					record_type: "album",
+					link: "https://www.deezer.com/album/54723492",
+				},
+			],
+		}),
+	);
+	await expect(
+		search({
+			artist: "Marcin Przybyłowicz & Mikolai Stroinski",
+			title: "The Witcher 3: Wild Hunt",
+			releaseType: "album",
+			serviceRegions: { deezer: "PL" },
+		}),
+	).resolves.toBe("https://www.deezer.com/pl/album/54723492");
+});
+
+test("does not substitute a Witcher expansion or live soundtrack", async () => {
+	vi.mocked(fetch).mockResolvedValue(
+		JSON.stringify({
+			data: [
+				{
+					title:
+						"The Witcher 3: Wild Hunt - Hearts of Stone (Original Game Soundtrack)",
+					artist: { name: "Marcin Przybyłowicz" },
+					record_type: "album",
+					link: "https://www.deezer.com/album/11368538",
+				},
+				{
+					title:
+						"The Witcher 3: Wild Hunt (Original Game Soundtrack) (Live at Video Game Show 2016)",
+					artist: { name: "Marcin Przybyłowicz" },
+					record_type: "album",
+					link: "https://www.deezer.com/album/51249662",
+				},
+			],
+		}),
+	);
+	await expect(
+		search({
+			artist: "Marcin Przybyłowicz & Mikolai Stroinski",
+			title: "The Witcher 3: Wild Hunt",
+			releaseType: "album",
+		}),
+	).resolves.toBeUndefined();
+});
+
+test("finds Star Wars Battlefront II with Deezer's colon and soundtrack label", async () => {
+	vi.mocked(fetch).mockImplementation(({ urlParameters }) =>
+		Promise.resolve(
+			JSON.stringify({
+				data:
+					urlParameters?.q === '"Gordy Haab" "Star Wars Battlefront II"'
+						? [
+								{
+									title:
+										"Star Wars: Battlefront III (Original Video Game Soundtrack)",
+									artist: { name: "Gordy Haab" },
+									record_type: "album",
+									link: "https://www.deezer.com/album/1",
+								},
+								{
+									title:
+										"Star Wars: Battlefront II (Original Video Game Soundtrack)",
+									artist: { name: "Another Artist" },
+									record_type: "album",
+									link: "https://www.deezer.com/album/2",
+								},
+								{
+									title:
+										"Star Wars: Battlefront II (Original Video Game Soundtrack)",
+									artist: { name: "Gordy Haab" },
+									record_type: "album",
+									link: "https://www.deezer.com/album/203590112",
+								},
+							]
+						: [],
+			}),
+		),
+	);
+	await expect(
+		search({
+			artist: "Gordy Haab",
+			title: "Star Wars Battlefront II",
+			releaseType: "album",
+			serviceRegions: { deezer: "PL" },
+		}),
+	).resolves.toBe("https://www.deezer.com/pl/album/203590112");
+});
+
+test("finds Whiteweek's Stuck through the free-text fallback", async () => {
+	vi.mocked(fetch).mockImplementation(({ urlParameters }) =>
+		Promise.resolve(
+			JSON.stringify({
+				data:
+					urlParameters?.q === '"Whiteweek" "Stuck."'
+						? [
+								{
+									title: "stuck.",
+									artist: { name: "Whiteweek" },
+									record_type: "single",
+									link: "https://www.deezer.com/album/883683742",
+								},
+							]
+						: [],
+			}),
+		),
+	);
+	await expect(
+		search({
+			artist: "Whiteweek",
+			title: "Stuck.",
+			releaseType: "single",
+			serviceRegions: { deezer: "PL" },
+		}),
+	).resolves.toBe("https://www.deezer.com/pl/album/883683742");
+});
+
 test("finds Midnight Cleaners with Deezer's leading article in the artist credit", async () => {
 	vi.mocked(fetch).mockResolvedValueOnce(
 		JSON.stringify({

@@ -32,6 +32,191 @@ describe("Apple Music search", () => {
 		).resolves.toBe(url);
 	});
 
+	test("finds Whiteweek's additional release when Apple labels it as an EP", async () => {
+		const url = "https://music.apple.com/pl/album/whiteweek-ep/1872986739?uo=4";
+		vi.mocked(fetch).mockResolvedValueOnce(
+			JSON.stringify({
+				results: [
+					{
+						artistName: "Another Artist",
+						collectionName: "Whiteweek - EP",
+						collectionViewUrl: "https://music.apple.com/pl/album/wrong/1",
+					},
+					{
+						artistName: "Whiteweek",
+						collectionName: "Whiteweek II - EP",
+						collectionViewUrl: "https://music.apple.com/pl/album/wrong/2",
+					},
+					{
+						artistName: "Whiteweek",
+						collectionName: "Whiteweek - EP",
+						collectionViewUrl: url,
+					},
+				],
+			}),
+		);
+		await expect(
+			search({
+				artist: "Whiteweek",
+				title: "Whiteweek",
+				releaseType: "additional releases",
+				serviceRegions: { applemusic: "pl" },
+			}),
+		).resolves.toBe(url);
+	});
+
+	test("finds The Diminishing Shine instrumental EP rather than its vocal version", async () => {
+		const url =
+			"https://music.apple.com/pl/album/the-diminishing-shine-instrumental-ep/1874118873?uo=4";
+		vi.mocked(fetch).mockResolvedValueOnce(
+			JSON.stringify({
+				results: [
+					{
+						artistName: "Whiteweek",
+						collectionName: "The Diminishing Shine - EP",
+						collectionViewUrl: "https://music.apple.com/pl/album/vocal/1",
+					},
+					{
+						artistName: "Whiteweek",
+						collectionName: "The Diminishing Shine (Instrumental) - EP",
+						collectionViewUrl: url,
+					},
+				],
+			}),
+		);
+		await expect(
+			search({
+				artist: "Whiteweek",
+				title: "The Diminishing Shine (Instrumental)",
+				releaseType: "additional releases",
+				serviceRegions: { applemusic: "pl" },
+			}),
+		).resolves.toBe(url);
+	});
+
+	test("prefers an exact album title over an EP for an additional release", async () => {
+		const albumUrl = "https://music.apple.com/pl/album/whiteweek/2";
+		vi.mocked(fetch).mockResolvedValueOnce(
+			JSON.stringify({
+				results: [
+					{
+						artistName: "Whiteweek",
+						collectionName: "Whiteweek - EP",
+						collectionViewUrl:
+							"https://music.apple.com/pl/album/whiteweek-ep/1",
+					},
+					{
+						artistName: "Whiteweek",
+						collectionName: "Whiteweek",
+						collectionViewUrl: albumUrl,
+					},
+				],
+			}),
+		);
+		await expect(
+			search({
+				artist: "Whiteweek",
+				title: "Whiteweek",
+				releaseType: "additional releases",
+			}),
+		).resolves.toBe(albumUrl);
+	});
+
+	test("finds Whiteweek's single with Apple's featured artist title", async () => {
+		const url =
+			"https://music.apple.com/pl/album/stuck-feat-jorj1357-single/1870221867?uo=4";
+		vi.mocked(fetch).mockResolvedValueOnce(
+			JSON.stringify({
+				results: [
+					{
+						artistName: "Another Artist",
+						collectionName: "stuck. (feat. jorj1357) - Single",
+						collectionViewUrl: "https://music.apple.com/pl/album/wrong/1",
+					},
+					{
+						artistName: "Whiteweek",
+						collectionName: "stuck. (feat. jorj1357) - Single",
+						collectionViewUrl: url,
+					},
+				],
+			}),
+		);
+		await expect(
+			search({
+				artist: "Whiteweek",
+				title: "Stuck.",
+				releaseType: "single",
+				serviceRegions: { applemusic: "pl" },
+			}),
+		).resolves.toBe(url);
+	});
+
+	test("prefers an exact single title to one with a featured artist", async () => {
+		const url = "https://music.apple.com/pl/album/stuck/2";
+		vi.mocked(fetch).mockResolvedValueOnce(
+			JSON.stringify({
+				results: [
+					{
+						artistName: "Whiteweek",
+						collectionName: "Stuck. (feat. jorj1357) - Single",
+						collectionViewUrl: "https://music.apple.com/pl/album/featured/1",
+					},
+					{
+						artistName: "Whiteweek",
+						collectionName: "Stuck. - Single",
+						collectionViewUrl: url,
+					},
+				],
+			}),
+		);
+		await expect(
+			search({ artist: "Whiteweek", title: "Stuck.", releaseType: "single" }),
+		).resolves.toBe(url);
+	});
+
+	test.each([
+		{
+			title: "Stuck. (feat. jorj1357) [Remix] - Single",
+			artist: "Whiteweek",
+			type: "single",
+		},
+		{
+			title: "Stuck. (feat. jorj1357) - Single",
+			artist: "Another Artist",
+			type: "single",
+		},
+		{
+			title: "Stuck Again (feat. jorj1357) - Single",
+			artist: "Whiteweek",
+			type: "single",
+		},
+		{ title: "Stuck. (feat. ) - Single", artist: "Whiteweek", type: "single" },
+		{
+			title: "Stuck. (feat. jorj1357) - Single",
+			artist: "Whiteweek",
+			type: "album",
+		},
+	] as const)("rejects an unrelated featured single: $title ($artist, $type)", async ({
+		title,
+		artist,
+		type,
+	}) => {
+		vi.mocked(fetch).mockResolvedValue(
+			JSON.stringify({
+				results: [
+					{
+						artistName: artist,
+						collectionName: title,
+						collectionViewUrl: "https://music.apple.com/pl/album/wrong/1",
+					},
+				],
+			}),
+		);
+		await expect(
+			search({ artist: "Whiteweek", title: "Stuck.", releaseType: type }),
+		).resolves.toBeUndefined();
+	});
+
 	test("finds whyhaze's EP from an RYM EP route", async () => {
 		vi.mocked(fetch).mockResolvedValueOnce(
 			JSON.stringify({
@@ -606,6 +791,17 @@ describe("Apple Music search", () => {
 		{ releaseType: "album", collectionName: "Balls - Single", matches: false },
 		{ releaseType: "ep", collectionName: "Balls - Single", matches: true },
 		{ releaseType: "single", collectionName: "Balls - EP", matches: true },
+		{
+			releaseType: "additional releases",
+			collectionName: "Balls - EP",
+			matches: true,
+		},
+		{
+			releaseType: "additional releases",
+			collectionName: "Balls - Single",
+			matches: false,
+		},
+		{ releaseType: "album", collectionName: "Balls - EP", matches: false },
 		{ collectionName: "Balls - EP", matches: false },
 	])("checks release-type suffixes: %j", async ({
 		releaseType,
@@ -645,6 +841,68 @@ describe("Apple Music search", () => {
 			term: title,
 			country: "pl",
 		});
+	});
+
+	test("finds the Cruel Intentions soundtrack instead of an unrelated exact title", async () => {
+		const url =
+			"https://music.apple.com/pl/album/cruel-intentions-music-from-the-original-motion/712767152?uo=4";
+		respond({
+			results: [
+				{
+					...album,
+					collectionName: "Cruel Intentions",
+					artistName: "Simian Mobile Disco",
+					collectionViewUrl: "https://music.apple.com/pl/album/other/943433790",
+				},
+				{
+					...album,
+					collectionName:
+						"Cruel Intentions (Prime Video Original Series Soundtrack)",
+					artistName: "Jeff Cardoni",
+					collectionViewUrl:
+						"https://music.apple.com/pl/album/series/1816017985",
+				},
+				{
+					...album,
+					collectionName:
+						"Cruel Intentions (Music from the Original Motion Picture Soundtrack)",
+					artistName: "Various Artists",
+					collectionViewUrl: url,
+				},
+			],
+		});
+		await expect(
+			search({
+				artist: "Various Artists",
+				title: "Cruel Intentions",
+				serviceRegions: { applemusic: "pl" },
+			}),
+		).resolves.toBe(url);
+	});
+
+	test.each([
+		undefined,
+		"album",
+	] as const)("does not suggest another artist's exact-title album for a compilation (releaseType=%s)", async (releaseType) => {
+		respond(
+			{
+				results: [
+					{
+						...album,
+						artistName: "Simian Mobile Disco",
+						collectionName: "Cruel Intentions",
+					},
+				],
+			},
+			{ results: [] },
+		);
+		await expect(
+			search({
+				artist: "Various Artists",
+				title: "Cruel Intentions",
+				releaseType,
+			}),
+		).resolves.toBeUndefined();
 	});
 
 	test("prefers a Various Artists credit over a title-only performer match", async () => {

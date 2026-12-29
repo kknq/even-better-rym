@@ -3,9 +3,9 @@ import { fetch } from "~/shared/utils/fetch";
 import {
 	getAlbumSearchQuery,
 	getArtistMatchKey,
+	getLooseTitle,
 	getSearchArtists,
 	isAlternateSearchTitle,
-	isCompilationSearchTitle,
 	isEpTitle,
 	isVariousArtists,
 	normalizeSearchTitle,
@@ -19,7 +19,7 @@ type TitleMatch = "exact" | "alternate";
 // Returns how a Qobuz result's title matches the searched one, or undefined if it doesn't.
 const matchTitle = (
 	candidate: string,
-	{ artist, title, releaseType }: SearchMetadata,
+	{ title, releaseType }: SearchMetadata,
 ): TitleMatch | undefined => {
 	if (
 		normalizeSearchTitle(candidate) === normalizeSearchTitle(title) ||
@@ -27,9 +27,10 @@ const matchTitle = (
 	) {
 		return "exact";
 	}
+	const looseTitle = getLooseTitle(title);
 	if (
 		isAlternateSearchTitle(candidate, title) ||
-		(isVariousArtists(artist) && isCompilationSearchTitle(candidate, title))
+		(looseTitle.length > 0 && getLooseTitle(candidate) === looseTitle)
 	) {
 		return "alternate";
 	}
@@ -67,6 +68,7 @@ const matchCard = (
 			(variousArtists && isVariousArtists(candidateArtist))
 		: false;
 	if (candidateArtist && !hasMatchingArtist) return undefined;
+	// Looser title matches require a verified artist.
 	if ((variousArtists || titleMatch === "alternate") && !hasMatchingArtist)
 		return undefined;
 	const trackCount = [...card.querySelectorAll("span")]
@@ -109,6 +111,7 @@ const findResults = (
 		if (
 			match.hasTrackCount ||
 			!metadata.releaseType ||
+			metadata.releaseType === "additional releases" ||
 			metadata.releaseType === "single"
 		)
 			return { exact: match.url, alternate };

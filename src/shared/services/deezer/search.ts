@@ -5,6 +5,7 @@ import {
 	getCompilationSeriesQuery,
 	getSearchArtists,
 	getSearchTitleVariants,
+	getWhitespaceArtistMatchKey,
 	isAlternateSearchTitle,
 	isCompilationSearchTitle,
 	isEpTitle,
@@ -228,6 +229,12 @@ export const search: SearchFunction = async ({
 			results.data?.find(
 				(candidate) =>
 					isMatchingType(candidate) &&
+					hasMatchingCollaborator(candidate) &&
+					isSoundtrackTitle(candidate.title, title),
+			) ??
+			results.data?.find(
+				(candidate) =>
+					isMatchingType(candidate) &&
 					(isMatchingArtist(candidate) || hasMatchingCollaborator(candidate)) &&
 					isAlternateSearchTitle(candidate.title, title),
 			)
@@ -270,5 +277,23 @@ export const search: SearchFunction = async ({
 	);
 	if (match) return toUrl(match.link);
 	const fallback = artistAlbums.ep ?? artistAlbums.expanded;
-	return fallback ? toUrl(fallback.link) : undefined;
+	if (fallback) return toUrl(fallback.link);
+	if (!albumTitle) return undefined;
+	const artistKeys = new Set(
+		getSearchArtists(artist, artistAlias).map(getWhitespaceArtistMatchKey),
+	);
+	artistKeys.delete("");
+	const candidates = new Map(
+		localized.data
+			?.filter(
+				(candidate) =>
+					isMatchingType(candidate) &&
+					normalizeSearchTitle(candidate.title) === albumTitle &&
+					artistKeys.has(getWhitespaceArtistMatchKey(candidate.artist.name)),
+			)
+			.map((candidate) => [candidate.link, candidate]),
+	);
+	if (candidates.size !== 1) return undefined;
+	const [candidate] = candidates.values();
+	return toUrl(candidate.link);
 };

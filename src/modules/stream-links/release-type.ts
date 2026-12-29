@@ -11,6 +11,8 @@ export const getReleaseTypeFromPath = (
 			return type;
 		case "musicvideo":
 			return "music video";
+		case "additional":
+			return "additional releases";
 		default:
 			return undefined;
 	}

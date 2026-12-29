@@ -250,6 +250,8 @@ test.each([
 	"Original Soundtrack",
 	"Official Soundtrack",
 	"Original Motion Picture Soundtrack",
+	"Music from the Original Motion Picture Soundtrack",
+	"Original Game Soundtrack",
 	"Original Video Game Soundtrack",
 ])("recognizes dash-separated soundtrack labels: %s", (label) => {
 	expect(isSoundtrackTitle(`Album - ${label}`, "Album")).toBe(true);
@@ -400,6 +402,40 @@ test.each([
 	"Original Score",
 ])("recognizes shared soundtrack titles: %s", (label) => {
 	expect(isSoundtrackTitle(`Album (${label})`, "Album")).toBe(true);
+});
+
+test("matches soundtrack titles with punctuation differences without changing their words", () => {
+	const title = "Star Wars Battlefront II";
+	expect(
+		isSoundtrackTitle(
+			"Star Wars: Battlefront II (Original Video Game Soundtrack)",
+			title,
+		),
+	).toBe(true);
+	expect(
+		isSoundtrackTitle(
+			"Star Wars: Battlefront II - Original Video Game Soundtrack",
+			title,
+		),
+	).toBe(true);
+	expect(
+		isSoundtrackTitle(
+			"Star Wars: Battlefront III (Original Video Game Soundtrack)",
+			title,
+		),
+	).toBe(false);
+	expect(
+		isSoundtrackTitle(
+			"Star Wars: Battlefront II (Unofficial Video Game Soundtrack)",
+			title,
+		),
+	).toBe(false);
+	expect(
+		isSoundtrackTitle(
+			"Star Wars: Battlefront II (Original Video Game Soundtrack) [Remix]",
+			title,
+		),
+	).toBe(false);
 });
 
 test.each([

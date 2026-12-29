@@ -10,6 +10,7 @@ import {
 	isEpTitle,
 	isExpandedTitle,
 	isReissueTitle,
+	isSoundtrackTitle,
 	isVariousArtists,
 	matchesArtistCollaboration,
 	normalizeSearchText as normalize,
@@ -94,8 +95,27 @@ const searchTitle: SearchFunction = async ({
 				[" - single", " - ep"].includes(
 					getSearchTitleSuffix(collectionTitle, albumTitle),
 				)) ||
-			isEpTitle(collectionTitle, albumTitle, releaseType)
+			isEpTitle(
+				collectionTitle,
+				albumTitle,
+				releaseType === "additional releases" ? "ep" : releaseType,
+			)
 		);
+	};
+	const hasFeaturedSingleTitle = (album: SearchObject["results"][number]) => {
+		if (releaseType !== "single" || !albumTitle || !album.collectionViewUrl)
+			return false;
+		const collectionTitle = normalizeSearchTitle(album.collectionName ?? "");
+		if (
+			!collectionTitle.startsWith(albumTitle) ||
+			!collectionTitle.endsWith(" - single")
+		)
+			return false;
+		const suffix = getSearchTitleSuffix(
+			collectionTitle.slice(0, -" - single".length),
+			albumTitle,
+		);
+		return /^ \((?:feat\.|ft\.|featuring) [^()[\]\s][^()[\]]*\)$/.test(suffix);
 	};
 
 	const findAlbum = (results: SearchObject["results"]) =>
@@ -107,6 +127,9 @@ const searchTitle: SearchFunction = async ({
 		) ??
 		results.find(
 			(album) => hasMatchingArtist(album) && isMatchingAlbum(album),
+		) ??
+		results.find(
+			(album) => hasMatchingArtist(album) && hasFeaturedSingleTitle(album),
 		) ??
 		(variousArtists
 			? results.find(
@@ -122,7 +145,13 @@ const searchTitle: SearchFunction = async ({
 				hasMatchingArtist(album) &&
 				isReissueTitle(album.collectionName ?? "", title),
 		) ??
-		(variousArtists
+		results.find(
+			(album) =>
+				album.collectionViewUrl &&
+				hasMatchingArtist(album) &&
+				isSoundtrackTitle(album.collectionName ?? "", title),
+		) ??
+		(variousArtists && (releaseType === "ep" || releaseType === "single")
 			? results.find(
 					(album) =>
 						normalize(album.artistName ?? "").length > 0 &&

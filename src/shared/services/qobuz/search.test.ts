@@ -63,6 +63,109 @@ const card = (id: string, title: string, artist: string, tracks: number) =>
 		<a href="/us-en/interpreter/artist/1">${artist}</a>
 	</div>`;
 
+test("does not substitute The Diminishing Shine for the instrumental release", async () => {
+	vi.mocked(fetch).mockResolvedValue(
+		`<div id="release-card-list-1">
+			${card("il5h8kt2x281k", "The Diminishing Shine", "Whiteweek", 6)}
+			${card("wrong-artist", "The Diminishing Shine (Instrumental)", "Another Artist", 6)}
+		</div>`,
+	);
+	await expect(
+		search({
+			artist: "Whiteweek",
+			title: "The Diminishing Shine (Instrumental)",
+			releaseType: "additional releases",
+		}),
+	).resolves.toBeUndefined();
+});
+
+test("does not mistake Whiteweek II for Whiteweek's self-titled release", async () => {
+	vi.mocked(fetch).mockResolvedValue(
+		`<div id="release-card-list-1">
+			${card("xa8xktz9iczxa", "Whiteweek II: Goodnight Cybergrind", "Whiteweek", 14)}
+			${card("wrong-artist", "Whiteweek", "Another Artist", 6)}
+		</div>`,
+	);
+	await expect(
+		search({
+			artist: "Whiteweek",
+			title: "Whiteweek",
+			releaseType: "additional releases",
+		}),
+	).resolves.toBeUndefined();
+});
+
+test("keeps the first exact match for an additional release with unknown track count", async () => {
+	vi.mocked(fetch).mockResolvedValueOnce(
+		`<div id="release-card-list-1">
+			<div id="release-card-release-card-list-1-grid-unknown">
+				<a href="/us-en/album/whiteweek/unknown">Whiteweek</a>
+				<a href="/us-en/interpreter/whiteweek/1">Whiteweek</a>
+			</div>
+			${card("later", "Whiteweek", "Whiteweek", 6)}
+		</div>`,
+	);
+	await expect(
+		search({
+			artist: "Whiteweek",
+			title: "Whiteweek",
+			releaseType: "additional releases",
+		}),
+	).resolves.toBe("https://open.qobuz.com/album/unknown");
+});
+
+test("finds Fatboy Slim's album when Qobuz omits the title comma", async () => {
+	vi.mocked(fetch).mockResolvedValue(
+		`<div id="release-card-list-1">
+			${card("wrong-artist", "You've Come A Long Way Baby", "Another Artist", 11)}
+			${card("wrong-title", "You've Come A Long Way Baby Live", "Fatboy Slim", 11)}
+			${card("single", "You've Come A Long Way Baby", "Fatboy Slim", 1)}
+			${card("q8jj7l2yeolhc", "You've Come A Long Way Baby", "Fatboy Slim", 11)}
+		</div>`,
+	);
+	await expect(
+		search({
+			artist: "Fatboy Slim",
+			title: "You've Come a Long Way, Baby",
+			releaseType: "album",
+		}),
+	).resolves.toBe("https://open.qobuz.com/album/q8jj7l2yeolhc");
+});
+
+test("requires a matching artist for punctuation-only title matches", async () => {
+	vi.mocked(fetch).mockResolvedValue(
+		`<div id="release-card-list-1">
+			${card("wrong", "You've Come A Long Way Baby", "Another Artist", 11)}
+			<div id="release-card-release-card-list-1-grid-unknown">
+				<a href="/us-en/album/album/unknown">You've Come A Long Way Baby</a>
+			</div>
+		</div>`,
+	);
+	await expect(
+		search({
+			artist: "Fatboy Slim",
+			title: "You've Come a Long Way, Baby",
+			releaseType: "album",
+		}),
+	).resolves.toBeUndefined();
+});
+
+test("prefers an exact title over a punctuation-only match", async () => {
+	vi.mocked(fetch).mockResolvedValueOnce(
+		`<div id="release-card-list-1">
+			${card("loose", "You've Come A Long Way Baby", "Fatboy Slim", 11)}
+			${card("exact", "You've Come a Long Way, Baby", "Fatboy Slim", 11)}
+		</div>`,
+	);
+	await expect(
+		search({
+			artist: "Fatboy Slim",
+			title: "You've Come a Long Way, Baby",
+			releaseType: "album",
+		}),
+	).resolves.toBe("https://open.qobuz.com/album/exact");
+});
+
 test("selects serpentwithfeet's seven-track Sentinel instead of its single", async () => {
 	vi.mocked(fetch).mockResolvedValueOnce(
 		`<div id="release-card-list-1">
