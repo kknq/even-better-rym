@@ -480,6 +480,16 @@ const resolveRelease = async (id: string): Promise<ResolveData> => {
 		parseFormatText(data, format);
 	}
 
+	// Discogs can mark a video or other physical release as unofficial.
+	// Bootleg/Unauthorized takes precedence over every format-derived type.
+	if (
+		response.formats?.some((item) =>
+			item.descriptions?.includes("Unofficial Release"),
+		)
+	) {
+		data.type = "bootleg";
+	}
+
 	const attributes = new Set(data.attributes);
 	// https://github.com/kknq/even-better-rym/issues/294
 	if (
