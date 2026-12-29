@@ -265,6 +265,12 @@ const sharedManifest = {
 			run_at: "document_start",
 		},
 		{
+			js: ["src/modules/dead-tags/main.ts"],
+			css: ["src/modules/dead-tags/dead-tags.css"],
+			matches: ["*://*.rateyourmusic.com/~*"],
+			run_at: "document_start",
+		},
+		{
 			js: ["src/modules/follow-status/main.ts"],
 			css: ["src/modules/follow-status/follow-status.css"],
 			matches: [

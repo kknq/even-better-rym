@@ -130,6 +130,10 @@ Shuffle your own wishlist from its collection page or your profile's wishlist ta
 
 Lets you edit your favorite artists and other comments directly from your profile page.
 
+### Fix Dead Tags Link
+
+Adds a link to dead tags page in your profile's tags tab.
+
 ---
 
 ### Follow Status
