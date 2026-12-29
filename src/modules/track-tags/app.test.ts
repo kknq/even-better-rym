@@ -481,6 +481,66 @@ describe("track tags", () => {
 		expect(document.querySelectorAll(".ebr-track-tags")).toHaveLength(2);
 	});
 
+	test("skips section headings and matches numbered work references", async () => {
+		const heading = (title: string) =>
+			`<li class="track"><span class="tracklist_num"></span><span class="tracklist_title"><span class="rendered_text"><b>${title}</b></span></span></li>`;
+		const work = `<li class="track"><span class="tracklist_num">2</span><span class="tracklist_title"><span class="rendered_text"><b>Secret Piece</b></span><a class="tracks_work_link work" href="/work/secret-piece/">work</a></span></li>`;
+		document.body.innerHTML = release.replaceAll(
+			track,
+			`${heading("Act I")}${track}${heading("Act II")}${work}`,
+		);
+		const votingPage = page.replace(
+			"</ul>",
+			'<li class="trackselect_btn" id="trackselect_btn_2"><span class="tracknum">2</span> [Work259027] <span class="duration">(3:41)</span></li></ul>',
+		);
+		mocks.fetch.mockImplementation(({ method, body }) =>
+			Promise.resolve(
+				!method
+					? votingPage
+					: new URLSearchParams(body)
+								.get("action")
+								?.startsWith("RefreshGenre2|")
+						? genres
+						: descriptors,
+			),
+		);
+
+		const loading = main();
+		await vi.advanceTimersByTimeAsync(5000);
+		await loading;
+
+		for (const id of ["tracks", "tracks_mobile"]) {
+			const rows = document.querySelectorAll(`#${id} > .track`);
+			expect(
+				Array.from(
+					rows,
+					(row) => row.querySelector(".ebr-track-tags")?.textContent,
+				),
+			).toEqual([undefined, "Rockenergetic", undefined, "Rockenergetic"]);
+		}
+		expect(document.querySelector(".ebr-track-tags-status")?.textContent).toBe(
+			"",
+		);
+		expect(mocks.fetch).toHaveBeenCalledTimes(5);
+	});
+
+	test("does not match a work reference to a different numbered track", async () => {
+		document.body.innerHTML = release.replaceAll(
+			track,
+			`<li class="track"><span class="tracklist_num">2</span><span class="tracklist_title"><span class="rendered_text">Secret Piece</span><a class="work" href="/work/secret-piece/">work</a></span></li>`,
+		);
+		const votingPage = page.replace(" First", " [Work259027]");
+		mocks.fetch.mockResolvedValue(votingPage);
+		vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+		await main();
+
+		expect(mocks.fetch).toHaveBeenCalledTimes(1);
+		expect(
+			document.querySelector(".ebr-track-tags-status")?.textContent,
+		).toContain("does not match");
+	});
+
 	test("loads tags for the original tracks of an issue with a bonus disc", async () => {
 		window.history.replaceState({}, "", "/release/album/artist/example-2/");
 		const numberedTrack = (number: string, title: string) =>
