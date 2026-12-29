@@ -3,6 +3,7 @@ import * as cache from "~/shared/utils/cache";
 import { waitForDocumentReady } from "~/shared/utils/dom";
 import { fetchInPage } from "~/shared/utils/fetch";
 import {
+	type DisplayedTrack,
 	getReleaseScenePaths,
 	matchesTracklist,
 	parseVotingPage,
@@ -22,7 +23,7 @@ const indexCachePrefix = "track-tags.v1";
 const tagsCachePrefix = "track-tags.v3";
 const releaseScenesCachePrefix = "track-tags.release-scenes.v1";
 
-type TrackRow = { title: string; element: HTMLElement };
+type TrackRow = DisplayedTrack & { element: HTMLElement };
 type Context = {
 	albumId: string;
 	rows: TrackRow[];
@@ -41,8 +42,12 @@ function withoutTrailingSlashes(path: string): string {
 
 function getRows(list: Element, includeUnlinked: boolean): TrackRow[] {
 	return Array.from(list.querySelectorAll<HTMLElement>(":scope > li.track"))
-		.map((element) => {
+		.map((element): TrackRow | undefined => {
 			const container = element.querySelector(".tracklist_title");
+			const number = element
+				.querySelector(".tracklist_num")
+				?.textContent?.trim();
+			if (includeUnlinked && number === "") return undefined;
 			const titleElement =
 				container?.querySelector("a.song") ??
 				(includeUnlinked
@@ -55,7 +60,10 @@ function getRows(list: Element, includeUnlinked: boolean): TrackRow[] {
 				rawTitle && container?.querySelector("a.artist")
 					? rawTitle.replace(/^\s*-\s*/, "")
 					: rawTitle;
-			return title ? { title, element } : undefined;
+			const workNumber = container?.querySelector("a.work")
+				? number
+				: undefined;
+			return title ? { title, element, workNumber } : undefined;
 		})
 		.filter((row): row is TrackRow => !!row);
 }
@@ -233,7 +241,9 @@ function validIndex(value: unknown): value is VotingTrack[] {
 				isRecord(track) &&
 				typeof track.id === "string" &&
 				/^[a-zA-Z0-9._-]+$/.test(track.id) &&
-				typeof track.title === "string",
+				typeof track.title === "string" &&
+				(track.workNumber === undefined ||
+					typeof track.workNumber === "string"),
 		)
 	);
 }
@@ -403,9 +413,8 @@ async function getTrackIndex(
 ): Promise<VotingTrack[]> {
 	const key = `${indexCachePrefix}.index.${context.albumId}`;
 	const cached = await cache.get<unknown>(key);
-	const titles = context.rows.map((row) => row.title);
 	const matches = (index: VotingTrack[]) =>
-		matchesTracklist(titles, index, !context.song);
+		matchesTracklist(context.rows, index, !context.song);
 	if (validIndex(cached) && matches(cached)) return cached;
 	const index = (await getVotingPage()).tracks;
 	if (!matches(index)) {

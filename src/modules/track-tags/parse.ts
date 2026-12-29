@@ -4,7 +4,8 @@ export type TrackTags = {
 	secondary: Genre[];
 	descriptors: string[];
 };
-export type VotingTrack = { id: string; title: string };
+export type VotingTrack = { id: string; title: string; workNumber?: string };
+export type DisplayedTrack = { title: string; workNumber?: string };
 
 export function parseVotingPage(html: string): {
 	token: string;
@@ -23,11 +24,16 @@ export function parseVotingPage(html: string): {
 	for (const item of doc.querySelectorAll<HTMLElement>(".trackselect_btn")) {
 		const id = /^trackselect_btn_([a-zA-Z0-9._-]+)$/.exec(item.id)?.[1];
 		if (!id) continue;
+		const number = item.querySelector(".tracknum")?.textContent?.trim();
 		item.querySelector(".tracknum")?.remove();
 		item.querySelector(".duration")?.remove();
 		const title = item.textContent?.trim();
 		if (!title) throw new Error("Could not read a voting track title.");
-		tracks.push({ id, title });
+		tracks.push({
+			id,
+			title,
+			...(/^\[Work\d+]$/.test(title) && number ? { workNumber: number } : {}),
+		});
 	}
 	if (!tracks.length) throw new Error("The voting page has no tracks.");
 	return { token, tracks };
@@ -184,7 +190,7 @@ export function getReleaseScenePaths(doc: Document): string[] {
 }
 
 export function matchesTracklist(
-	displayed: string[],
+	displayed: DisplayedTrack[],
 	voting: VotingTrack[],
 	allowTrailingTracks: boolean,
 ): boolean {
@@ -200,7 +206,11 @@ export function matchesTracklist(
 		displayed.length >= voting.length &&
 		(allowTrailingTracks || displayed.length === voting.length) &&
 		voting.every(
-			(track, index) => normalize(displayed[index]) === normalize(track.title),
+			(track, index) =>
+				normalize(displayed[index].title) === normalize(track.title) ||
+				(!!track.workNumber &&
+					track.workNumber === displayed[index].workNumber &&
+					/^\[Work\d+]$/.test(track.title)),
 		)
 	);
 }
