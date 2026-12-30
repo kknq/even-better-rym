@@ -1,4 +1,4 @@
-import type { ComponentChildren } from "preact";
+import type { ComponentChildren, JSX } from "preact";
 import { createPortal } from "preact/compat";
 import { useId, useState } from "preact/hooks";
 import XIcon from "~/shared/icons/x";
@@ -246,7 +246,7 @@ export function PickerRow({
 type PickerButtonProps = {
 	value: string;
 	title: string;
-	onClick: () => void;
+	onClick: (event: JSX.TargetedMouseEvent<HTMLInputElement>) => void;
 	primary?: boolean;
 	disabled?: boolean;
 	width?: string;
@@ -281,7 +281,8 @@ type SearchButtonProps = {
 	disabled?: boolean;
 	title: string;
 	cancelTitle?: string;
-	onSearch: () => void;
+	// Receives the clicked row, so the RYM search opens beside it.
+	onSearch: (row: Element) => void;
 	onCancel: () => void;
 };
 
@@ -310,7 +311,9 @@ export function SearchButton({
 			width="12em"
 			title={title}
 			primary
-			onClick={onSearch}
+			onClick={(event) =>
+				onSearch(event.currentTarget.closest("tr") ?? event.currentTarget)
+			}
 		/>
 	);
 }

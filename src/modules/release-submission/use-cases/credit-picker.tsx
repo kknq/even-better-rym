@@ -602,10 +602,12 @@ export function CreditPicker({
 									? "Anonymous and Unknown Artist must be credited in plain text"
 									: "Search RYM for this artist, then click a result to credit them"
 							}
-							onSearch={() => {
+							onSearch={(row) => {
 								setUnlinkedAttemptKey(undefined);
 								setActiveKey(credit.key);
-								void startArtistSearch(id, name).catch(reportSubmissionError);
+								void startArtistSearch(id, name, row).catch(
+									reportSubmissionError,
+								);
 							}}
 							onCancel={() => stopSearchingFor(credit.key)}
 						/>

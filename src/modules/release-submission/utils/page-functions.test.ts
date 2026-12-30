@@ -6,6 +6,7 @@ import { runScript } from "~/shared/utils/dom";
 import {
 	addArtistCredit,
 	attachCreditRoleSuggestions,
+	openArtistLinkPopup,
 	updateCreditDetails,
 } from "./page-functions";
 
@@ -14,6 +15,35 @@ vi.mock("~/shared/utils/dom", () => ({ runScript: vi.fn() }));
 afterEach(() => {
 	vi.clearAllMocks();
 	document.body.replaceChildren();
+});
+
+test("opens the artist search beside the clicked row while reporting the panel as its target", async () => {
+	document.body.innerHTML = `
+		<div id="panel"><table><tbody>
+			<tr><td>First</td></tr><tr id="last"><td>Last</td></tr>
+		</tbody></table></div>
+	`;
+	const row = document.querySelector("#last");
+	const page: Record<string, unknown> = { document };
+	page.window = page;
+	const opened: { target?: unknown; targetId?: unknown }[] = [];
+	page.openShortcut = (target: unknown) =>
+		opened.push({ target, targetId: page.ebrShortcutTargetId });
+	vi.mocked(runScript).mockImplementation((script) =>
+		Promise.resolve().then(() => {
+			runInNewContext(script, page);
+		}),
+	);
+
+	await openArtistLinkPopup("panel", row ?? undefined);
+	await openArtistLinkPopup("panel");
+
+	expect(opened).toEqual([
+		{ target: row, targetId: "panel" },
+		{ target: document.querySelector("#panel"), targetId: "panel" },
+	]);
+	expect(row?.hasAttribute("data-ebr-shortcut-position")).toBe(false);
+	expect("ebrShortcutTargetId" in page).toBe(false);
 });
 
 test.each([

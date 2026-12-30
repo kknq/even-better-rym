@@ -1810,6 +1810,7 @@ test("searches using the corrected name and keeps it as the linked credited name
 	expect(startArtistSearch).toHaveBeenCalledExactlyOnceWith(
 		"ebr-suggested-credit-picker",
 		"Matt Redenbo",
+		expect.any(HTMLTableRowElement),
 	);
 	await act(() =>
 		vi.mocked(watchArtistResultClicks).mock.calls.at(-1)?.[0]("12"),

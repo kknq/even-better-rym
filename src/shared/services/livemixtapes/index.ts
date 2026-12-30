@@ -9,5 +9,5 @@ export const LiveMixtapes: Service & Resolvable = {
 	name: "LiveMixtapes",
 	regex: /https?:\/\/.*\.?livemixtapes\.com\/mixtape\/.*/,
 	icon: LiveMixtapesIcon,
-	resolve: withCache("livemixtapes-resolve", resolve),
+	resolve: withCache("livemixtapes-resolve-v3", resolve),
 };

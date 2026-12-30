@@ -366,6 +366,65 @@ test("explicitly adds main artists to ordinary album titles without a new search
 	}
 });
 
+test("writes track artists as text immediately when no release artist is on any track", async () => {
+	document.body.innerHTML = `
+			<div><div id="tracks_simp"><table><tbody><tr id="track_base"></tr></tbody></table></div>
+			<div id="tracks_adv"><textarea id="track_advanced">1|Nasty|\n2|Don't Mind|</textarea></div></div>
+		`;
+	await act(async () => {
+		await injectArtistLinkPicker();
+	});
+	const container = document.querySelector("#tracks_adv")?.nextElementSibling;
+	const readText = () => document.querySelector("textarea")?.value;
+	try {
+		await act(() => {
+			document.dispatchEvent(
+				new CustomEvent("importCompleteEvent", {
+					detail: {
+						data: {
+							artists: ["DJ Host"],
+							tracks: [
+								{ position: "1", title: "Nasty", artists: ["Future"] },
+								{
+									position: "2",
+									title: "Don't Mind",
+									artists: ["Quavo", "PartyNextDoor"],
+								},
+							],
+						},
+						options: { fillFields: { tracks: true } },
+					},
+				}),
+			);
+		});
+		await vi.waitFor(() =>
+			expect(readText()).toBe(
+				"1|Future - Nasty|\n2|Quavo & PartyNextDoor - Don't Mind|",
+			),
+		);
+		await act(() => {
+			document
+				.querySelector<HTMLInputElement>('input[value="Find on RYM"]')
+				?.click();
+		});
+		await act(() => {
+			vi.mocked(watchArtistResultClicks).mock.calls.at(-1)?.[0](
+				"537944",
+				"Future",
+			);
+		});
+		await vi.waitFor(() =>
+			expect(readText()).toBe(
+				"1|[Artist537944] - Nasty|\n2|Quavo & PartyNextDoor - Don't Mind|",
+			),
+		);
+	} finally {
+		await act(async () => await waitForTracklistEdits());
+		if (container) render(null, container);
+		document.body.replaceChildren();
+	}
+});
+
 test("selecting a track artist does not search for the next one", async () => {
 	const associated = vi.fn(
 		(event: CustomEvent<{ name: string; artistId: string }>) => event.detail,
@@ -406,7 +465,11 @@ test("selecting a track artist does not search for the next one", async () => {
 		expect(startArtistSearch).toHaveBeenCalledExactlyOnceWith(
 			"ebr-artist-link-picker",
 			"First artist",
+			expect.any(HTMLTableRowElement),
 		);
+		expect(
+			vi.mocked(startArtistSearch).mock.calls[0]?.[2]?.textContent,
+		).toContain("First artist");
 		await act(() => {
 			vi.mocked(watchArtistResultClicks).mock.calls.at(-1)?.[0](
 				"123",

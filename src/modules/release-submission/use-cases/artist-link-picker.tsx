@@ -6,6 +6,7 @@ import type { ResolveData } from "~/shared/services/types";
 import { waitForElement } from "~/shared/utils/dom";
 
 import { buildArtistToken } from "../utils/artist-shortcuts";
+import { releaseArtistsAppearOnTracks } from "../utils/guest-credits";
 import { closeShortcutPopup } from "../utils/page-functions";
 import type { ReleaseArtistLabels } from "../utils/release-artist-links";
 import {
@@ -100,7 +101,9 @@ function getPickerSession(
 		tracks,
 		names,
 		automatic,
-		variousArtists: isVariousArtistsRelease(releaseArtists),
+		variousArtists:
+			isVariousArtistsRelease(releaseArtists) ||
+			!releaseArtistsAppearOnTracks(tracks, releaseArtists),
 	};
 }
 
@@ -251,9 +254,9 @@ function TrackPickerPanel({
 			void closeShortcutPopup().catch(reportSubmissionError);
 		}
 	};
-	const handleLink = (name: string) => {
+	const handleLink = (name: string, row: Element) => {
 		setActiveName(name);
-		void startArtistSearch(PICKER_ID, name).catch(reportSubmissionError);
+		void startArtistSearch(PICKER_ID, name, row).catch(reportSubmissionError);
 	};
 	const handleAddToTitles = (name: string) => {
 		const choice = choices.get(name);
@@ -342,7 +345,7 @@ function TrackPickerPanel({
 						active={name === activeName}
 						hasLink={parseArtistTokenId(labels.get(name) ?? "") !== undefined}
 						title="Search RYM for this artist, then click a result to link them in track titles"
-						onSearch={() => handleLink(name)}
+						onSearch={(row) => handleLink(name, row)}
 						onCancel={() => {
 							setActiveName(undefined);
 							void closeShortcutPopup().catch(reportSubmissionError);
