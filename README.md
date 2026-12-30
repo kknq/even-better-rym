@@ -42,7 +42,7 @@ Adds a summary between the rating distribution and rating trend on release pages
 
 ### Cover-Based Release Themes (beta)
 
-Uses a release's cover-art color palette to theme its page, keeping white backgrounds in light mode while coloring shaded areas and controls. Disabled by default; enable it from the extension popup.
+Uses a release's cover-art color palette to theme its page. Disabled by default, enable it from the extension popup.
 
 ---
 

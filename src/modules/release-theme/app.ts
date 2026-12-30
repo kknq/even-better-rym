@@ -1,6 +1,14 @@
+import {
+	type CoverAccent,
+	contrast,
+	createDarkReleasePalette,
+	createLightReleasePalette,
+	extractCoverAccent,
+	needsCoverAccent,
+	type RGB,
+	softenLightBackground,
+} from "./palette";
 import { getBackgroundMode, type ReleaseBackgroundMode } from "./settings";
-
-type RGB = [number, number, number];
 
 const parseColor = (value: string): RGB | undefined => {
 	const hexMatch = /^#([0-9a-f]{6})$/i.exec(value);
@@ -46,31 +54,11 @@ const boostSaturation = ([red, green, blue]: RGB): RGB => {
 	return [boost(red), boost(green), boost(blue)];
 };
 
-const getRelativeLuminance = ([red, green, blue]: RGB): number => {
-	const linearize = (channel: number): number => {
-		const value = channel / 255;
-		return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-	};
-	return (
-		0.2126 * linearize(red) +
-		0.7152 * linearize(green) +
-		0.0722 * linearize(blue)
-	);
-};
-
 const mix = (base: RGB, accent: RGB, amount: number): RGB => [
 	Math.round(base[0] * (1 - amount) + accent[0] * amount),
 	Math.round(base[1] * (1 - amount) + accent[1] * amount),
 	Math.round(base[2] * (1 - amount) + accent[2] * amount),
 ];
-
-const contrast = (first: RGB, second: RGB): number => {
-	const luminances = [
-		getRelativeLuminance(first),
-		getRelativeLuminance(second),
-	];
-	return (Math.max(...luminances) + 0.05) / (Math.min(...luminances) + 0.05);
-};
 
 const contrastingColor = (color: RGB, backgrounds: RGB[], toward: RGB): RGB => {
 	for (let step = 0; step <= 100; step++) {
@@ -82,34 +70,6 @@ const contrastingColor = (color: RGB, backgrounds: RGB[], toward: RGB): RGB => {
 		}
 	}
 	return toward;
-};
-
-const trackTagContrast = 2.5;
-
-const trackTagColors = (
-	link: RGB,
-	backgrounds: RGB[],
-	dark: boolean,
-): { genre: RGB; descriptor: RGB } => {
-	const foreground: RGB = dark ? [255, 255, 255] : [0, 0, 0];
-	const background: RGB = dark ? [0, 0, 0] : [255, 255, 255];
-	const readable = (color: RGB) =>
-		backgrounds.every((surface) => contrast(color, surface) >= 4.5);
-	// Descriptors use the softest readable shade; genres move toward stronger
-	// contrast until the two are clearly distinguishable.
-	let descriptor = link;
-	for (let step = 1; step <= 100; step++) {
-		const candidate = mix(link, background, step / 100);
-		if (!readable(candidate)) break;
-		descriptor = candidate;
-	}
-	for (let step = 0; step <= 100; step++) {
-		const genre = mix(link, foreground, step / 100);
-		if (contrast(genre, descriptor) >= trackTagContrast) {
-			return { genre, descriptor };
-		}
-	}
-	return { genre: foreground, descriptor };
 };
 
 const colorDistance = (first: RGB, second: RGB): number =>
@@ -143,101 +103,79 @@ const friendBackground = (
 	return fallback;
 };
 
-export const createReleasePalette = (accent: RGB): Record<string, string> => {
-	const black: RGB = [0, 0, 0];
+export const createReleasePalette = (
+	accent: RGB,
+	dark = createDarkReleasePalette([accent]),
+	light = createLightReleasePalette([accent]),
+): Record<string, string> => {
 	const white: RGB = [255, 255, 255];
-	const lightSurface = white;
-	const lightRaised = mix([238, 240, 239], accent, 0.15);
-	const lightCanvas = white;
-	const lightIssues = mix([250, 250, 250], accent, 0.025);
-	const lightReleaseView = mix([242, 242, 242], accent, 0.04);
-	const lightReleaseViewHover = mix([234, 234, 234], accent, 0.05);
-	const controlBackground = lightRaised;
-	const controlHover = mix([235, 238, 237], accent, 0.2);
-	const darkSurface = mix([18, 22, 24], accent, 0.16);
-	const darkRaised = mix([33, 38, 40], accent, 0.2);
-	const darkCanvas = mix([12, 16, 18], accent, 0.12);
-	const lightBackgrounds = [
-		lightSurface,
-		lightRaised,
-		lightCanvas,
-		lightIssues,
-		lightReleaseView,
-		lightReleaseViewHover,
-	];
-	const darkBackgrounds = [darkSurface, darkRaised, darkCanvas];
-	const lightInk = mix(black, accent, 0.2);
-	const darkInk = mix(white, accent, 0.16);
-	const lightMuted = contrastingColor(
-		mix(lightInk, controlBackground, 0.4),
-		lightBackgrounds,
-		black,
-	);
-	const darkMuted = contrastingColor(
-		mix(darkInk, darkRaised, 0.3),
-		darkBackgrounds,
+	const footerAccent = light.accent;
+	const footerSurface = mix([18, 22, 24], footerAccent, 0.16);
+	const footerRaised = mix([33, 38, 40], footerAccent, 0.2);
+	const footerCanvas = mix([12, 16, 18], footerAccent, 0.12);
+	const footerBackgrounds = [footerSurface, footerRaised, footerCanvas];
+	const darkBackgrounds = [dark.surface, dark.raised, dark.canvas];
+	const footerInk = mix(white, footerAccent, 0.16);
+	const footerMuted = contrastingColor(
+		mix(footerInk, footerRaised, 0.3),
+		footerBackgrounds,
 		white,
-	);
-	const lightLink = contrastingColor(accent, lightBackgrounds, black);
-	const darkLink = contrastingColor(accent, darkBackgrounds, white);
-	const lightTrackTags = trackTagColors(lightLink, lightBackgrounds, false);
-	const darkTrackTags = trackTagColors(darkLink, darkBackgrounds, true);
-	const lightFriend = friendBackground(
-		accent,
-		lightRaised,
-		[lightSurface, lightRaised],
-		lightInk,
-		black,
 	);
 	const darkFriend = friendBackground(
-		accent,
-		darkRaised,
-		[darkSurface, darkRaised],
-		darkInk,
-		white,
-	);
-	const lightFriendText = contrastingColor(
-		boostSaturation(accent),
-		lightBackgrounds,
-		black,
-	);
-	const darkFriendText = contrastingColor(
-		boostSaturation(accent),
-		darkBackgrounds,
+		dark.surfaceIsAccent ? dark.link : dark.muted,
+		dark.raised,
+		[dark.surface, dark.raised],
+		dark.ink,
 		white,
 	);
 	const colors: Record<string, RGB> = {
-		accent,
-		button: contrastingColor(accent, [white], black),
-		"control-background": controlBackground,
-		"control-hover": controlHover,
-		"light-surface": lightSurface,
-		"light-raised": lightRaised,
-		"light-canvas": lightCanvas,
-		"light-issues": lightIssues,
-		"light-release-view": lightReleaseView,
-		"light-release-view-hover": lightReleaseViewHover,
-		"light-ink": lightInk,
-		"light-muted": lightMuted,
-		"light-link": lightLink,
-		"light-track-genre": lightTrackTags.genre,
-		"light-descriptor": lightTrackTags.descriptor,
-		"light-friend": lightFriend,
-		"light-friend-link": contrastingColor(lightLink, [lightFriend], black),
-		"light-friend-muted": contrastingColor(lightMuted, [lightFriend], black),
-		"light-friend-text": lightFriendText,
-		"dark-surface": darkSurface,
-		"dark-raised": darkRaised,
-		"dark-canvas": darkCanvas,
-		"dark-ink": darkInk,
-		"dark-muted": darkMuted,
-		"dark-link": darkLink,
-		"dark-track-genre": darkTrackTags.genre,
-		"dark-descriptor": darkTrackTags.descriptor,
+		accent: light.accent,
+		button: light.button,
+		"control-background": light.control,
+		"control-hover": light.controlHover,
+		"light-surface": white,
+		"light-raised": light.raised,
+		"light-canvas": white,
+		"light-issues": light.issues,
+		"light-release-view": light.releaseView,
+		"light-release-view-hover": light.releaseViewHover,
+		"light-ink": light.ink,
+		"light-muted": light.muted,
+		"light-link": light.link,
+		"light-track-genre": light.genre,
+		"light-descriptor": light.descriptor,
+		"light-friend": light.friend,
+		"light-friend-link": light.friendLink,
+		"light-friend-muted": light.friendMuted,
+		"light-friend-text": light.friendText,
+		"light-footer-surface": footerSurface,
+		"light-footer-raised": footerRaised,
+		"light-footer-ink": footerInk,
+		"light-footer-muted": footerMuted,
+		"light-footer-link": contrastingColor(
+			footerAccent,
+			footerBackgrounds,
+			white,
+		),
+		"dark-surface": dark.surface,
+		"dark-raised": dark.raised,
+		"dark-canvas": dark.canvas,
+		"dark-ink": dark.ink,
+		"dark-muted": dark.muted,
+		"dark-link": dark.link,
+		"dark-track-genre": dark.genre,
+		"dark-descriptor": dark.descriptor,
+		"dark-button": dark.button,
+		"dark-control-background": dark.control,
+		"dark-control-hover": dark.controlHover,
 		"dark-friend": darkFriend,
-		"dark-friend-link": contrastingColor(darkLink, [darkFriend], white),
-		"dark-friend-muted": contrastingColor(darkMuted, [darkFriend], white),
-		"dark-friend-text": darkFriendText,
+		"dark-friend-link": contrastingColor(dark.link, [darkFriend], white),
+		"dark-friend-muted": contrastingColor(dark.muted, [darkFriend], white),
+		"dark-friend-text": contrastingColor(
+			boostSaturation(dark.link),
+			darkBackgrounds,
+			white,
+		),
 	};
 	return Object.fromEntries(
 		Object.entries(colors).map(([key, color]) => [key, toHex(color)]),
@@ -291,9 +229,15 @@ const createSeededRandom = (value: string): (() => number) => {
 	};
 };
 
-const createBackgroundGradient = (colors: RGB[], identity: string): string => {
-	const palette = colors.map(boostSaturation);
-	const hexColors = palette.map(toHex);
+// Mirrored color band with seeded blooms near the edges, so each release keeps
+// the same layout in both light and dark mode.
+const createBackgroundGradient = (
+	bandColors: RGB[],
+	bloomColors: RGB[],
+	identity: string,
+	bloomAlpha: number,
+): string => {
+	const hexColors = bandColors.map(toHex);
 	const lastIndex = Math.max(hexColors.length - 1, 1);
 	const stops = [
 		...hexColors.map((color, index) => `${color} ${(index / lastIndex) * 50}%`),
@@ -305,7 +249,6 @@ const createBackgroundGradient = (colors: RGB[], identity: string): string => {
 			),
 	];
 	const layers: string[] = [];
-	const bloomColors = palette.slice(1);
 	if (bloomColors.length > 0) {
 		const dropsPerSide = 6;
 		const random = createSeededRandom(identity);
@@ -322,7 +265,7 @@ const createBackgroundGradient = (colors: RGB[], identity: string): string => {
 			const rgba = (alpha: number): string =>
 				`rgba(${red}, ${green}, ${blue}, ${alpha})`;
 			layers.push(
-				`radial-gradient(ellipse ${width.toFixed(1)}vw ${height.toFixed(1)}vh at ${position}, ${rgba(0.65)} 0%, ${rgba(0)} 100%)`,
+				`radial-gradient(ellipse ${width.toFixed(1)}vw ${height.toFixed(1)}vh at ${position}, ${rgba(bloomAlpha)} 0%, ${rgba(0)} 100%)`,
 			);
 		}
 	}
@@ -333,23 +276,45 @@ const createBackgroundGradient = (colors: RGB[], identity: string): string => {
 export const applyReleaseTheme = (
 	doc: Document = document,
 	backgroundMode: ReleaseBackgroundMode = "gradient",
+	coverAccent?: CoverAccent,
 ): boolean => {
 	const colors = getPaletteColors(doc);
 	const color = colors[0];
 	if (!color) return false;
 
 	const root = doc.documentElement;
-	for (const [key, value] of Object.entries(createReleasePalette(color))) {
+	const dark = createDarkReleasePalette(colors, coverAccent);
+	const light = createLightReleasePalette(colors, coverAccent);
+	for (const [key, value] of Object.entries(
+		createReleasePalette(color, dark, light),
+	)) {
 		root.style.setProperty(`--ebr-release-theme-${key}`, value);
 	}
 	root.classList.add("ebr-release-theme");
 	if (backgroundMode === "gradient") {
+		const identity = getReleaseIdentity(doc);
+		const lightColors = light.gradient.map(boostSaturation);
 		root.style.setProperty(
 			"--ebr-release-theme-background-gradient",
-			createBackgroundGradient(colors, getReleaseIdentity(doc)),
+			createBackgroundGradient(
+				light.gradientStops,
+				lightColors.slice(1).map((rgb) => softenLightBackground(rgb, 0.86)),
+				identity,
+				0.55,
+			),
+		);
+		root.style.setProperty(
+			"--ebr-release-theme-dark-background-gradient",
+			createBackgroundGradient(
+				dark.gradientStops,
+				dark.gradientBlooms,
+				identity,
+				0.55,
+			),
 		);
 	} else {
 		root.style.removeProperty("--ebr-release-theme-background-gradient");
+		root.style.removeProperty("--ebr-release-theme-dark-background-gradient");
 	}
 	root.classList.toggle(
 		"ebr-release-theme-background-gradient",
@@ -358,10 +323,15 @@ export const applyReleaseTheme = (
 	if (backgroundMode === "solid") {
 		root.style.setProperty(
 			"--ebr-release-theme-background-solid",
-			toHex(boostSaturation(color)),
+			toHex(softenLightBackground(boostSaturation(light.gradient[0]))),
+		);
+		root.style.setProperty(
+			"--ebr-release-theme-dark-background-solid",
+			toHex(dark.solid),
 		);
 	} else {
 		root.style.removeProperty("--ebr-release-theme-background-solid");
+		root.style.removeProperty("--ebr-release-theme-dark-background-solid");
 	}
 	root.classList.toggle(
 		"ebr-release-theme-background-solid",
@@ -370,12 +340,65 @@ export const applyReleaseTheme = (
 	return true;
 };
 
+const readCoverAccent = async (doc: Document) => {
+	const cover = doc.querySelector<HTMLImageElement>(
+		"#page_release .release_page [class^='coverart_'] img",
+	);
+	if (!cover || (!cover.currentSrc && !cover.getAttribute("src")))
+		return undefined;
+	const url = new URL(cover.currentSrc || cover.src);
+	let image = cover;
+	if (url.origin !== doc.location?.origin) {
+		if (url.origin !== "https://cdn.sonemic.net") return undefined;
+		image = doc.createElement("img");
+		image.crossOrigin = "anonymous";
+		image.src = url.href;
+	}
+	await image.decode();
+	const canvas = doc.createElement("canvas");
+	canvas.width = 64;
+	canvas.height = 64;
+	const context = canvas.getContext("2d");
+	if (!context) return undefined;
+	context.drawImage(image, 0, 0, canvas.width, canvas.height);
+	return extractCoverAccent(
+		context.getImageData(0, 0, canvas.width, canvas.height).data,
+	);
+};
+
+const enhanceWithCoverAccent = (doc: Document, mode: ReleaseBackgroundMode) => {
+	if (!needsCoverAccent(getPaletteColors(doc))) return;
+	const sample = () => {
+		void readCoverAccent(doc)
+			.then((accent) => {
+				if (accent && needsCoverAccent(getPaletteColors(doc))) {
+					applyReleaseTheme(doc, mode, accent);
+				}
+			})
+			.catch((error: unknown) => {
+				console.warn(
+					"EvenBetterRYM: could not sample release cover colors",
+					error,
+				);
+			});
+	};
+	if (doc.readyState === "loading") {
+		doc.addEventListener("DOMContentLoaded", sample, { once: true });
+	} else {
+		sample();
+	}
+};
+
 export const main = (): void => {
 	if (document.documentElement.id !== "page_release") return;
 
 	void getBackgroundMode()
 		.then((backgroundMode) => {
-			const applyTheme = () => applyReleaseTheme(document, backgroundMode);
+			const applyTheme = () => {
+				if (!applyReleaseTheme(document, backgroundMode)) return false;
+				enhanceWithCoverAccent(document, backgroundMode);
+				return true;
+			};
 			const observer = new MutationObserver(() => {
 				if (applyTheme()) observer.disconnect();
 			});

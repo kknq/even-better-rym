@@ -77,7 +77,7 @@ export function ReleaseThemeView({
 		<main style={styles.list}>
 			<p>
 				Choose how the cover-based release theme displays the page background.
-				The mirrored palette gradient is selected by default.
+				Background colors are softened in both light and dark mode.
 			</p>
 			<div style={styles.card}>
 				<label style={styles.selectRow}>
@@ -93,10 +93,8 @@ export function ReleaseThemeView({
 						value={backgroundMode}
 					>
 						<option value="original">Original cover background</option>
-						<option value="gradient">
-							Mirrored palette gradient with album-specific blooms
-						</option>
-						<option value="solid">Solid color (first palette swatch)</option>
+						<option value="gradient">Cover palette gradient (default)</option>
+						<option value="solid">Solid cover color</option>
 					</select>
 				</label>
 			</div>

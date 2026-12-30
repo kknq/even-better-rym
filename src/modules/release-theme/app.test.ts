@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test, vi } from "vitest";
 import { applyReleaseTheme, createReleasePalette } from "./app";
+import { extractCoverAccent } from "./palette";
 
 vi.mock("./settings", () => ({ getBackgroundMode: vi.fn() }));
 
@@ -27,6 +28,18 @@ const contrast = (first: string, second: string): number => {
 	return (Math.max(...values) + 0.05) / (Math.min(...values) + 0.05);
 };
 
+const releaseDocument = (...swatches: string[]): Document => {
+	const doc = document.implementation.createHTMLDocument();
+	doc.documentElement.id = "page_release";
+	doc.body.innerHTML = `<div class="release_page"><table class="color_bar"><tr>${swatches
+		.map((swatch) => `<td style="background-color: ${swatch}"></td>`)
+		.join("")}</tr></table></div>`;
+	return doc;
+};
+
+const token = (doc: Document, key: string): string =>
+	doc.documentElement.style.getPropertyValue(`--ebr-release-theme-${key}`);
+
 describe("release theme descriptor colors", () => {
 	test.each([
 		[0, 0, 0],
@@ -45,9 +58,7 @@ describe("release theme descriptor colors", () => {
 		for (const theme of ["light", "dark"]) {
 			const color = palette[`${theme}-descriptor`];
 			const genre = palette[`${theme}-track-genre`];
-			expect(contrast(color, genre)).toBeGreaterThanOrEqual(
-				theme === "light" ? 2.5 : 1.75,
-			);
+			expect(contrast(color, genre)).toBeGreaterThanOrEqual(2.5);
 			const surfaces = ["surface", "raised", "canvas"];
 			if (theme === "light") {
 				surfaces.push("issues", "release-view", "release-view-hover");
@@ -91,14 +102,30 @@ describe("release theme descriptor colors", () => {
 					for (const theme of ["light", "dark"]) {
 						const genre = palette[`${theme}-track-genre`];
 						const descriptor = palette[`${theme}-descriptor`];
-						expect(contrast(genre, descriptor)).toBeGreaterThanOrEqual(
-							theme === "light" ? 2.5 : 1.75,
-						);
+						expect(contrast(genre, descriptor)).toBeGreaterThanOrEqual(2.5);
 						for (const surface of ["surface", "raised", "canvas"]) {
 							expect(
 								contrast(descriptor, palette[`${theme}-${surface}`]),
 							).toBeGreaterThanOrEqual(4.5);
 						}
+					}
+					for (const surface of ["surface", "raised", "canvas"]) {
+						for (const foreground of ["ink", "muted", "link", "track-genre"]) {
+							expect(
+								contrast(
+									palette[`dark-${foreground}`],
+									palette[`dark-${surface}`],
+								),
+							).toBeGreaterThanOrEqual(4.5);
+						}
+					}
+					expect(
+						contrast("#ffffff", palette["dark-button"]),
+					).toBeGreaterThanOrEqual(4.5);
+					for (const control of ["background", "hover"]) {
+						expect(
+							contrast(palette["dark-ink"], palette[`dark-control-${control}`]),
+						).toBeGreaterThanOrEqual(4.5);
 					}
 				}
 			}
@@ -210,7 +237,7 @@ describe("release theme descriptor colors", () => {
 			const matched = matching(selector);
 			expect(matched.some((rule) => rule.style.boxShadow)).toBe(false);
 			expect(matched.at(-1)?.style.backgroundColor).toBe(
-				"var(--ebr-release-theme-light-friend)",
+				"var(--ebr-theme-friend)",
 			);
 		}
 		for (const selector of [".catalog_header", ".review_header"]) {
@@ -221,5 +248,232 @@ describe("release theme descriptor colors", () => {
 			).toBe(true);
 		}
 		style.remove();
+	});
+});
+
+describe("dark release palettes", () => {
+	test("uses the first colorful swatch in both modes", () => {
+		const doc = releaseDocument("#c0bfba", "#c05878", "#ff7700");
+		applyReleaseTheme(doc, "solid");
+
+		expect(token(doc, "light-link")).toBe(
+			createReleasePalette([192, 88, 120])["light-link"],
+		);
+		expect(token(doc, "dark-link")).toBe(
+			createReleasePalette([192, 88, 120])["dark-link"],
+		);
+		expect(luminance(token(doc, "background-solid"))).toBeGreaterThan(0.25);
+		expect(luminance(token(doc, "dark-background-solid"))).toBeLessThan(0.035);
+	});
+
+	test("uses cover accents only as a fallback and keeps the original backdrop available", () => {
+		const cover = extractCoverAccent(
+			new Uint8ClampedArray([20, 100, 220, 255]),
+		);
+		const doc = releaseDocument("#7a7a7a", "#cccccc");
+		applyReleaseTheme(doc);
+		const lightGradient = token(doc, "background-gradient");
+		const neutral = token(doc, "dark-link");
+		applyReleaseTheme(doc, "gradient", cover);
+		expect(token(doc, "dark-link")).not.toBe(neutral);
+		expect(token(doc, "background-gradient")).not.toBe(lightGradient);
+		const backdrop = token(doc, "dark-background-gradient");
+		const backdropColors = [
+			...(backdrop.match(/#[0-9a-f]{6}/g) ?? []),
+			...[...backdrop.matchAll(/rgba\((\d+), (\d+), (\d+), 0\.55\)/g)].map(
+				(match) =>
+					`#${match
+						.slice(1, 4)
+						.map((channel) => Number(channel).toString(16).padStart(2, "0"))
+						.join("")}`,
+			),
+		];
+		expect(backdrop).toContain("linear-gradient(to right");
+		expect(backdropColors.length).toBeGreaterThan(4);
+		expect(Math.max(...backdropColors.map(luminance))).toBeLessThan(0.07);
+		doc.querySelector("td")!.style.backgroundColor = "#cb1b21";
+		applyReleaseTheme(doc, "original", cover);
+		expect(token(doc, "dark-link")).toBe(
+			createReleasePalette([203, 27, 33])["dark-link"],
+		);
+		expect(token(doc, "dark-background-gradient")).toBe("");
+		expect(
+			doc.documentElement.classList.contains(
+				"ebr-release-theme-background-gradient",
+			),
+		).toBe(false);
+	});
+
+	test("keeps surfaces neutral in both modes when the cover color covers only small details", () => {
+		const pixels = (share: number) =>
+			new Uint8ClampedArray(
+				Array.from({ length: 100 }, (_, index) =>
+					index < share ? [200, 30, 30, 255] : [20, 20, 20, 255],
+				).flat(),
+			);
+		const isGray = (hex: string) =>
+			new Set(hex.slice(1).match(/../g)).size === 1;
+		const doc = releaseDocument("#7a7a7a", "#cccccc");
+		applyReleaseTheme(doc, "gradient", extractCoverAccent(pixels(8)));
+		expect(isGray(token(doc, "light-raised"))).toBe(true);
+		expect(isGray(token(doc, "light-link"))).toBe(false);
+		expect(isGray(token(doc, "button"))).toBe(false);
+		expect(isGray(token(doc, "control-background"))).toBe(false);
+		expect(isGray(token(doc, "dark-control-background"))).toBe(false);
+		for (const key of ["dark-surface", "dark-raised", "dark-friend"]) {
+			expect(isGray(token(doc, key))).toBe(true);
+		}
+		expect(isGray(token(doc, "dark-link"))).toBe(false);
+		expect(isGray(token(doc, "dark-button"))).toBe(false);
+		expect(token(doc, "dark-background-gradient")).not.toMatch(
+			/#(?!([0-9a-f]{2})\1\1)[0-9a-f]{6}/,
+		);
+		applyReleaseTheme(doc, "gradient", extractCoverAccent(pixels(40)));
+		expect(isGray(token(doc, "light-raised"))).toBe(false);
+		expect(isGray(token(doc, "dark-surface"))).toBe(false);
+	});
+
+	test("tints surfaces with a muted first swatch when a later accent is weak", () => {
+		const channels = (key: string) =>
+			token(doc, key)
+				.slice(1)
+				.match(/../g)!
+				.map((channel) => Number.parseInt(channel, 16));
+		// Beige first swatch, dusty pink third swatch (as on Платина's Король).
+		const doc = releaseDocument("#b9a493", "#827f80", "#c98a90");
+		applyReleaseTheme(doc);
+		const [linkRed, linkGreen, linkBlue] = channels("light-link");
+		// The link keeps the dusty pink accent: blue sits above green.
+		expect(linkRed).toBeGreaterThan(linkBlue);
+		expect(linkBlue).toBeGreaterThan(linkGreen);
+		for (const key of [
+			"light-raised",
+			"control-background",
+			"light-friend",
+			"dark-surface",
+		]) {
+			const [red, green, blue] = channels(key);
+			// Beige: green sits between red and blue rather than below blue (pink).
+			expect(red).toBeGreaterThan(green);
+			expect(green).toBeGreaterThan(blue);
+		}
+	});
+
+	test("removes RYM's tinted backdrop overlay only behind dark theme backdrops", () => {
+		const doc = document.implementation.createHTMLDocument();
+		doc.documentElement.id = "page_release";
+		doc.body.id = "page_body";
+		doc.body.className = "has_background_image";
+		doc.body.innerHTML = '<div id="content_wrapper_outer"></div>';
+		const style = document.createElement("style");
+		style.textContent = readFileSync(
+			"src/modules/release-theme/release-theme.css",
+			"utf8",
+		);
+		document.head.append(style);
+		const overlayRules = [...style.sheet!.cssRules].filter(
+			(rule): rule is CSSStyleRule =>
+				rule instanceof CSSStyleRule &&
+				rule.selectorText.includes("#content_wrapper_outer"),
+		);
+		const cleared = (classes: string) => {
+			doc.documentElement.className = classes;
+			const overlay = doc.getElementById("content_wrapper_outer")!;
+			return overlayRules.some(
+				(rule) =>
+					overlay.matches(rule.selectorText) &&
+					rule.style.background === "transparent",
+			);
+		};
+		expect(
+			cleared(
+				"ebr-release-theme ebr-release-theme-background-gradient theme_eve",
+			),
+		).toBe(true);
+		expect(
+			cleared(
+				"ebr-release-theme ebr-release-theme-background-solid theme_night",
+			),
+		).toBe(true);
+		expect(cleared("ebr-release-theme theme_eve")).toBe(false);
+		expect(
+			cleared(
+				"ebr-release-theme ebr-release-theme-background-gradient theme_day",
+			),
+		).toBe(false);
+		style.remove();
+	});
+
+	test("tints gray backdrop swatches only on tinted pages", () => {
+		const bandColors = (key: string) => {
+			const value = token(doc, key);
+			return (
+				value.slice(value.indexOf("linear-gradient")).match(/#[0-9a-f]{6}/g) ??
+				[]
+			);
+		};
+		const isGray = (hex: string) =>
+			new Set(hex.slice(1).match(/../g)).size === 1;
+		const doc = releaseDocument("#be4f1d", "#848484", "#747474");
+		applyReleaseTheme(doc, "gradient");
+		for (const key of ["dark-background-gradient", "background-gradient"]) {
+			const colors = bandColors(key);
+			expect(colors.length).toBeGreaterThan(0);
+			expect(colors.some(isGray)).toBe(false);
+		}
+		const neutral = releaseDocument("#7a7a7a", "#cccccc");
+		applyReleaseTheme(neutral, "gradient");
+		const value = neutral.documentElement.style.getPropertyValue(
+			"--ebr-release-theme-dark-background-gradient",
+		);
+		expect(
+			(
+				value.slice(value.indexOf("linear-gradient")).match(/#[0-9a-f]{6}/g) ??
+				[]
+			).every(isGray),
+		).toBe(true);
+	});
+
+	test.each([
+		"dark-background-gradient",
+		"background-gradient",
+	])("blends the %s band without stripes between contrasting swatches", (key) => {
+		const doc = releaseDocument(
+			"#8e1a12",
+			"#6f6a66",
+			"#3d0a08",
+			"#c2a42a",
+			"#5c1010",
+			"#2f6a3a",
+		);
+		applyReleaseTheme(doc, "gradient");
+		const value = token(doc, key);
+		const colors =
+			value.slice(value.indexOf("linear-gradient")).match(/#[0-9a-f]{6}/g) ??
+			[];
+		expect(colors.length).toBeGreaterThan(2);
+		for (let index = 1; index < colors.length; index++) {
+			expect(distance(colors[index - 1], colors[index])).toBeLessThan(16);
+		}
+		const levels = colors.map(luminance);
+		expect(Math.max(...levels) - Math.min(...levels)).toBeLessThan(0.01);
+	});
+
+	test("finds broad muted cover colors but ignores isolated color and transparent pixels", () => {
+		const sample = (...groups: [number, number[]][]) =>
+			extractCoverAccent(
+				new Uint8ClampedArray(
+					groups.flatMap(([count, rgba]) =>
+						Array.from({ length: count }, () => rgba).flat(),
+					),
+				),
+			);
+		const gray = [122, 122, 122, 255];
+		const blue = [102, 127, 141, 255];
+		expect(sample([30, blue], [70, gray])).toBeDefined();
+		expect(sample([10, blue], [90, gray])).toBeUndefined();
+		expect(
+			sample([1, [255, 0, 0, 255]], [20, [0, 0, 255, 0]], [79, gray]),
+		).toBeUndefined();
 	});
 });
