@@ -9,5 +9,5 @@ export const Beatport: Service & Resolvable = {
 	name: "Beatport",
 	regex: /https?:\/\/www\.beatport\.com\/release\/.+\/(\d+)/,
 	icon: BeatportIcon,
-	resolve: withCache("beatport-resolve-v2", resolve),
+	resolve: withCache("beatport-resolve-v3", resolve),
 };

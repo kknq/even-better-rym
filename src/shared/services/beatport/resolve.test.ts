@@ -2,7 +2,9 @@
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
+import { getSuggestedCredits } from "~/modules/release-submission/utils/suggested-credits";
 import { fetch } from "~/shared/utils/fetch";
+import type { BeatportTrack } from "./codec";
 import { resolve } from "./resolve";
 
 vi.mock("~/shared/utils/fetch", () => ({ fetch: vi.fn() }));
@@ -72,8 +74,10 @@ const html = (props: unknown) =>
 	`<script id="__NEXT_DATA__" type="application/json">${JSON.stringify({
 		props: { pageProps: props },
 	})}</script>`;
-const trackPage = (results = tracks, next: string | null = null) =>
-	JSON.stringify({ results, count: 4, next });
+const trackPage = (
+	results: BeatportTrack[] = tracks,
+	next: string | null = null,
+) => JSON.stringify({ results, count: 4, next });
 
 describe("Beatport resolve", () => {
 	beforeEach(() => {
@@ -95,10 +99,26 @@ describe("Beatport resolve", () => {
 					position: "1",
 					title: "Ending is Not (Extended mix)",
 					duration: "4:56",
+					artists: ["AFFKT"],
 				},
-				{ position: "2", title: "Damnatio (Extended mix)", duration: "5:19" },
-				{ position: "3", title: "Ending is Not", duration: "3:52" },
-				{ position: "4", title: "Damnatio", duration: "3:40" },
+				{
+					position: "2",
+					title: "Damnatio (Extended mix)",
+					duration: "5:19",
+					artists: ["AFFKT"],
+				},
+				{
+					position: "3",
+					title: "Ending is Not",
+					duration: "3:52",
+					artists: ["AFFKT"],
+				},
+				{
+					position: "4",
+					title: "Damnatio",
+					duration: "3:40",
+					artists: ["AFFKT"],
+				},
 			],
 			type: "ep",
 			format: "lossless digital",
@@ -140,6 +160,39 @@ describe("Beatport resolve", () => {
 			urlParameters: { page: "2", per_page: "100" },
 			headers: { Authorization: "Bearer anonymous-test-token" },
 		});
+	});
+
+	test("suggests only explicitly credited remixers for their track positions", async () => {
+		const remixer = { name: "Remy Park" };
+		vi.mocked(fetch)
+			.mockResolvedValueOnce(html(pageProps))
+			.mockResolvedValueOnce(
+				trackPage([
+					tracks[0],
+					{
+						...tracks[1],
+						mix_name: "Alternate Mix",
+						remixers: [remixer, { name: " Remy Park " }, artist, { name: " " }],
+					},
+					{ ...tracks[2], mix_name: "Someone Else Remix" },
+					{ ...tracks[3], remixers: [remixer] },
+				]),
+			);
+
+		const { tracks: imported = [] } = await resolve(url);
+		expect(imported[1]).toMatchObject({
+			title: "Damnatio (Alternate Mix)",
+			credits: [
+				{ name: "Remy Park", role: "remixer" },
+				{ name: "AFFKT", role: "remixer" },
+			],
+		});
+		expect(imported[2]?.title).toBe("Ending is Not (Someone Else Remix)");
+		expect(getSuggestedCredits(imported)).toMatchObject([
+			{ name: "Remy Park", role: "remixer", positions: ["2", "4"] },
+			{ name: "AFFKT", role: "remixer", positions: ["2"] },
+		]);
+		expect(fetch).toHaveBeenCalledTimes(2);
 	});
 
 	test("preserves legacy metadata, reversed track order, and title formatting", async () => {
@@ -185,16 +238,158 @@ describe("Beatport resolve", () => {
 				"https://geo-media.beatport.com/image_size/0x0/cover.jpg",
 				"https://geo-media.beatport.com/image_size/500x500/cover.jpg",
 			],
+			artists: ["AFFKT"],
 			tracks: [
-				{ position: "1", title: "First (Extended mix)", duration: "4:56" },
+				{
+					position: "1",
+					title: "First (Extended mix)",
+					duration: "4:56",
+					artists: ["AFFKT"],
+				},
 				{
 					position: "2",
-					title: "Guest - Last (Remixer Remix)",
+					title: "Last (Remixer Remix)",
 					duration: "2:00",
+					artists: ["Guest"],
+					credits: [{ name: "Remixer", role: "remixer" }],
 				},
 			],
 		});
 		expect(fetch).toHaveBeenCalledTimes(1);
+	});
+
+	test("keeps track artists out of titles and remixers out of the release artists", async () => {
+		const disco = { name: "Purple Disco Machine" };
+		const compilation = {
+			...release,
+			track_count: 2,
+			artists: [
+				{ name: "Monte" },
+				disco,
+				{ name: "Sahara Beck" },
+				{ name: "Lorenz Rhode" },
+			],
+		};
+		vi.mocked(fetch)
+			.mockResolvedValueOnce(html({ ...pageProps, release: compilation }))
+			.mockResolvedValueOnce(
+				JSON.stringify({
+					count: 2,
+					results: [
+						{
+							...tracks[0],
+							name: "Can't Get Enough",
+							mix_name: "Monte Remix",
+							artists: [disco, { name: "Sahara Beck" }],
+							remixers: [{ name: "Monte" }],
+						},
+						{
+							...tracks[1],
+							name: "At the Disko",
+							artists: [{ name: "Lorenz Rhode" }, disco],
+						},
+					],
+				}),
+			);
+
+		expect(await resolve(url)).toMatchObject({
+			artists: ["Purple Disco Machine"],
+			tracks: [
+				{
+					title: "Can't Get Enough (Monte Remix)",
+					artists: ["Purple Disco Machine", "Sahara Beck"],
+					credits: [{ name: "Monte", role: "remixer" }],
+				},
+				{
+					title: "At the Disko (Extended mix)",
+					artists: ["Lorenz Rhode", "Purple Disco Machine"],
+				},
+			],
+		});
+	});
+
+	test("drops remixer-only names when no artist is on every track", async () => {
+		vi.mocked(fetch)
+			.mockResolvedValueOnce(
+				html({
+					...pageProps,
+					release: {
+						...release,
+						track_count: 2,
+						artists: [{ name: "Remy Park" }, artist, { name: "Sol Lane" }],
+					},
+				}),
+			)
+			.mockResolvedValueOnce(
+				JSON.stringify({
+					count: 2,
+					results: [
+						{ ...tracks[0], remixers: [{ name: "Remy Park" }] },
+						{ ...tracks[1], artists: [{ name: "Sol Lane" }] },
+					],
+				}),
+			);
+
+		expect((await resolve(url)).artists).toEqual(["AFFKT", "Sol Lane"]);
+	});
+
+	const withSession = (token: string, expirationTime?: number) =>
+		html({
+			...pageProps,
+			anonSession: { access_token: token, expirationTime },
+		});
+	const expectFreshPageRequest = (call: number) => {
+		const request = vi.mocked(fetch).mock.calls[call - 1]?.[0];
+		expect(request).toMatchObject({ url, cache: "no-store" });
+		expect(request?.urlParameters?._).toMatch(/^\d+$/);
+	};
+	const expectTrackToken = (call: number, token: string) =>
+		expect(vi.mocked(fetch).mock.calls[call - 1]?.[0].headers).toEqual({
+			Authorization: `Bearer ${token}`,
+		});
+
+	test("reloads an uncached page when the embedded session has expired", async () => {
+		vi.mocked(fetch)
+			.mockResolvedValueOnce(withSession("expired-token", Date.now() - 1000))
+			.mockResolvedValueOnce(withSession("fresh-token", Date.now() + 600_000))
+			.mockResolvedValueOnce(trackPage());
+
+		expect((await resolve(url)).tracks).toHaveLength(4);
+		expectFreshPageRequest(2);
+		expectTrackToken(3, "fresh-token");
+		expect(fetch).toHaveBeenCalledTimes(3);
+	});
+
+	test("retries once with a fresh session after Beatport rejects the token", async () => {
+		vi.mocked(fetch)
+			.mockResolvedValueOnce(withSession("stale-token"))
+			.mockRejectedValueOnce(new Error("HTTP 401: Unauthorized"))
+			.mockResolvedValueOnce(withSession("fresh-token"))
+			.mockResolvedValueOnce(trackPage());
+
+		expect((await resolve(url)).tracks).toHaveLength(4);
+		expectTrackToken(2, "stale-token");
+		expectFreshPageRequest(3);
+		expectTrackToken(4, "fresh-token");
+	});
+
+	test("explains a session Beatport keeps rejecting and does not retry other errors", async () => {
+		vi.mocked(fetch)
+			.mockResolvedValueOnce(withSession("stale-token"))
+			.mockRejectedValueOnce(new Error("HTTP 401: Unauthorized"))
+			.mockResolvedValueOnce(withSession("still-stale-token"))
+			.mockRejectedValueOnce(new Error("HTTP 401: Unauthorized"));
+		await expect(resolve(url)).rejects.toThrow(
+			"Beatport rejected its anonymous session",
+		);
+		expect(fetch).toHaveBeenCalledTimes(4);
+
+		vi.mocked(fetch).mockReset();
+		vi.mocked(fetch)
+			.mockResolvedValueOnce(withSession("token"))
+			.mockRejectedValueOnce(new Error("HTTP 500: Server Error"));
+		await expect(resolve(url)).rejects.toThrow("HTTP 500");
+		expect(fetch).toHaveBeenCalledTimes(2);
 	});
 
 	test.each([

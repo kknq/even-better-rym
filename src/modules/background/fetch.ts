@@ -21,6 +21,7 @@ export const backgroundFetch = async ({
 		body,
 		headers,
 		credentials,
+		cache,
 		minIntervalMs,
 		timeoutMs,
 	},
@@ -42,6 +43,7 @@ export const backgroundFetch = async ({
 			body,
 			headers,
 			credentials,
+			...(cache ? { cache } : {}),
 			...(controller ? { signal: controller.signal } : {}),
 		});
 		const responseBody = await response.text();

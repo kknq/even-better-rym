@@ -3,7 +3,7 @@ import { fetch } from "~/shared/utils/fetch";
 import { getReleaseType } from "~/shared/utils/music";
 import { isDefined } from "~/shared/utils/types";
 
-import type { ReleaseLabel, ResolveFunction } from "../types";
+import type { ReleaseLabel, ResolveFunction, Track } from "../types";
 import type {
 	BeatportNextData,
 	BeatportTrack,
@@ -23,6 +23,30 @@ const extractNextData = (document_: Document): BeatportNextData => {
 	}
 };
 
+// Beatport can serve a cached page whose anonymous token has already expired,
+// so a fresh load bypasses both the browser and CDN caches.
+const loadPage = async (
+	url: string,
+	fresh = false,
+): Promise<BeatportNextData> => {
+	const response = await fetch(
+		fresh
+			? { url, urlParameters: { _: String(Date.now()) }, cache: "no-store" }
+			: { url },
+	);
+	return extractNextData(
+		new DOMParser().parseFromString(response, "text/html"),
+	);
+};
+
+const hasExpiringSession = (nextData: BeatportNextData): boolean => {
+	const expires = nextData?.props?.pageProps?.anonSession?.expirationTime;
+	return typeof expires === "number" && expires <= Date.now() + 30_000;
+};
+
+const isUnauthorized = (error: unknown): boolean =>
+	error instanceof Error && /^HTTP 401\b/.test(error.message);
+
 const getTitle = (nextData: BeatportNextData) => {
 	const release = nextData?.props?.pageProps?.release;
 	const title = release?.release_name ?? release?.name;
@@ -32,9 +56,30 @@ const getTitle = (nextData: BeatportNextData) => {
 	return title;
 };
 
-const getArtists = (nextData: BeatportNextData) => {
-	const artists = nextData?.props?.pageProps?.release?.artists ?? [];
-	return artists.map((artist) => artist.name).filter(isDefined);
+const getNames = (artists: { name?: unknown }[] = []): string[] => [
+	...new Set(
+		artists
+			.map(({ name }) => (typeof name === "string" ? name.trim() : ""))
+			.filter(Boolean),
+	),
+];
+
+// Beatport's release artists combine every track artist and remixer, so
+// prefer the artists credited on every track.
+const getArtists = (nextData: BeatportNextData, tracks: Track[]): string[] => {
+	const listed = getNames(nextData?.props?.pageProps?.release?.artists);
+	const trackArtists = tracks.map((track) => track.artists ?? []);
+	if (trackArtists.length === 0 || trackArtists.some((names) => !names.length))
+		return listed;
+	const shared = (trackArtists[0] ?? []).filter((name) =>
+		trackArtists.every((names) => names.includes(name)),
+	);
+	if (shared.length) return shared;
+	const performers = new Set(trackArtists.flat());
+	const remixers = new Set(
+		tracks.flatMap((track) => track.credits?.map(({ name }) => name) ?? []),
+	);
+	return listed.filter((name) => performers.has(name) || !remixers.has(name));
 };
 
 const getDate = (nextData: BeatportNextData) => {
@@ -121,7 +166,7 @@ const loadTracks = async (
 	return [...tracks].reverse();
 };
 
-const getTracks = (tracks: BeatportTrack[], releaseArtists: string[]) => {
+const getTracks = (tracks: BeatportTrack[]): Track[] => {
 	return tracks.map((track, index) => {
 		if (
 			typeof track?.name !== "string" ||
@@ -139,30 +184,25 @@ const getTracks = (tracks: BeatportTrack[], releaseArtists: string[]) => {
 			title += ` (${track.mix_name})`;
 		}
 
-		const remixers = track.remixers ?? [];
-		if (remixers.length > 0) {
-			const remixerNames = remixers.map((remixer) => remixer.name).join(", ");
-			if (!title.includes("(")) {
-				title += ` (${remixerNames} Remix)`;
-			}
+		const remixerNames = getNames(track.remixers);
+		if (remixerNames.length > 0 && !title.includes("(")) {
+			title += ` (${remixerNames.join(", ")} Remix)`;
 		}
-
-		const trackArtists = track.artists ?? [];
-		if (
-			trackArtists.length > 0 &&
-			trackArtists.map((artist) => artist.name).join(", ") !==
-				releaseArtists.join(", ")
-		) {
-			const artistNames = trackArtists.map((artist) => artist.name).join(", ");
-			title = `${artistNames} - ${title}`;
-		}
+		const credits = remixerNames.map((name) => ({ name, role: "remixer" }));
+		const artists = getNames(track.artists);
 
 		let duration: string | undefined;
 		if (track.length_ms) {
 			duration = secondsToString(track.length_ms / 1000);
 		}
 
-		return { position, title, duration };
+		return {
+			position,
+			title,
+			duration,
+			...(artists.length ? { artists } : {}),
+			...(credits.length ? { credits } : {}),
+		};
 	});
 };
 
@@ -187,16 +227,28 @@ const getLabel = (nextData: BeatportNextData): ReleaseLabel => {
 };
 
 export const resolve: ResolveFunction = async (url) => {
-	const response = await fetch({ url });
-	const document_ = new DOMParser().parseFromString(response, "text/html");
-
-	// Extract and parse the Next.js data
-	const nextData = extractNextData(document_);
-
+	let nextData = await loadPage(url);
+	if (hasExpiringSession(nextData)) nextData = await loadPage(url, true);
 	const title = getTitle(nextData);
-	const artists = getArtists(nextData);
 	const date = getDate(nextData);
-	const tracks = getTracks(await loadTracks(nextData), artists);
+	let beatportTracks: BeatportTrack[];
+	try {
+		beatportTracks = await loadTracks(nextData);
+	} catch (error) {
+		if (!isUnauthorized(error)) throw error;
+		nextData = await loadPage(url, true);
+		try {
+			beatportTracks = await loadTracks(nextData);
+		} catch (retryError) {
+			if (!isUnauthorized(retryError)) throw retryError;
+			throw new Error(
+				"Beatport rejected its anonymous session. Try again in a few minutes.",
+			);
+		}
+	}
+
+	const tracks = getTracks(beatportTracks);
+	const artists = getArtists(nextData, tracks);
 	const type = getReleaseType(title, tracks.length);
 	const coverArt = getCoverArt(nextData);
 	const label = getLabel(nextData);
