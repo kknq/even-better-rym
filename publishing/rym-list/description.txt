@@ -172,9 +172,6 @@ Press '/' to open and focus the search bar when you're not typing in another fie
 [b]Can I disable "..." feature?[/b]
 You cannot ragebait me🌻❤️
 
-[b]Why is a track length sometimes a second different from the streaming service?[/b]
-Some services display truncated times while the extension rounds the available millisecond duration to the nearest second. Still, check the imported tracklist before submitting.
-
 [b]Why didn't it find a streaming link or import everything?[/b]
 Matching isn't perfect. Check the result yourself and [https://github.com/kknq/even-better-rym/issues,report a problem] if something looks wrong.
 

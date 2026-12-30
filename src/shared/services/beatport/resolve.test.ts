@@ -94,10 +94,10 @@ describe("Beatport resolve", () => {
 				{
 					position: "1",
 					title: "Ending is Not (Extended mix)",
-					duration: "4:57",
+					duration: "4:56",
 				},
-				{ position: "2", title: "Damnatio (Extended mix)", duration: "5:20" },
-				{ position: "3", title: "Ending is Not", duration: "3:53" },
+				{ position: "2", title: "Damnatio (Extended mix)", duration: "5:19" },
+				{ position: "3", title: "Ending is Not", duration: "3:52" },
 				{ position: "4", title: "Damnatio", duration: "3:40" },
 			],
 			type: "ep",
@@ -186,7 +186,7 @@ describe("Beatport resolve", () => {
 				"https://geo-media.beatport.com/image_size/500x500/cover.jpg",
 			],
 			tracks: [
-				{ position: "1", title: "First (Extended mix)", duration: "4:57" },
+				{ position: "1", title: "First (Extended mix)", duration: "4:56" },
 				{
 					position: "2",
 					title: "Guest - Last (Remixer Remix)",
