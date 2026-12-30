@@ -1,4 +1,14 @@
 html#page_release.ebr-release-theme {
+	--ebr-theme-background-gradient: var(--ebr-release-theme-background-gradient);
+	--ebr-theme-background-solid: var(--ebr-release-theme-background-solid);
+	--ebr-theme-button: var(--ebr-release-theme-button);
+	--ebr-theme-control-background: var(--ebr-release-theme-control-background);
+	--ebr-theme-control-hover: var(--ebr-release-theme-control-hover);
+	--ebr-theme-footer-surface: var(--ebr-release-theme-light-footer-surface);
+	--ebr-theme-footer-raised: var(--ebr-release-theme-light-footer-raised);
+	--ebr-theme-footer-ink: var(--ebr-release-theme-light-footer-ink);
+	--ebr-theme-footer-muted: var(--ebr-release-theme-light-footer-muted);
+	--ebr-theme-footer-link: var(--ebr-release-theme-light-footer-link);
 	--ebr-theme-surface: var(--ebr-release-theme-light-surface);
 	--ebr-theme-raised: var(--ebr-release-theme-light-raised);
 	--ebr-theme-canvas: var(--ebr-release-theme-light-canvas);
@@ -17,7 +27,7 @@ html#page_release.ebr-release-theme {
 
 html#page_release.ebr-release-theme-background-gradient
 	body#page_body.has_background_image {
-	background-image: var(--ebr-release-theme-background-gradient) !important;
+	background-image: var(--ebr-theme-background-gradient) !important;
 	background-size: 100% 100% !important;
 	background-position: center top !important;
 	background-repeat: no-repeat !important;
@@ -25,8 +35,22 @@ html#page_release.ebr-release-theme-background-gradient
 
 html#page_release.ebr-release-theme-background-solid
 	body#page_body.has_background_image {
-	background-color: var(--ebr-release-theme-background-solid) !important;
+	background-color: var(--ebr-theme-background-solid) !important;
 	background-image: none !important;
+}
+
+/* RYM dims background images with a tinted overlay (navy in Eve). The dark
+   palette backdrop is already dark, so the overlay would only cast a blue tint. */
+html#page_release.ebr-release-theme:is(
+		.ebr-release-theme-background-gradient,
+		.ebr-release-theme-background-solid
+	):is(
+		.theme_night,
+		.theme_eve,
+		.theme_darkgray
+	) body#page_body.has_background_image
+	#content_wrapper_outer {
+	background: transparent;
 }
 
 html#page_release.ebr-release-theme:is(
@@ -34,6 +58,20 @@ html#page_release.ebr-release-theme:is(
 		.theme_eve,
 		.theme_darkgray
 	) {
+	--ebr-theme-background-gradient: var(
+		--ebr-release-theme-dark-background-gradient
+	);
+	--ebr-theme-background-solid: var(--ebr-release-theme-dark-background-solid);
+	--ebr-theme-button: var(--ebr-release-theme-dark-button);
+	--ebr-theme-control-background: var(
+		--ebr-release-theme-dark-control-background
+	);
+	--ebr-theme-control-hover: var(--ebr-release-theme-dark-control-hover);
+	--ebr-theme-footer-surface: var(--ebr-release-theme-dark-surface);
+	--ebr-theme-footer-raised: var(--ebr-release-theme-dark-raised);
+	--ebr-theme-footer-ink: var(--ebr-release-theme-dark-ink);
+	--ebr-theme-footer-muted: var(--ebr-release-theme-dark-muted);
+	--ebr-theme-footer-link: var(--ebr-release-theme-dark-link);
 	--ebr-theme-surface: var(--ebr-release-theme-dark-surface);
 	--ebr-theme-raised: var(--ebr-release-theme-dark-raised);
 	--ebr-theme-canvas: var(--ebr-release-theme-dark-canvas);
@@ -118,24 +156,24 @@ html#page_release.ebr-release-theme
 }
 
 html#page_release.ebr-release-theme footer {
-	background: var(--ebr-release-theme-dark-surface);
-	border-color: var(--ebr-release-theme-dark-raised);
-	color: var(--ebr-release-theme-dark-muted);
+	background: var(--ebr-theme-footer-surface);
+	border-color: var(--ebr-theme-footer-raised);
+	color: var(--ebr-theme-footer-muted);
 }
 
 html#page_release.ebr-release-theme
 	footer
 	:is(.minilogo, .footer_header, .mobile_expandable_full_header) {
-	color: var(--ebr-release-theme-dark-ink) !important;
+	color: var(--ebr-theme-footer-ink) !important;
 }
 
 html#page_release.ebr-release-theme footer a,
 html#page_release.ebr-release-theme footer .footer_sub_links .sub {
-	color: var(--ebr-release-theme-dark-link);
+	color: var(--ebr-theme-footer-link);
 }
 
 html#page_release.ebr-release-theme footer a:hover {
-	color: var(--ebr-release-theme-dark-ink);
+	color: var(--ebr-theme-footer-ink);
 }
 
 html#page_release.ebr-release-theme:is(
@@ -240,13 +278,13 @@ html#page_release.ebr-release-theme
 		.tag_save,
 		.buy_button
 	):not(:disabled, .disabled, .ebr-track-tags-visibility) {
-	background-color: var(--ebr-release-theme-button) !important;
-	border-color: var(--ebr-release-theme-button) !important;
+	background-color: var(--ebr-theme-button) !important;
+	border-color: var(--ebr-theme-button) !important;
 	color: #fff !important;
 }
 
 html#page_release.ebr-release-theme .release_page a.ui_button.disabled {
-	background-color: var(--ebr-release-theme-button);
+	background-color: var(--ebr-theme-button);
 	border: none;
 	color: #fff;
 }
@@ -292,12 +330,12 @@ html#page_release.ebr-release-theme
 	):not(:disabled, .disabled, .ebr-track-tags-visibility):hover {
 	background-color: color-mix(
 		in srgb,
-		var(--ebr-release-theme-button) 85%,
+		var(--ebr-theme-button) 85%,
 		black
 	) !important;
 	border-color: color-mix(
 		in srgb,
-		var(--ebr-release-theme-button) 85%,
+		var(--ebr-theme-button) 85%,
 		black
 	) !important;
 }
@@ -315,8 +353,8 @@ html#page_release.ebr-release-theme
 		.tag_btn,
 		.bump_btn
 	):not(.has_review, .has_ratings, .has_tags) {
-	background-color: var(--ebr-release-theme-control-background);
-	color: var(--ebr-release-theme-light-ink);
+	background-color: var(--ebr-theme-control-background);
+	color: var(--ebr-theme-ink);
 }
 
 html#page_release.ebr-release-theme
@@ -332,7 +370,7 @@ html#page_release.ebr-release-theme
 		.tag_btn,
 		.bump_btn.bumpable
 	):not(.has_review, .has_ratings, .has_tags):hover {
-	background-color: var(--ebr-release-theme-control-hover);
+	background-color: var(--ebr-theme-control-hover);
 }
 
 html#page_release.ebr-release-theme
@@ -346,7 +384,7 @@ html#page_release.ebr-release-theme
 		.comment_post_add_btn,
 		.comment_cancel_btn
 	) {
-	background-color: var(--ebr-release-theme-button) !important;
+	background-color: var(--ebr-theme-button) !important;
 	color: #fff !important;
 }
 
@@ -363,7 +401,7 @@ html#page_release.ebr-release-theme
 	):hover {
 	background-color: color-mix(
 		in srgb,
-		var(--ebr-release-theme-button) 85%,
+		var(--ebr-theme-button) 85%,
 		black
 	) !important;
 }
@@ -374,7 +412,7 @@ html#page_release.ebr-release-theme .release_page .expand_button a:hover {
 }
 
 html#page_release.ebr-release-theme .release_page ul.issues li.release_view {
-	background-color: var(--ebr-release-theme-button) !important;
+	background-color: var(--ebr-theme-button) !important;
 }
 
 html#page_release.ebr-release-theme
@@ -383,7 +421,7 @@ html#page_release.ebr-release-theme
 	li.release_view:hover {
 	background-color: color-mix(
 		in srgb,
-		var(--ebr-release-theme-button) 85%,
+		var(--ebr-theme-button) 85%,
 		black
 	) !important;
 }
@@ -489,8 +527,8 @@ html#page_release.ebr-release-theme
 		.has_ratings,
 		.has_tags
 	) {
-	background-color: var(--ebr-release-theme-light-friend);
-	color: var(--ebr-release-theme-light-ink);
+	background-color: var(--ebr-theme-friend);
+	color: var(--ebr-theme-ink);
 }
 
 html#page_release.ebr-release-theme
@@ -502,8 +540,8 @@ html#page_release.ebr-release-theme
 	):hover {
 	background-color: color-mix(
 		in srgb,
-		var(--ebr-release-theme-light-friend) 85%,
-		var(--ebr-release-theme-light-ink)
+		var(--ebr-theme-friend) 85%,
+		var(--ebr-theme-ink)
 	);
 }
 
@@ -533,7 +571,7 @@ html#page_release.ebr-release-theme
 		.track_rating_btn.has_ratings,
 		.tag_btn.has_tags
 	) {
-	background-color: var(--ebr-release-theme-button);
+	background-color: var(--ebr-theme-button);
 	color: #fff;
 }
 
