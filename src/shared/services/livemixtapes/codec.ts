@@ -26,6 +26,7 @@ export type LiveMixtapeData = {
 	uploaded: string;
 	djs?: LiveMixtapeDj[];
 	cover: string;
+	description?: string;
 };
 
 export type LiveMixtapeDj = {

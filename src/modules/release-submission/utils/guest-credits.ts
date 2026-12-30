@@ -13,12 +13,28 @@ export type GuestArtist = {
 	positions: string[];
 };
 
+// Whether a release artist is credited on any track. Tracks without artists
+// count as being by the release artists.
+export const releaseArtistsAppearOnTracks = (
+	tracks: Track[],
+	releaseArtists: string[],
+): boolean =>
+	tracks.some(
+		(track) =>
+			!track.header &&
+			(!track.artists?.length ||
+				track.artists.some((name) => releaseArtists.includes(name))),
+	);
+
 // Returns each track artist who isn't a release artist, in order of first
-// appearance, excluding their featured appearances on the same tracks.
+// appearance, excluding their featured appearances on the same tracks. When
+// no release artist appears on any track, the track artists are the tracks'
+// main artists rather than guests.
 export const getGuestArtists = (
 	tracks: Track[],
 	releaseArtists: string[],
 ): GuestArtist[] => {
+	if (!releaseArtistsAppearOnTracks(tracks, releaseArtists)) return [];
 	const positionsByName = new Map<string, string[]>();
 	for (const [index, track] of tracks.entries()) {
 		if (track.header) continue;

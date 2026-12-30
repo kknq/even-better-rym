@@ -97,10 +97,12 @@ export const prefillArtistSearch = async (
 	searchInput.form.submit();
 };
 
-// Opens the popup beside the anchor element, searching for name.
+// Opens the popup beside the position element (the anchor element by
+// default), searching for name.
 export const startArtistSearch = async (
 	anchorId: string,
 	name: string,
+	position?: Element,
 ): Promise<void> => {
 	searchController?.abort();
 	const controller = new AbortController();
@@ -110,7 +112,7 @@ export const startArtistSearch = async (
 	};
 	document.addEventListener("EbrShortcutPopupEvent", cancel);
 	try {
-		await openArtistLinkPopup(anchorId);
+		await openArtistLinkPopup(anchorId, position);
 		if (!controller.signal.aborted) {
 			await prefillArtistSearch(name, controller.signal);
 		}

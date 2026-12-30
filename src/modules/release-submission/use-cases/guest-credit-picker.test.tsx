@@ -64,7 +64,7 @@ async function setup() {
 				detail: {
 					data: {
 						artists: ["Main"],
-						tracks: [{ position: "1", artists: ["Guest"] }],
+						tracks: [{ position: "1", artists: ["Main", "Guest"] }],
 					},
 					options,
 				},
@@ -175,7 +175,9 @@ test("selecting a guest does not start searching for the next guest", async () =
 				detail: {
 					data: {
 						artists: ["Main"],
-						tracks: [{ position: "1", artists: ["Guest", "Other guest"] }],
+						tracks: [
+							{ position: "1", artists: ["Main", "Guest", "Other guest"] },
+						],
 					},
 					options,
 				},
@@ -186,6 +188,7 @@ test("selecting a guest does not start searching for the next guest", async () =
 	expect(startArtistSearch).toHaveBeenCalledExactlyOnceWith(
 		"ebr-guest-credit-picker",
 		"Guest",
+		expect.any(HTMLTableRowElement),
 	);
 	await act(() => {
 		vi.mocked(watchArtistResultClicks).mock.calls.at(-1)?.[0]("123");

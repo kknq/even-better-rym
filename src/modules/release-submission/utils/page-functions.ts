@@ -47,11 +47,33 @@ export const selectShortcut = (
 export const goInfobox = (id: number): Promise<void> =>
 	runScript(`goInfobox(${id})`);
 
-// Opens RYM's "Insert link" popup beside anchorId.
-export const openArtistLinkPopup = (anchorId: string): Promise<void> =>
-	runScript(
-		`openShortcut(document.getElementById(${JSON.stringify(anchorId)}));`,
-	);
+const SHORTCUT_POSITION_ATTRIBUTE = "data-ebr-shortcut-position";
+
+// Opens RYM's "Insert link" popup beside position, or beside anchorId when
+// no position is given. Popup events still report anchorId as their target,
+// so a panel's searches are recognised whichever row they open beside.
+export const openArtistLinkPopup = async (
+	anchorId: string,
+	position?: Element,
+): Promise<void> => {
+	position?.setAttribute(SHORTCUT_POSITION_ATTRIBUTE, "");
+	try {
+		await runScript(`
+			(function () {
+				var target = document.querySelector("[${SHORTCUT_POSITION_ATTRIBUTE}]") ||
+					document.getElementById(${JSON.stringify(anchorId)});
+				window.ebrShortcutTargetId = ${JSON.stringify(anchorId)};
+				try {
+					openShortcut(target);
+				} finally {
+					delete window.ebrShortcutTargetId;
+				}
+			})();
+		`);
+	} finally {
+		position?.removeAttribute(SHORTCUT_POSITION_ATTRIBUTE);
+	}
+};
 
 // Closes RYM's "Insert link" popup.
 export const closeShortcutPopup = (): Promise<void> =>
@@ -176,7 +198,9 @@ export const patchCreateShortcut = (): void =>
 				window.openShortcut = function (target) {
 					var result = originalOpen.apply(window, arguments);
 					document.dispatchEvent(new CustomEvent("EbrShortcutPopupEvent", {
-						detail: { targetId: target ? target.id : undefined }
+						detail: {
+							targetId: window.ebrShortcutTargetId || (target ? target.id : undefined)
+						}
 					}));
 					return result;
 				};

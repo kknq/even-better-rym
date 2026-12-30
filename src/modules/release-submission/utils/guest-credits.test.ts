@@ -32,6 +32,7 @@ describe("getGuestArtists", () => {
 			{ position: " 1 ", artists: ["G"] },
 			{ position: "1", artists: ["G"] },
 			{ artists: ["G"] },
+			{ position: "4" },
 		];
 
 		expect(getGuestArtists(tracks, ["A"])).toEqual([
@@ -78,6 +79,7 @@ describe("getGuestArtists", () => {
 			},
 			{ position: "B1", title: "Three (feat. Guest)", artists: ["Guest"] },
 			{ position: "B2", title: "Four", artists: ["Guest"] },
+			{ position: "B3", title: "Five", artists: ["Main"] },
 		];
 		const original = JSON.stringify(tracks);
 		expect(getGuestArtists(tracks, ["Main"])).toEqual([
@@ -140,10 +142,28 @@ describe("getGuestArtists", () => {
 						title: "Disc (feat. Guest)",
 					},
 					{ position: "3", artists: ["Guest"] },
+					{ position: "4", artists: ["Main"] },
 				],
 				["Main"],
 			),
 		).toEqual([{ name: "Guest", positions: ["1", "3"] }]);
+	});
+
+	test("finds no guests when no release artist is on any track", () => {
+		const tracks = [
+			{ position: "1", artists: ["Future"] },
+			{ position: "2", artists: ["Quavo", "PartyNextDoor"] },
+			{ header: true, title: "Disc", artists: ["DJ Host"] },
+		];
+
+		expect(getGuestArtists(tracks, ["DJ Host"])).toEqual([]);
+		expect(
+			getGuestArtists([...tracks, { position: "3" }], ["DJ Host"]),
+		).toEqual([
+			{ name: "Future", positions: ["1"] },
+			{ name: "Quavo", positions: ["2"] },
+			{ name: "PartyNextDoor", positions: ["2"] },
+		]);
 	});
 });
 
