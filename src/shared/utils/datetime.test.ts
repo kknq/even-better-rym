@@ -3,9 +3,11 @@ import { describe, expect, test } from "vitest";
 import { formatDuration, MONTH_NAMES, secondsToString } from "./datetime";
 
 describe("secondsToString", () => {
-	test("gets rounding correct", () => {
+	test("truncates fractional seconds like streaming services display them", () => {
 		expect(secondsToString(59.4)).toBe("0:59");
-		expect(secondsToString(59.5)).toBe("1:00");
+		expect(secondsToString(59.999)).toBe("0:59");
+		expect(secondsToString(228.747)).toBe("3:48");
+		expect(secondsToString(60)).toBe("1:00");
 	});
 });
 

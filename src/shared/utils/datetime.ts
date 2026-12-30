@@ -31,10 +31,11 @@ export const stringToDate = (dateString: string): ReleaseDate => {
 	};
 };
 
+// Streaming services truncate fractional seconds when displaying track times.
 export const secondsToString = (seconds: number): string => {
-	seconds = Math.round(seconds);
+	seconds = Math.floor(seconds);
 	const min = Math.floor(seconds / 60);
-	const sec = Math.floor(seconds % 60);
+	const sec = seconds % 60;
 	return `${min}:${sec.toString().padStart(2, "0")}`;
 };
 
