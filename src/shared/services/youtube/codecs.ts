@@ -24,6 +24,7 @@ export type Video = {
 			publishedAt: string;
 			title: string;
 			channelTitle: string;
+			description?: string;
 		};
 		contentDetails: {
 			duration: string;
