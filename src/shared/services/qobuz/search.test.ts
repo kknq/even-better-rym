@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 
-import { beforeEach, expect, test, vi } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import { fetch } from "~/shared/utils/fetch";
-import { search } from "./search";
+import { isAvailable, searchCatalog } from "./catalog";
+import { search, withLocalCatalog } from "./search";
 
 vi.mock("~/shared/utils/fetch", () => ({ fetch: vi.fn() }));
+vi.mock("./catalog", () => ({ isAvailable: vi.fn(), searchCatalog: vi.fn() }));
 
 const noResults = '<div id="release-card-list"></div>';
 const album = `<div id="release-card-list">
@@ -31,7 +33,11 @@ const metadata = {
 	title: "Between the Sword and the Neck",
 };
 
-beforeEach(() => vi.mocked(fetch).mockReset());
+beforeEach(() => {
+	vi.mocked(fetch).mockReset();
+	vi.mocked(isAvailable).mockReset().mockResolvedValue(true);
+	vi.mocked(searchCatalog).mockReset().mockResolvedValue([]);
+});
 
 test("matches the full compilation title and the localized Qobuz credit", async () => {
 	vi.mocked(fetch).mockResolvedValueOnce(`<div id="release-card-list-1">
@@ -386,4 +392,78 @@ test.each([
 
 	await expect(search(metadata)).rejects.toThrow("HTTP 403");
 	expect(fetch).toHaveBeenCalledTimes(attempt);
+});
+
+describe("regional catalogs", () => {
+	const fatboySlim = {
+		artist: "Fatboy Slim",
+		title: "Halfway Between the Gutter and the Stars",
+		releaseType: "album" as const,
+	};
+	const usStoreResult = `<div id="release-card-list-1">
+		${card("o4ta2z5ymstsb", "Halfway Between the Gutter and the Stars", "Fatboy Slim", 12)}
+	</div>`;
+
+	test("keeps the US store result when the local catalog has the same ID", async () => {
+		vi.mocked(fetch).mockResolvedValue(usStoreResult);
+		await expect(search(fatboySlim)).resolves.toBe(
+			"https://open.qobuz.com/album/o4ta2z5ymstsb",
+		);
+		expect(searchCatalog).not.toHaveBeenCalled();
+	});
+
+	test("replaces a US-only ID with the local catalog's matching album", async () => {
+		vi.mocked(fetch).mockResolvedValue(usStoreResult);
+		vi.mocked(isAvailable).mockResolvedValue(false);
+		vi.mocked(searchCatalog).mockResolvedValue([
+			{
+				id: "um6xi7ff7e3fw",
+				title: "Halfway Between the Gutter and the Stars (15th Anniversary)",
+				artists: ["Fatboy Slim"],
+				trackCount: 26,
+			},
+			{
+				id: "paias937ccx9c",
+				title: "Halfway Between the Gutter and the Stars",
+				artists: ["Fatboy Slim"],
+				trackCount: 12,
+			},
+		]);
+		await expect(search(fatboySlim)).resolves.toBe(
+			"https://open.qobuz.com/album/paias937ccx9c",
+		);
+		expect(searchCatalog).toHaveBeenCalledWith(
+			expect.stringContaining("Halfway Between the Gutter and the Stars"),
+		);
+	});
+
+	test("reports no match when the album is missing from the local catalog", async () => {
+		vi.mocked(fetch).mockResolvedValue(usStoreResult);
+		vi.mocked(isAvailable).mockResolvedValue(false);
+		vi.mocked(searchCatalog).mockResolvedValue([
+			{ id: "other", title: "Another Album", artists: ["Fatboy Slim"] },
+		]);
+		await expect(search(fatboySlim)).resolves.toBeUndefined();
+	});
+
+	test("re-checks a cached US store result for the current location", async () => {
+		const usUrl = "https://open.qobuz.com/album/o4ta2z5ymstsb";
+		const cachedStoreSearch = vi.fn().mockResolvedValue(usUrl);
+		const searchWithCatalog = withLocalCatalog(cachedStoreSearch);
+		vi.mocked(searchCatalog).mockResolvedValue([
+			{
+				id: "paias937ccx9c",
+				title: "Halfway Between the Gutter and the Stars",
+				artists: ["Fatboy Slim"],
+				trackCount: 12,
+			},
+		]);
+
+		vi.mocked(isAvailable).mockResolvedValueOnce(false);
+		await expect(searchWithCatalog(fatboySlim)).resolves.toBe(
+			"https://open.qobuz.com/album/paias937ccx9c",
+		);
+		vi.mocked(isAvailable).mockResolvedValueOnce(true);
+		await expect(searchWithCatalog(fatboySlim)).resolves.toBe(usUrl);
+	});
 });

@@ -218,6 +218,16 @@ const sharedManifest = {
 			run_at: "document_start",
 		},
 		{
+			js: ["src/modules/stream-app-links/main.ts"],
+			matches: ["*://*.rateyourmusic.com/*"],
+			run_at: "document_start",
+		},
+		{
+			js: ["src/modules/stream-link-icons/main.ts"],
+			matches: ["*://*.rateyourmusic.com/*"],
+			run_at: "document_start",
+		},
+		{
 			js: ["src/modules/user-reception/main.ts"],
 			css: ["src/modules/user-reception/user-reception.css"],
 			matches: [

@@ -18,11 +18,12 @@ beforeEach(() => {
 });
 
 describe("stream link settings", () => {
-	test("defaults to grey icons with branding colors ready to enable", async () => {
+	test("defaults to branding colors", async () => {
 		vi.mocked(storage.get).mockResolvedValue(undefined);
 		await expect(getStreamLinkSettings()).resolves.toEqual(
 			defaultStreamLinkSettings,
 		);
+		expect(defaultStreamLinkSettings.useServiceColors).toBe(true);
 		expect(defaultStreamLinkColors.spotify).toBe("#1db954");
 		expect(defaultStreamLinkColors.soundcloud).toBe("#ff5500");
 	});
@@ -55,10 +56,32 @@ describe("stream link settings", () => {
 		});
 	});
 
-	test("does not enable colors for an invalid stored flag", async () => {
-		vi.mocked(storage.get).mockResolvedValue({ useServiceColors: "true" });
+	test("keeps gray icons when turned off and ignores invalid flags", async () => {
+		vi.mocked(storage.get).mockResolvedValueOnce({ useServiceColors: false });
+		await expect(getStreamLinkSettings()).resolves.toMatchObject({
+			useServiceColors: false,
+		});
+
+		vi.mocked(storage.get).mockResolvedValueOnce({ useServiceColors: "false" });
 		await expect(getStreamLinkSettings()).resolves.toEqual(
 			defaultStreamLinkSettings,
+		);
+	});
+
+	test("lets Tidal follow the site theme unless a custom color is saved", async () => {
+		vi.mocked(storage.get).mockResolvedValueOnce({
+			colors: { tidal: "#000000" },
+		});
+		await expect(getStreamLinkSettings()).resolves.not.toHaveProperty(
+			"colors.tidal",
+		);
+
+		vi.mocked(storage.get).mockResolvedValueOnce({
+			colors: { tidal: "#33ffee" },
+		});
+		await expect(getStreamLinkSettings()).resolves.toHaveProperty(
+			"colors.tidal",
+			"#33ffee",
 		);
 	});
 

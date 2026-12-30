@@ -13,6 +13,10 @@ vi.mock("~/shared/utils/cache", () => ({
 	get: vi.fn().mockResolvedValue(undefined),
 	set: vi.fn().mockResolvedValue(undefined),
 }));
+vi.mock("./qobuz/catalog", () => ({
+	isAvailable: vi.fn().mockResolvedValue(true),
+	searchCatalog: vi.fn().mockResolvedValue([]),
+}));
 vi.mock("./soundcloud/auth", () => ({
 	requestToken: vi.fn().mockResolvedValue("test-client"),
 }));

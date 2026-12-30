@@ -87,6 +87,28 @@ vi.mock("./release-submission-view", () => ({
 		</button>
 	),
 }));
+vi.mock("./stream-link-icons-view", () => ({
+	StreamLinkIconsView: ({
+		onSettingsChange,
+	}: {
+		onSettingsChange: () => void;
+	}) => (
+		<button type="button" onClick={onSettingsChange}>
+			Streaming icon settings
+		</button>
+	),
+}));
+vi.mock("./stream-app-links-view", () => ({
+	StreamAppLinksView: ({
+		onSettingsChange,
+	}: {
+		onSettingsChange: () => void;
+	}) => (
+		<button type="button" onClick={onSettingsChange}>
+			Streaming app link settings
+		</button>
+	),
+}));
 vi.mock("./stream-links-view", () => ({
 	StreamLinksView: ({ onSettingsChange }: { onSettingsChange: () => void }) => (
 		<button type="button" onClick={onSettingsChange}>
@@ -556,6 +578,18 @@ describe("App", () => {
 			"streamLinks",
 			"Suggested Streaming Links",
 			"Streaming link settings",
+		],
+		[
+			"Global Modifiers",
+			"streamAppLinks",
+			"Open Streaming Links in Apps",
+			"Streaming app link settings",
+		],
+		[
+			"Global Modifiers",
+			"streamLinkIcons",
+			"Extension Streaming Icons",
+			"Streaming icon settings",
 		],
 		[
 			"Release Page",

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "preact/hooks";
 
-import type { Searchable, Service } from "~/shared/services/types";
+import type { Searchable, Service, ServiceId } from "~/shared/services/types";
+import { toAppUrl } from "~/shared/stream-links/app-links";
 import {
 	failed,
 	initial,
@@ -19,10 +20,12 @@ export function StreamLink({
 	service,
 	pageData,
 	color,
+	appLinkServices,
 }: Readonly<{
 	service: Service & Searchable;
 	pageData: PageDataState;
 	color?: string;
+	appLinkServices?: ReadonlySet<ServiceId>;
 }>) {
 	const [state, setState] = useState<StreamLinkState>(initial);
 
@@ -47,12 +50,19 @@ export function StreamLink({
 	if (
 		isComplete(state) &&
 		(state.data._tag === "exists" || state.data._tag === "found")
-	)
-		return (
+	) {
+		const appUrl = appLinkServices?.has(service.id)
+			? toAppUrl(state.data.url, appLinkServices)
+			: undefined;
+		// App links open outside the browser, so a new tab would stay blank.
+		return appUrl ? (
+			<a href={appUrl}>{renderIcon()}</a>
+		) : (
 			<a href={state.data.url} target="_blank" rel="noreferrer">
 				{renderIcon()}
 			</a>
 		);
+	}
 
 	return renderIcon();
 }

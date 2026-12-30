@@ -25,6 +25,9 @@ vi.mock("~/shared/release-data", () => ({
 vi.mock("~/shared/utils/messaging", () => ({
 	sendBackgroundMessage: vi.fn(),
 }));
+vi.mock("~/shared/stream-links/app-link-settings", () => ({
+	getEnabledAppLinkServices: vi.fn().mockResolvedValue(new Set()),
+}));
 vi.mock("~/shared/stream-links/settings", () => ({
 	getStreamLinkSettings: vi.fn().mockResolvedValue({}),
 }));

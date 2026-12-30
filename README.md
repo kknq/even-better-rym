@@ -14,9 +14,21 @@ Debug Options includes an off-by-default Extensive logging switch for additional
 
 ### Suggested Streaming Links on Release Pages
 
-Shows links to supported streaming services below the cover art. Existing RYM links are used first; otherwise, the extension looks for a matching release.
+Shows links to supported streaming services below the cover art. Existing RYM links are used first, otherwise, the extension looks for a matching release. Qobuz links that aren't available in your country are replaced with your country's version of the release when one exists.
 
-Optionally use service branding colors instead of gray icons, with customizable colors for each service in the extension settings.
+Icons use service branding colors by default, with customizable colors for each service. You can switch them to gray icons of old style in the extension settings. Tidal follows the site theme by default, since its branding is black or white.
+
+---
+
+### Open Streaming Links in Apps
+
+Opens Spotify, Apple Music, Deezer, Tidal and Qobuz links directly in their apps instead of the browser, on every page with streaming links, including charts and the home page. Works with both RYM's own links and suggested streaming links. Disabled by default. Choose which services open in their apps in the extension settings.
+
+---
+
+### Extension Streaming Icons
+
+Replaces RYM's streaming link icons on every page with the extension's icons, so they match the suggested streaming links. Icon colors are shared with Suggested Streaming Links and can be changed from either feature's settings. Disabled by default.
 
 ---
 
