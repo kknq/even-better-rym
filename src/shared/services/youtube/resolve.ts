@@ -8,6 +8,7 @@ import { getReleaseType } from "~/shared/utils/music";
 import type { ResolveData, ResolveFunction, Track } from "../types";
 import { getYouTubeKey } from "./auth";
 import type { Playlist, PlaylistItems, Video } from "./codecs";
+import { parseVideoCredits } from "./credits";
 import { regex } from "./regex";
 
 const parseDuration = (durationString: string) => {
@@ -134,6 +135,7 @@ const resolveVideo = async (id: string): Promise<ResolveData> => {
 	const url = `https://www.youtube.com/watch?v=${response.id}`;
 	const { title, artists } = parseTitle(response);
 	const date = stringToDate(response.snippet.publishedAt);
+	const releaseCredits = parseVideoCredits(response.snippet.description ?? "");
 	const coverArt = [
 		`https://img.youtube.com/vi/${id}/maxresdefault.jpg`,
 		`https://img.youtube.com/vi/${id}/sddefault.jpg`,
@@ -148,6 +150,7 @@ const resolveVideo = async (id: string): Promise<ResolveData> => {
 		date,
 		type: "music video",
 		coverArt,
+		...(releaseCredits.length ? { releaseCredits } : {}),
 	};
 };
 
@@ -155,16 +158,17 @@ export const resolve: ResolveFunction = async (url) => {
 	if (regex.exec(url) === null) throw new Error("Invalid YouTube URL");
 
 	const parsedUrl = new URL(url);
-	let videoId: string | undefined;
-	let playlistId: string | undefined;
-	if (url.includes("youtu.be")) {
-		videoId = parsedUrl.pathname.split("/")[1];
-		playlistId = undefined;
-	} else {
-		videoId = parsedUrl.searchParams.get("v") ?? undefined;
-		playlistId = parsedUrl.searchParams.get("list") ?? undefined;
-	}
+	const shortLink = parsedUrl.hostname === "youtu.be";
+	const videoId = shortLink
+		? parsedUrl.pathname.split("/")[1]
+		: parsedUrl.searchParams.get("v");
+	const playlistId = shortLink ? null : parsedUrl.searchParams.get("list");
 
+	if (playlistId?.startsWith("RD")) {
+		if (!videoId)
+			throw new Error("Use a video link to import from a YouTube Mix");
+		return resolveVideo(videoId);
+	}
 	if (playlistId) {
 		return resolvePlaylist(playlistId);
 	} else if (videoId) {

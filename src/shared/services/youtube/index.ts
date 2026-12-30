@@ -16,5 +16,5 @@ export const YouTube: Service & Searchable & Resolvable = {
 	foundIcon: YoutubeFoundIcon,
 	notFoundIcon: YoutubeNotFoundIcon,
 	search: withCache("youtube-search", search),
-	resolve: withCache("youtube-resolve", resolve),
+	resolve: withCache("youtube-resolve-v2", resolve),
 };
