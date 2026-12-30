@@ -74,6 +74,22 @@ describe("backgroundFetch", () => {
 		expect(response.data.body).toBe("album");
 	});
 
+	test("forwards a requested cache mode", async () => {
+		const fetch = vi.fn().mockResolvedValue(new Response("page"));
+		vi.stubGlobal("fetch", fetch);
+
+		await backgroundFetch({
+			id: "request-1",
+			type: "fetch",
+			data: { url: "https://example.com/page", cache: "no-store" },
+		});
+
+		expect(fetch).toHaveBeenCalledWith(
+			"https://example.com/page",
+			expect.objectContaining({ cache: "no-store" }),
+		);
+	});
+
 	test.each([
 		undefined,
 		null,

@@ -18,6 +18,7 @@ export type FetchRequest = {
 		body?: string;
 		headers?: Record<string, string>;
 		credentials?: RequestCredentials;
+		cache?: RequestCache;
 		// Starts requests to the same host at least this far apart, across every tab.
 		minIntervalMs?: number;
 		timeoutMs?: number;

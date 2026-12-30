@@ -14,7 +14,7 @@ export type BeatportNextData = {
 				catalog_number: string;
 				label: { name: string };
 			};
-			anonSession?: { access_token?: string };
+			anonSession?: { access_token?: string; expirationTime?: number };
 			dehydratedState?: { queries?: BeatportQuery[] };
 		};
 	};
