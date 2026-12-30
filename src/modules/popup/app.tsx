@@ -13,6 +13,8 @@ import { ReferenceLinksView } from "./reference-links-view";
 import { ReleaseSubmissionView } from "./release-submission-view";
 import { ReleaseThemeView } from "./release-theme-view";
 import { ShortcutView } from "./shortcut-view";
+import { StreamAppLinksView } from "./stream-app-links-view";
+import { StreamLinkIconsView } from "./stream-link-icons-view";
 import { StreamLinksView } from "./stream-links-view";
 import { styles } from "./styles";
 import { Toggle } from "./toggle";
@@ -32,6 +34,8 @@ type View =
 	| "releaseTheme"
 	| "releaseSubmission"
 	| "streamLinks"
+	| "streamAppLinks"
+	| "streamLinkIcons"
 	| "trackRatingAverage"
 	| "trackTags"
 	| "discographyProgress"
@@ -50,6 +54,8 @@ const viewTitles: Record<View, string> = {
 	releaseTheme: "Cover-Based Release Themes (beta)",
 	releaseSubmission: "Release Submission Helper",
 	streamLinks: "Suggested Streaming Links",
+	streamAppLinks: "Open Streaming Links in Apps",
+	streamLinkIcons: "Extension Streaming Icons",
 	trackRatingAverage: "Suggested Rating Based on Track Average",
 	trackTags: "Track Genres and Descriptors (beta)",
 	discographyProgress: "Discography Progress",
@@ -69,6 +75,8 @@ const viewSubtitles: Record<View, string> = {
 	releaseTheme: "Customize release page backgrounds",
 	releaseSubmission: "Customize import options",
 	streamLinks: "Customize streaming icon colors",
+	streamAppLinks: "Choose services to open in their apps",
+	streamLinkIcons: "Customize streaming icon colors",
 	trackRatingAverage: "Choose how unrated tracks count",
 	trackTags: "Choose when to load",
 	discographyProgress: "Choose overall coverage release types",
@@ -274,6 +282,10 @@ function SettingsContent({
 			return <ReferenceLinksView onSettingsChange={onSettingsChange} />;
 		case "streamLinks":
 			return <StreamLinksView onSettingsChange={onSettingsChange} />;
+		case "streamAppLinks":
+			return <StreamAppLinksView onSettingsChange={onSettingsChange} />;
+		case "streamLinkIcons":
+			return <StreamLinkIconsView onSettingsChange={onSettingsChange} />;
 		case "releaseTheme":
 			return <ReleaseThemeView onSettingsChange={onSettingsChange} />;
 		case "releaseSubmission":
@@ -444,6 +456,8 @@ function FeatureList({
 										key === "wikipedia" ||
 										key === "discogsSearch" ||
 										key === "streamLinks" ||
+										key === "streamAppLinks" ||
+										key === "streamLinkIcons" ||
 										key === "releaseTheme" ||
 										key === "releaseSubmission" ||
 										key === "trackRatingAverage" ||

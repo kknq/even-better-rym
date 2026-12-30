@@ -15,11 +15,19 @@ export const defaultStreamLinkColors: Partial<Record<ServiceId, string>> = {
 	youtube: "#ff0000",
 	deezer: "#a238ff",
 	qobuz: "#007fb0",
+};
+
+// Tidal's branding is black or white depending on the background, so by default
+// it follows RYM's theme text color instead of a fixed color.
+export const themeColoredServices: readonly ServiceId[] = ["tidal"];
+
+// Former defaults that are now theme colored; saved copies of them are dropped.
+const legacyDefaultColors: Partial<Record<ServiceId, string>> = {
 	tidal: "#000000",
 };
 
 export const defaultStreamLinkSettings: StreamLinkSettings = {
-	useServiceColors: false,
+	useServiceColors: true,
 	colors: defaultStreamLinkColors,
 	searchDownvotedLinks: true,
 };
@@ -31,12 +39,19 @@ export const getStreamLinkSettings = async (): Promise<StreamLinkSettings> => {
 	const colors = { ...defaultStreamLinkColors };
 	for (const id of SERVICE_IDS) {
 		const color = settings?.colors?.[id];
-		if (typeof color === "string" && /^#[\da-f]{6}$/i.test(color)) {
+		if (
+			typeof color === "string" &&
+			/^#[\da-f]{6}$/i.test(color) &&
+			color.toLowerCase() !== legacyDefaultColors[id]
+		) {
 			colors[id] = color;
 		}
 	}
 	return {
-		useServiceColors: settings?.useServiceColors === true,
+		useServiceColors:
+			typeof settings?.useServiceColors === "boolean"
+				? settings.useServiceColors
+				: defaultStreamLinkSettings.useServiceColors,
 		colors,
 		searchDownvotedLinks: settings?.searchDownvotedLinks !== false,
 	};

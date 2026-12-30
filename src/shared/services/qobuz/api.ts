@@ -1,12 +1,12 @@
 import { fetch } from "~/shared/utils/fetch";
 
-export async function createAlbumLoader(
-	id: string,
-): Promise<(offset: number) => Promise<unknown>> {
-	const html = await fetch({
-		url: `https://open.qobuz.com/album/${id}`,
-		credentials: "omit",
-	});
+const API_URL = "https://www.qobuz.com/api.json/0.2";
+
+// Reads the public web player's app_id, which Qobuz's metadata API requires.
+export async function getAppId(
+	pageUrl = "https://open.qobuz.com/",
+): Promise<string> {
+	const html = await fetch({ url: pageUrl, credentials: "omit" });
 	const document_ = new DOMParser().parseFromString(html, "text/html");
 	const scripts = [
 		...document_.querySelectorAll<HTMLScriptElement>("script[src]"),
@@ -30,18 +30,30 @@ export async function createAlbumLoader(
 	)?.[1];
 	if (!appId)
 		throw new Error("Could not initialize Qobuz public metadata client");
-	return async (offset) => {
-		const response = await fetch({
-			url: "https://www.qobuz.com/api.json/0.2/album/get",
-			urlParameters: {
-				app_id: appId,
-				album_id: id,
-				limit: "100",
-				offset: String(offset),
-			},
+	return appId;
+}
+
+export const callApi = async (
+	appId: string,
+	path: string,
+	urlParameters: Record<string, string>,
+): Promise<unknown> =>
+	JSON.parse(
+		await fetch({
+			url: `${API_URL}/${path}`,
+			urlParameters: { app_id: appId, ...urlParameters },
 			credentials: "omit",
+		}),
+	);
+
+export async function createAlbumLoader(
+	id: string,
+): Promise<(offset: number) => Promise<unknown>> {
+	const appId = await getAppId(`https://open.qobuz.com/album/${id}`);
+	return (offset) =>
+		callApi(appId, "album/get", {
+			album_id: id,
+			limit: "100",
+			offset: String(offset),
 		});
-		const data: unknown = JSON.parse(response);
-		return data;
-	};
 }

@@ -1,5 +1,7 @@
 export const pages = {
 	streamLinks: "/release/",
+	streamAppLinks: "/",
+	streamLinkIcons: "/",
 	descriptorLinks: "/release/",
 	trackTime: "/release/",
 	trackRatingAverage: "/release/",
@@ -53,6 +55,8 @@ export type PageKey = keyof typeof pages;
 
 export const pageLabels: Record<PageKey, string> = {
 	streamLinks: "Suggested Streaming Links",
+	streamAppLinks: "Open Streaming Links in Apps",
+	streamLinkIcons: "Extension Streaming Icons",
 	descriptorLinks: "Descriptor Links",
 	trackTime: "Release Length to Hours Conversion",
 	trackRatingAverage: "Suggested Rating Based on Track Average",
@@ -104,6 +108,7 @@ export const pageLabels: Record<PageKey, string> = {
 
 export const featureGroups: readonly (readonly [string, readonly PageKey[]])[] =
 	[
+		["Global Modifiers", ["streamAppLinks", "streamLinkIcons"]],
 		["Search and navigation", ["searchBar", "searchFocus"]],
 		["Charts", ["genreChartControls", "chartShortcuts", "chartDateFilter"]],
 		[
@@ -167,6 +172,10 @@ export const featureGroups: readonly (readonly [string, readonly PageKey[]])[] =
 export const pageHints: Record<PageKey, string> = {
 	streamLinks:
 		"Automatically tries to search Spotify, Apple Music and other services to display missing links on release pages.",
+	streamAppLinks:
+		"Opens Spotify, Apple Music, Deezer, Tidal and Qobuz links in their apps instead of the browser on every page, including charts and the home page. Works with RYM's links and suggested streaming links. Choose services under Configure.",
+	streamLinkIcons:
+		"Replaces RYM's streaming link icons on every page with the extension's icons, matching suggested streaming links. Icon colors follow the Suggested Streaming Links settings.",
 	descriptorLinks:
 		"Turns each descriptor tag into a clickable link to the RYM top charts filtered by that descriptor.",
 	trackTime:
@@ -259,4 +268,6 @@ export const globalPageKeys = new Set<PageKey>([
 	"searchFocus",
 	"hideRatings",
 	"hideReviews",
+	"streamAppLinks",
+	"streamLinkIcons",
 ]);

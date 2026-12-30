@@ -1,5 +1,6 @@
 import { render } from "preact";
 
+import { getEnabledAppLinkServices } from "~/shared/stream-links/app-link-settings";
 import { getStreamLinkSettings } from "~/shared/stream-links/settings";
 import { waitForElement } from "~/shared/utils/dom";
 
@@ -23,6 +24,12 @@ export const main = async () => {
 		insertStreamLinks(siblingElement, app);
 	}
 
-	const settings = await getStreamLinkSettings();
-	render(<StreamLinks settings={settings} />, app);
+	const [settings, appLinkServices] = await Promise.all([
+		getStreamLinkSettings(),
+		getEnabledAppLinkServices(),
+	]);
+	render(
+		<StreamLinks settings={settings} appLinkServices={appLinkServices} />,
+		app,
+	);
 };

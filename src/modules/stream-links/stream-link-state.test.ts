@@ -80,4 +80,28 @@ describe("getStreamLinkState", () => {
 			await getStreamLinkState(spotify(search), releaseData(undefined, "kept")),
 		).toEqual(failed(error));
 	});
+
+	test("searches when RYM's link is missing for the user's location", async () => {
+		const search = vi.fn().mockResolvedValue(foundLink);
+		const isAvailable = vi.fn().mockResolvedValue(false);
+		expect(
+			await getStreamLinkState(
+				{ ...spotify(search), isAvailable },
+				releaseData(rymLink, "kept"),
+			),
+		).toEqual(complete({ _tag: "found", url: foundLink }));
+		expect(isAvailable).toHaveBeenCalledWith(rymLink);
+	});
+
+	test("keeps RYM's link when its availability can't be checked", async () => {
+		const search = vi.fn();
+		const isAvailable = vi.fn().mockRejectedValue(new Error("offline"));
+		expect(
+			await getStreamLinkState(
+				{ ...spotify(search), isAvailable },
+				releaseData(rymLink, "kept"),
+			),
+		).toEqual(complete({ _tag: "exists", url: rymLink }));
+		expect(search).not.toHaveBeenCalled();
+	});
 });

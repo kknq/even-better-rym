@@ -126,6 +126,17 @@ test("artist top songs are opt-in and honor the saved switch", async () => {
 	expect((await getAllModulesEnabled()).artistTopSongs).toBe(true);
 });
 
+test.each([
+	"streamAppLinks",
+	"streamLinkIcons",
+] as const)("global streaming modifier %s is opt-in", async (key) => {
+	expect(await getModuleEnabled(key)).toBe(false);
+	expect((await getAllModulesEnabled())[key]).toBe(false);
+
+	await setModuleEnabled(key, true);
+	expect(await getModuleEnabled(key)).toBe(true);
+});
+
 test("can toggle follow status independently of profile editing", async () => {
 	saved.set("pages.userPage", false);
 	await setModuleEnabled("followStatus", true);

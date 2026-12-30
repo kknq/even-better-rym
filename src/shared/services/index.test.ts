@@ -9,12 +9,16 @@ vi.mock("~/shared/utils/cache", () => ({
 vi.mock("./applemusic/search", () => ({ search: vi.fn() }));
 vi.mock("./bandcamp/search", () => ({ search: vi.fn() }));
 vi.mock("./deezer/search", () => ({ search: vi.fn() }));
-vi.mock("./qobuz/search", () => ({ search: vi.fn() }));
+vi.mock("./qobuz/search", () => ({
+	searchUsStore: vi.fn(),
+	withLocalCatalog: (search: unknown) => search,
+}));
 vi.mock("./soundcloud/search", () => ({ search: vi.fn() }));
 vi.mock("./spotify/search", () => ({ search: vi.fn() }));
 vi.mock("./tidal/search", () => ({ search: vi.fn() }));
 vi.mock("./youtube/search", () => ({ search: vi.fn() }));
 
+import { MEDIA_LINK_ORDER } from "./icons";
 import { SEARCHABLES, SERVICES } from "./index";
 import { isSearchable } from "./types";
 
@@ -88,4 +92,8 @@ test.each(
 		title: "Sokrovishe",
 		titleAlias: "Сокровище",
 	});
+});
+
+test("replaced RYM icons use the suggested links' order", () => {
+	expect(MEDIA_LINK_ORDER).toEqual(SEARCHABLES.map(({ id }) => id));
 });

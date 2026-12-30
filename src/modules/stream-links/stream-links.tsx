@@ -1,6 +1,7 @@
 import { useEffect } from "preact/hooks";
 
 import { SEARCHABLES } from "~/shared/services";
+import type { ServiceId } from "~/shared/services/types";
 import type { StreamLinkSettings } from "~/shared/stream-links/settings";
 
 import { loadLinkVotes, skipLinkVotes } from "./link-votes";
@@ -9,7 +10,11 @@ import { usePageData } from "./use-page-data";
 
 export function StreamLinks({
 	settings,
-}: Readonly<{ settings: StreamLinkSettings }>) {
+	appLinkServices = new Set(),
+}: Readonly<{
+	settings: StreamLinkSettings;
+	appLinkServices?: ReadonlySet<ServiceId>;
+}>) {
 	const pageData = usePageData(
 		settings.searchDownvotedLinks ? loadLinkVotes : skipLinkVotes,
 	);
@@ -43,6 +48,7 @@ export function StreamLinks({
 					key={service.id}
 					service={service}
 					pageData={pageData}
+					appLinkServices={appLinkServices}
 					color={
 						settings.useServiceColors ? settings.colors[service.id] : undefined
 					}

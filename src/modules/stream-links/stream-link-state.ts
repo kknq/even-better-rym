@@ -13,7 +13,8 @@ type StreamLinkCompleteState =
 const notFound: StreamLinkState = complete({ _tag: "not-found" });
 
 // Returns RYM's link for a service, or a search result in its place when RYM
-// has no link or its links are voted down in the user's region.
+// has no link, its links are voted down in the user's region, or the service
+// doesn't have the linked release for the user's location.
 export async function getStreamLinkState(
 	service: Service & Searchable,
 	releaseData: PageData,
@@ -27,12 +28,23 @@ export async function getStreamLinkState(
 	const isDownvoted = releaseData.servicesWithOnlyDownvotedLinks.includes(
 		service.id,
 	);
-	if (!isDownvoted) {
+	if (!isDownvoted && (await isLinkAvailable(service, rymLink))) {
 		return rymState;
 	}
 
 	const searchState = await searchStreamLink(service, releaseData.metadata);
 	return isFailed(searchState) ? rymState : searchState;
+}
+
+async function isLinkAvailable(
+	service: Service & Searchable,
+	url: string,
+): Promise<boolean> {
+	try {
+		return (await service.isAvailable?.(url)) ?? true;
+	} catch {
+		return true;
+	}
 }
 
 // Searches the service for the release.

@@ -14,6 +14,8 @@ const modulesDisabledByDefault = new Set<PageKey>([
 	"trackTags",
 	"trackRatingAverage",
 	"artistTopSongs",
+	"streamAppLinks",
+	"streamLinkIcons",
 ]);
 
 export const getModuleEnabled = async (key: PageKey): Promise<boolean> => {

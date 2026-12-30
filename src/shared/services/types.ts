@@ -41,6 +41,8 @@ export type Searchable = {
 	search: SearchFunction;
 	foundIcon: Icon;
 	notFoundIcon: Icon;
+	// Returns false when the link is confirmed missing for the user's location.
+	isAvailable?: (url: string) => Promise<boolean>;
 };
 export const isSearchable = (
 	service: Service | (Service & Searchable),
