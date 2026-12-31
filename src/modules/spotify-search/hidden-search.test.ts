@@ -44,6 +44,29 @@ test("passes the artist alias to the reader without duplicating shared search re
 	expect(vi.getTimerCount()).toBe(0);
 });
 
+test("retries a self-titled album with the title alone without weakening validation", async () => {
+	const data = { artist: "Wead", title: "Wead" };
+	const pending = searchHiddenSpotify(data);
+	expect(document.querySelector("iframe")?.src).toBe(
+		"https://open.spotify.com/search/Wead%20Wead/albums",
+	);
+	expect(respond({ status: "not-found" }).data).toEqual(data);
+	await Promise.resolve();
+	expect(document.querySelector("iframe")?.src).toBe(
+		"https://open.spotify.com/search/Wead/albums",
+	);
+	expect(
+		respond({
+			status: "found",
+			url: "https://open.spotify.com/album/4feyM8oz9e6BWcR3Mo6qAA",
+		}).data,
+	).toEqual(data);
+	await expect(pending).resolves.toMatchObject({
+		status: "found",
+		url: "https://open.spotify.com/album/4feyM8oz9e6BWcR3Mo6qAA",
+	});
+});
+
 test("searches the tribute by title alone while retaining Various Artists for validation", async () => {
 	const data = {
 		artist: "Various Artists",

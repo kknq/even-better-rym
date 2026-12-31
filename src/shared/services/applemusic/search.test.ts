@@ -65,6 +65,30 @@ describe("Apple Music search", () => {
 		).resolves.toBe(url);
 	});
 
+	test("finds Bliss's Asheville Demos '23 additional release", async () => {
+		const url =
+			"https://music.apple.com/pl/album/asheville-demos-23-ep/1884505041?uo=4";
+		vi.mocked(fetch).mockResolvedValueOnce(
+			JSON.stringify({
+				results: [
+					{
+						artistName: "Bliss",
+						collectionName: "ASHEVILLE DEMOS '23 - EP",
+						collectionViewUrl: url,
+					},
+				],
+			}),
+		);
+		await expect(
+			search({
+				artist: "Bliss",
+				title: "Asheville Demos '23",
+				releaseType: "additional releases",
+				serviceRegions: { applemusic: "pl" },
+			}),
+		).resolves.toBe(url);
+	});
+
 	test("finds The Diminishing Shine instrumental EP rather than its vocal version", async () => {
 		const url =
 			"https://music.apple.com/pl/album/the-diminishing-shine-instrumental-ep/1874118873?uo=4";
@@ -875,6 +899,39 @@ describe("Apple Music search", () => {
 			search({
 				artist: "Various Artists",
 				title: "Cruel Intentions",
+				serviceRegions: { applemusic: "pl" },
+			}),
+		).resolves.toBe(url);
+	});
+
+	test("matches Scream 3's soundtrack when Apple returns it, not the score", async () => {
+		const url =
+			"https://music.apple.com/pl/album/scream-3-original-motion-picture-soundtrack/1440640870?uo=4";
+		respond({
+			results: [
+				{
+					...album,
+					artistName: "Marco Beltrami",
+					collectionName: "Scream 3 (Music From the Dimension Motion Picture)",
+				},
+				{
+					...album,
+					artistName: "Various Artists",
+					collectionName: "Scream 4 (Original Motion Picture Soundtrack)",
+				},
+				{
+					...album,
+					artistName: "Various Artists",
+					collectionName: "Scream 3 (Original Motion Picture Soundtrack)",
+					collectionViewUrl: url,
+				},
+			],
+		});
+		await expect(
+			search({
+				artist: "Various Artists",
+				title: "Scream 3",
+				releaseType: "compilation",
 				serviceRegions: { applemusic: "pl" },
 			}),
 		).resolves.toBe(url);

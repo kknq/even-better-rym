@@ -1,4 +1,5 @@
 import {
+	getArtistMatchKey,
 	getSearchArtists,
 	getSearchTitleSuffix,
 	isAlternateSearchTitle,
@@ -7,8 +8,8 @@ import {
 	isEpTitle,
 	isExpandedTitle,
 	isReissueTitle,
+	isSoundtrackTitle,
 	isVariousArtists,
-	normalizeSearchArtist,
 	normalizeSearchTitle,
 } from "~/shared/services/search-matching";
 import type { SearchCategory } from "./messages";
@@ -21,9 +22,9 @@ export const readSpotifySearchPage = async (
 	artistAlias?: string,
 ): Promise<string | undefined> => {
 	const RESULTS_TIMEOUT = 7_000;
-	const artistNames = getSearchArtists(artist, artistAlias).map((name) =>
-		normalizeSearchArtist(name),
-	);
+	const artistNames = getSearchArtists(artist, artistAlias)
+		.map(getArtistMatchKey)
+		.filter(Boolean);
 	const searchedTitle = normalizeSearchTitle(title);
 	const variousArtists = category === "albums" && isVariousArtists(artist);
 	const entity = category === "albums" ? "album" : "track";
@@ -36,6 +37,8 @@ export const readSpotifySearchPage = async (
 		if (variousArtists && isCompilationSearchTitle(spotifyTitle, title))
 			return true;
 		if (isEpTitle(spotifyTitle, searchedTitle, releaseType)) return true;
+		if (category === "albums" && isSoundtrackTitle(spotifyTitle, searchedTitle))
+			return true;
 		if (!spotifyTitle.startsWith(searchedTitle)) return false;
 		const suffix = getSearchTitleSuffix(spotifyTitle, searchedTitle);
 		return (
@@ -76,8 +79,30 @@ export const readSpotifySearchPage = async (
 				card = card.parentElement;
 				continue;
 			}
-			const text = normalizeSearchArtist(card.textContent ?? "");
-			if (artistNames.some((name) => text.includes(name))) return true;
+			const artistLinks = card.querySelectorAll<HTMLAnchorElement>(
+				'a[href^="/artist/"], a[href^="https://open.spotify.com/artist/"]',
+			);
+			if (artistLinks.length > 0) {
+				const names = [...artistLinks].map((anchor) =>
+					getArtistMatchKey(anchor.textContent ?? ""),
+				);
+				return (
+					names.some((name) => artistNames.includes(name)) ||
+					artistNames.includes(names.join(", ")) ||
+					artistNames.includes(names.join(" & "))
+				);
+			}
+			const details = (card.textContent ?? "").replace(
+				link.textContent ?? "",
+				"",
+			);
+			const credits = details.split("•").at(-1)?.split(",") ?? [];
+			if (
+				credits.some((credit) =>
+					artistNames.includes(getArtistMatchKey(credit)),
+				)
+			)
+				return true;
 			card = card.parentElement;
 		}
 		return false;
