@@ -70,6 +70,12 @@ Adds a button to the right of the release title that searches Wikipedia using th
 
 ---
 
+### IMDb Film Connections
+
+Adds an IMDb Connections button to film pages. When RYM provides an IMDb title link, it opens Connections, including references, homages, spoofs, remakes, sequels, and reused footage. Otherwise, it opens a title-specific web search limited to IMDb Connections pages, using RYM's translated title when available.
+
+---
+
 ### Discogs Release Image Carousel
 
 On music release pages, looks up the selected release issue on Discogs using its catalogue number and displays the matching secondary release images in a navigable carousel. The feature is enabled by default and can be disabled from the extension popup. Requests use Discogs' public API; releases without matching secondary images show an empty state.

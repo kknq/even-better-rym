@@ -48,6 +48,32 @@ const getResponse = (
 		if (message.type === "tidalCredits") return tidalCredits(message);
 		if (message.type === "wikipediaSearch") return wikipediaSearch(message);
 		if (message.type === "discogsSearch") return discogsSearch(message);
+		if (message.type === "filmConnectionOpen") {
+			return (async () => {
+				try {
+					const url = new URL(message.data.url);
+					const imdb =
+						url.origin === "https://www.imdb.com" &&
+						/^\/title\/tt\d+\/movieconnections\/$/.test(url.pathname);
+					const search =
+						url.origin === "https://www.google.com" &&
+						url.pathname === "/search";
+					if (!imdb && !search) throw new Error("Invalid film connection URL");
+					await browser.tabs.create({ url: url.href });
+					return {
+						id: message.id,
+						type: "filmConnectionOpen" as const,
+						data: {},
+					};
+				} catch {
+					return {
+						id: message.id,
+						type: "filmConnectionOpen" as const,
+						data: { error: "Could not open film connection" },
+					};
+				}
+			})();
+		}
 	}
 	throw new Error(`Invalid message: ${JSON.stringify(message)}`);
 };

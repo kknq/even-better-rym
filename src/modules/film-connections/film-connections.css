@@ -1,0 +1,43 @@
+.film_title.ebr-film-connections-title {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	flex-wrap: wrap;
+}
+
+.film_title.ebr-film-connections-title h1 {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.film_title.ebr-film-connections-title .film_shortcut {
+	float: none;
+	flex: 0 0 auto;
+	width: var(--ebr-film-shortcut-width, 10ch);
+	max-width: 100%;
+	margin: 0;
+	padding: 0;
+}
+
+.ebr-film-connections-link.btn {
+	display: inline-flex;
+	width: fit-content;
+	align-items: center;
+	margin: 0;
+	gap: 0.35em;
+	font-size: 0.85rem;
+	flex: 0 0 auto;
+	background-color: var(--ebr-reference-button-color, #60758a);
+	border-color: var(--ebr-reference-button-color, #60758a);
+	color: #fff;
+}
+
+.film_title .ebr-film-connections-link {
+	margin-inline: 0;
+}
+
+.ebr-film-connections-logo {
+	width: auto;
+	height: 1em;
+	object-fit: contain;
+}
