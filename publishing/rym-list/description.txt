@@ -12,6 +12,14 @@ Some features have extra settings there too. Please check the description and co
 
 [b]What does it do?[/b]
 
+[h3][b]Global RYM changes[/b][/h3]
+
+[b]Open Streaming Links in Apps[/b]
+Open Spotify, Apple Music, Deezer, Tidal and Qobuz links directly in their apps, including on charts and the home page. Works with RYM's own links and suggested links. Disabled by default. Choose which services to open in their apps in the extension settings.
+
+[b]Extension Streaming Icons[/b]
+Replaces RYM's streaming icons sitewide with the extension's icons. Colors are shared with Suggested Streaming Links. Disabled by default.
+
 [h3][b]Release page[/b][/h3]
 
 [b]Suggested Streaming Links[/b]
@@ -29,17 +37,26 @@ Shows release lengths over an hour in hours and minutes instead of a long string
 [b]Suggested Rating Based on Track Average[/b]
 Shows the average of your track ratings and a suggested release rating rounded to the nearest half-star, with a button to apply it. Choose whether unrated tracks count as zero or are ignored. This is disabled by default.
 
+[b]Artist Ratings by Same User Shortcut[/b]
+Click [A] next to a user in a release's Ratings section to see how they rated other releases by that artist.
+
 [b]Track Genres and Descriptors (beta)[/b]
 Shows accepted track genres and descriptors on release and song pages when the tracklist matches the voting page, including non-primary release issues. This is disabled by default. Once enabled, you can choose which tags to load, load them automatically or only when you click a button, and whether to display scenes and movements. Results are cached for a week.
 
 [b]Cover-Based Release Themes (beta)[/b]
-Uses colors from the cover art to theme release pages. This is disabled by default, turn it on in the extension settings if you want to try it.
+Uses colors from the cover art to theme release pages in light and dark mode. Choose a gradient, a solid color or the original cover background. This is disabled by default.
+
+[b]Button to Expand Release Sections[/b]
+Adds a floating button to expand or collapse issues, review text and credits together. This is disabled by default. Enable it and choose Start expanded to open those sections automatically.
 
 [b]Click Album ID to Copy[/b]
 Click the album ID on a release page to copy it to your clipboard.
 
 [b]Load All Release Comments[/b]
 Adds a button to load release comments in batches. You can stop loading at any time, though an in-flight request can finish. Requests are spaced out, but this doesn't guarantee avoiding RYM's rate limits.
+
+[b]Load More or Less Release Lists[/b]
+Choose how many lists a release page shows, from 0 to 150 (RYM default is 16). Set it to 0 to keep only the heading and the See All Lists link. On the dedicated Lists page, load 50 more or load all remaining lists without leaving the page. You can stop bulk loading at any time. This is disabled by default.
 
 [b]Discogs Release Image Carousel[/b]
 Looks for the selected release issue on Discogs and shows its additional images on the RYM page when available.
@@ -69,6 +86,9 @@ Adds search, ownership and rating filters, along with page-size controls for fil
 
 [b]Profile Edit Boxes[/b]
 Edit your favorite artists and other comments directly from your profile.
+
+[b]Fix Dead Tags Link[/b]
+Adds a link to RYM's Dead Tags page in your profile's Tags tab.
 
 [b]Follow Status[/b]
 Shows whether users follow you on profiles, friends lists and friends' activity pages. Your Followers list also shows which users you follow back.
@@ -196,5 +216,6 @@ I collect feedback and requests [https://github.com/kknq/even-better-rym/issues,
 - [https://rateyourmusic.com/~AnotherBubblebath,AnotherBubblebath] for the base for the image cropping improvements
 - [https://greasyfork.org/en/users/1320826-polachek,polachek] for the base for the implementation of user reception module
 - [https://rateyourmusic.com/~dyslexicon,dyslexicon] for reporting issues and helping improve suggested streaming links as well as some other things
+- [https://rateyourmusic.com/~fau,fau] for the userscript that the Artist Ratings by Same User shortcut is based on
 
 [https://github.com/kknq/even-better-rym,Source code] | [https://github.com/kknq/even-better-rym/issues,Report an issue or request a feature] | [https://ko-fi.com/kknqqq,Ko-fi]

@@ -40,6 +40,100 @@ const releaseDocument = (...swatches: string[]): Document => {
 const token = (doc: Document, key: string): string =>
 	doc.documentElement.style.getPropertyValue(`--ebr-release-theme-${key}`);
 
+describe("release theme rating charts and reception", () => {
+	test.each([
+		"theme_day",
+		"theme_night",
+		"theme_eve",
+		"theme_darkgray",
+	])("themes chart paints in %s while preserving reception status colors", (theme) => {
+		const doc = releaseDocument("#be241d");
+		doc.documentElement.classList.add(theme);
+		applyReleaseTheme(doc);
+		// Google Charts and User Reception can render after the theme is applied.
+		doc.querySelector(".release_page")!.insertAdjacentHTML(
+			"beforeend",
+			`<div id="chart_div"><svg>
+					<defs><clipPath><rect id="clip" width="160" height="60"/></clipPath></defs>
+					<rect id="plot" fill="#ffffff" fill-opacity="0"/>
+					<rect id="grid" fill="#cccccc"/>
+					<rect id="baseline" fill="#aaaaaa"/>
+					<rect id="bar" x="30" y="20" width="10" height="60" fill="#336fc6" stroke="none"/>
+					<text id="axis" fill="#999999">5.0</text>
+				</svg></div>
+				<div id="chart_div2"><svg>
+					<path id="trend" d="M30,20L60,40" fill="none" stroke="#677DD6"/>
+					<circle id="point" cx="30" cy="20" r="2.5" fill="#677dd6" stroke="none"/>
+				</svg></div>
+				<svg><rect id="unrelated" fill="#336fc6"/></svg>
+				${[
+					"acclaim",
+					"very-positive",
+					"positive",
+					"mixed",
+					"negative",
+					"panned",
+				]
+					.map(
+						(
+							level,
+						) => `<div class="ebr-user-reception-meter ebr-user-reception-meter--${level}">
+							<div class="ebr-user-reception-meter__track">
+								<div class="ebr-user-reception-meter__fill" style="width: 65%"></div>
+							</div>
+						</div>`,
+					)
+					.join("")}`,
+		);
+		const style = document.createElement("style");
+		style.textContent = readFileSync(
+			"src/modules/release-theme/release-theme.css",
+			"utf8",
+		);
+		document.head.append(style);
+		const rules = [...style.sheet!.cssRules].filter(
+			(rule): rule is CSSStyleRule => rule instanceof CSSStyleRule,
+		);
+		const declarations = (element: Element, property: string) =>
+			rules
+				.filter((rule) => element.matches(rule.selectorText))
+				.map((rule) => rule.style.getPropertyValue(property))
+				.filter(Boolean);
+		const paints = (id: string, property: string) =>
+			declarations(doc.getElementById(id)!, property);
+		expect(paints("bar", "fill")).toEqual(["var(--ebr-theme-link)"]);
+		expect(paints("point", "fill")).toEqual(["var(--ebr-theme-link)"]);
+		expect(paints("trend", "stroke")).toEqual(["var(--ebr-theme-link)"]);
+		expect(paints("trend", "fill")).toEqual([]);
+		expect(paints("bar", "stroke")).toEqual([]);
+		expect(paints("clip", "fill")).toEqual([]);
+		expect(paints("plot", "fill")).toEqual([]);
+		expect(paints("unrelated", "fill")).toEqual([]);
+		expect(paints("grid", "fill")).toEqual(["var(--mono-d)"]);
+		expect(paints("baseline", "fill")).toEqual(["var(--mono-d)"]);
+		expect(paints("axis", "fill")).toEqual(["var(--ebr-theme-muted)"]);
+		for (const meter of doc.querySelectorAll(".ebr-user-reception-meter")) {
+			expect(declarations(meter, "background")).toEqual([]);
+			expect(declarations(meter, "color")).toEqual([]);
+		}
+		const track = doc.querySelector(".ebr-user-reception-meter__track")!;
+		const fill = doc.querySelector<HTMLElement>(
+			".ebr-user-reception-meter__fill",
+		)!;
+		expect(declarations(track, "background")).toEqual([]);
+		expect(declarations(fill, "background")).toEqual([]);
+		expect(fill.style.width).toBe("65%");
+		expect(doc.getElementById("bar")!.getAttribute("height")).toBe("60");
+		expect(doc.getElementById("trend")!.getAttribute("d")).toBe("M30,20L60,40");
+		doc.documentElement.classList.remove("ebr-release-theme");
+		expect(paints("bar", "fill")).toEqual([]);
+		expect(paints("trend", "stroke")).toEqual([]);
+		expect(declarations(track, "background")).toEqual([]);
+		expect(declarations(fill, "background")).toEqual([]);
+		style.remove();
+	});
+});
+
 describe("release theme descriptor colors", () => {
 	test.each([
 		[0, 0, 0],

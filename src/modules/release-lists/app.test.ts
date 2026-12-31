@@ -2,7 +2,10 @@
 
 import { afterEach, describe, expect, test, vi } from "vitest";
 
+import { fetchInPage } from "~/shared/utils/fetch";
 import { addReleaseListLoader, showReleaseListPreview } from "./app";
+
+vi.mock("~/shared/utils/fetch", () => ({ fetchInPage: vi.fn() }));
 
 const release = "/release/album/black-country-new-road/ants-from-up-there-1/";
 const path = `${release}lists/`;
@@ -37,10 +40,16 @@ const names = (selector: string) =>
 		document.querySelectorAll(`${selector} > li:not([hidden]) .list_name`),
 		(name) => name.textContent,
 	);
-const stubFetch = (...pages: string[]) => {
-	const fetchPage = vi.fn<(url: URL) => Promise<Response>>();
-	for (const html of pages) fetchPage.mockResolvedValueOnce(new Response(html));
-	vi.stubGlobal("fetch", fetchPage);
+// Serves each page in order through the page-context fetch, by URL.
+const stubFetch = (...pages: (string | Error)[]) => {
+	const fetchPage = vi.fn<(url: URL) => Promise<string>>();
+	for (const html of pages) {
+		if (html instanceof Error) fetchPage.mockRejectedValueOnce(html);
+		else fetchPage.mockResolvedValueOnce(html);
+	}
+	vi.mocked(fetchInPage).mockImplementation(({ url }) =>
+		fetchPage(new URL(url)),
+	);
 	return fetchPage;
 };
 
@@ -48,6 +57,7 @@ afterEach(() => {
 	document.body.replaceChildren();
 	vi.unstubAllGlobals();
 	vi.restoreAllMocks();
+	vi.mocked(fetchInPage).mockReset();
 });
 
 describe("showReleaseListPreview", () => {
@@ -137,10 +147,7 @@ describe("showReleaseListPreview", () => {
 	test("keeps the RYM preview when the Lists page cannot be loaded", async () => {
 		history.replaceState(null, "", release);
 		document.body.innerHTML = preview(range(1, 16), 5408);
-		vi.stubGlobal(
-			"fetch",
-			vi.fn().mockResolvedValue(new Response("", { status: 429 })),
-		);
+		stubFetch(new Error("HTTP 403: Forbidden"));
 		vi.spyOn(console, "warn").mockReturnValue(undefined);
 
 		await showReleaseListPreview(50);
@@ -172,9 +179,13 @@ describe("addReleaseListLoader", () => {
 		button().click();
 		button().click();
 		await vi.waitFor(() => expect(names(".expanded")).toHaveLength(100));
-		expect(fetchPage).toHaveBeenCalledExactlyOnceWith(
-			new URL(`${path}2/`, location.href),
-			{ mode: "same-origin", redirect: "error" },
+		expect(fetchPage).toHaveBeenCalledOnce();
+		expect(fetchInPage).toHaveBeenCalledExactlyOnceWith(
+			{
+				url: new URL(`${path}2/`, location.href).href,
+				credentials: "same-origin",
+			},
+			{ redirect: "error" },
 		);
 
 		button().click();
@@ -188,11 +199,10 @@ describe("addReleaseListLoader", () => {
 	test("reports a failed request and retries the same page", async () => {
 		history.replaceState(null, "", `${path}2/`);
 		document.body.innerHTML = page(row(51), `${path}3/`);
-		const fetchPage = vi
-			.fn<(url: URL) => Promise<Response>>()
-			.mockResolvedValueOnce(new Response("", { status: 429 }))
-			.mockResolvedValueOnce(new Response(page(row(101))));
-		vi.stubGlobal("fetch", fetchPage);
+		const fetchPage = stubFetch(
+			new Error("HTTP 403: Forbidden"),
+			page(row(101)),
+		);
 		vi.spyOn(console, "warn").mockReturnValue(undefined);
 
 		addReleaseListLoader();
