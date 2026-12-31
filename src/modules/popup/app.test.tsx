@@ -223,6 +223,30 @@ async function showApp() {
 }
 
 describe("App", () => {
+	test("filters settings by name and restores groups when cleared", async () => {
+		await showApp();
+		const search = container.querySelector<HTMLInputElement>(
+			'input[aria-label="Search settings"]',
+		);
+		if (!search) throw new Error("Missing settings search");
+		await act(() => {
+			search.value = "dIsCoGs";
+			search.dispatchEvent(new Event("input", { bubbles: true }));
+		});
+		expect(container.textContent).toContain(pageLabels.discogsSearch);
+		expect(container.textContent).not.toContain(pageLabels.hideRatings);
+		await act(() => {
+			search.value = "not-a-real-setting-123";
+			search.dispatchEvent(new Event("input", { bubbles: true }));
+		});
+		expect(container.textContent).toContain("No settings found.");
+		await act(() => {
+			search.value = "";
+			search.dispatchEvent(new Event("input", { bubbles: true }));
+		});
+		expect(container.textContent).toContain("Debug Options");
+		expect(setModuleEnabled).not.toHaveBeenCalled();
+	});
 	test("opens the Discogs disclaimer in a separate Disclosures view", async () => {
 		await showApp();
 		expect(container.querySelector("main")?.textContent).not.toContain(
