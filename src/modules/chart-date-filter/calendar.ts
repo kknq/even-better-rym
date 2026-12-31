@@ -1,4 +1,5 @@
 import { MONTHS } from "~/shared/utils/datetime";
+import { parseHtml } from "~/shared/utils/parse-html";
 import {
 	formatChartDate,
 	getMaxChartDate,
@@ -14,7 +15,8 @@ export function mountDateCalendar(
 	calendar.id = "ebr-chart-date-calendar";
 	calendar.role = "dialog";
 	calendar.hidden = true;
-	calendar.innerHTML = `
+	calendar.append(
+		...parseHtml(`
 		<div class="ebr-chart-date-calendar-header">
 			<button type="button" class="ebr-chart-date-previous" aria-label="Previous month">&lt;</button>
 			<select class="ebr-chart-date-month" aria-label="Month">
@@ -30,7 +32,8 @@ export function mountDateCalendar(
 			${["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map((day) => `<span>${day}</span>`).join("")}
 		</div>
 		<div class="ebr-chart-date-days"></div>
-	`;
+	`).body.childNodes,
+	);
 	const monthSelect = calendar.querySelector<HTMLSelectElement>(
 		".ebr-chart-date-month",
 	);
@@ -100,10 +103,12 @@ export function mountDateCalendar(
 		const latestYear = latest.getFullYear();
 		const latestMonth = latest.getMonth();
 		if (yearOptionsThrough !== latestYear) {
-			yearSelect.innerHTML = Array.from(
-				{ length: latestYear - MIN_CHART_YEAR + 1 },
-				(_, index) => `<option>${MIN_CHART_YEAR + index}</option>`,
-			).join("");
+			yearSelect.replaceChildren(
+				...Array.from(
+					{ length: latestYear - MIN_CHART_YEAR + 1 },
+					(_, index) => new Option(String(MIN_CHART_YEAR + index)),
+				),
+			);
 			yearOptionsThrough = latestYear;
 		}
 		year = Math.min(year, latestYear);

@@ -141,6 +141,20 @@ const sharedManifest = {
 			run_at: "document_start",
 		},
 		{
+			js: ["src/modules/catalog-discography-shortcuts/main.ts"],
+			css: [
+				"src/modules/catalog-discography-shortcuts/catalog-discography-shortcuts.css",
+			],
+			matches: ["*://*.rateyourmusic.com/release/*"],
+			run_at: "document_idle",
+		},
+		{
+			js: ["src/modules/release-lists/main.ts"],
+			css: ["src/modules/release-lists/release-lists.css"],
+			matches: ["*://*.rateyourmusic.com/release/*"],
+			run_at: "document_idle",
+		},
+		{
 			js: ["src/modules/track-tags/main.ts"],
 			css: ["src/modules/track-tags/track-tags.css"],
 			matches: [

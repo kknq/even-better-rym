@@ -1,5 +1,6 @@
 import { forceQuerySelector, runScript } from "~/shared/utils/dom";
 import { fetchInPage } from "~/shared/utils/fetch";
+import { parseHtml } from "~/shared/utils/parse-html";
 import { addCreditLine, enqueueCreditEdit } from "./credit-lines";
 import { clearLabel } from "./fillers";
 import { runReleaseImport } from "./import-release";
@@ -244,9 +245,7 @@ export async function importRymEdition(
 		{ redirect: "error" },
 	);
 	// Only read values from the source; never attach its markup to the live page.
-	const template = document.createElement("template");
-	template.innerHTML = html;
-	const source = template.content.querySelector(FORM);
+	const source = parseHtml(html).querySelector(FORM);
 	if (
 		!source ||
 		value(source, "album_id") !== albumId ||

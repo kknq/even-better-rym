@@ -14,6 +14,7 @@ const modulesDisabledByDefault = new Set<PageKey>([
 	"releaseTheme",
 	"trackTags",
 	"trackRatingAverage",
+	"releaseLists",
 	"artistTopSongs",
 	"streamAppLinks",
 	"streamLinkIcons",

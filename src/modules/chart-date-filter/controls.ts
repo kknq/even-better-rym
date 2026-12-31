@@ -1,3 +1,5 @@
+import { parseHtml } from "~/shared/utils/parse-html";
+
 import { mountDateCalendar } from "./calendar";
 import {
 	type ChartDateRange,
@@ -29,13 +31,15 @@ export function mountDateControls(
 	const prefix = film
 		? "ebr-film-chart-option"
 		: "page_chart_query_item_option";
-	option.innerHTML = `
+	option.append(
+		...parseHtml(`
 		<span class="${prefix}_icon" aria-hidden="true">
 			<i class="fa fa-circle"></i><i class="far fa-circle"></i>
 		</span>
 		<span class="${prefix}_label">Month, day, or date range</span>
 		<span class="${prefix}_description">Ex. 1991.09 or 1991.09.24</span>
-	`;
+	`).body.childNodes,
+	);
 	if (film) {
 		option
 			.querySelector(`.${prefix}_icon`)
@@ -52,7 +56,8 @@ export function mountDateControls(
 	fields.id = "ebr-chart-date-fields";
 	fields.className = "ebr-chart-date-fields";
 	fields.hidden = true;
-	fields.innerHTML = `
+	fields.append(
+		...parseHtml(`
 		<p>Enter YYYY, YYYY.MM or YYYY.MM.DD. Leave the end empty for a single period.</p>
 		${(["start", "end"] as const)
 			.map(
@@ -71,7 +76,8 @@ export function mountDateControls(
 			.join("")}
 		<p class="ebr-chart-date-error" role="alert"></p>
 		<button type="button" class="btn blue_btn ebr-chart-date-apply">Set date</button>
-	`;
+	`).body.childNodes,
+	);
 	const [start, end] =
 		fields.querySelectorAll<HTMLInputElement>('input[type="text"]');
 	const apply = fields.querySelector<HTMLButtonElement>(
