@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
 	getRatingsPageType,
+	isReleaseListsPage,
 	isReleaseReviewList,
 	preservesListVisibility,
 } from "./page-type";
@@ -58,11 +59,26 @@ describe("isReleaseReviewList", () => {
 	});
 });
 
+describe("isReleaseListsPage", () => {
+	it.each([
+		["/release/album/artist/title/lists/", true],
+		["/release/album/artist/title/lists/10/", true],
+		["/release/album/artist/title/lists", true],
+		["/film/example/lists/2/", true],
+		["/release/album/artist/title/", false],
+		["/release/album/artist/title/reviews/2/", false],
+		["/lists/", false],
+	])("classifies %s as %s", (pathname, expected) => {
+		expect(isReleaseListsPage(pathname)).toBe(expected);
+	});
+});
+
 describe("preservesListVisibility", () => {
 	it.each([
 		["collection", "/collection/example", true],
 		["review", "/latest", true],
 		["release", "/release/album/example/reviews/2/", true],
+		["release", "/release/album/artist/title/lists/2/", true],
 		["release", "/release/album/example/", false],
 		["home", "/", false],
 	] as const)("classifies %s at %s as %s", (page, pathname, expected) => {

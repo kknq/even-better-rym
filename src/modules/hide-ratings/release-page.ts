@@ -7,6 +7,7 @@ import {
 	hasOwnReleaseRating,
 	observeOwnReleaseRating,
 } from "~/shared/visibility/release-rating";
+import { setReleaseReviewListVisibility } from "~/shared/visibility/session-state";
 import type {
 	RatingSettings,
 	ReleaseControlLayout,
@@ -104,7 +105,13 @@ const insertReleaseButton = (): void => {
 	button.tabIndex = 0;
 	button.setAttribute("role", "button");
 	button.classList.add("review_btn", "ebr-release-rating-toggle");
-	wireButton(button);
+	wireButton(button, false, (visible) => {
+		setReleaseReviewListVisibility(
+			"ratings",
+			globalThis.location.pathname,
+			visible,
+		);
+	});
 	wrapper.appendChild(button);
 
 	controls.prepend(wrapper);

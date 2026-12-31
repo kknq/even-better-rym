@@ -16,6 +16,7 @@ import { App, Toggle } from "./app";
 
 vi.mock("webextension-polyfill", () => ({
 	default: {
+		storage: { local: { get: vi.fn(), set: vi.fn() } },
 		runtime: {
 			getURL: (path: string) => `moz-extension://test/${path}`,
 			sendMessage: vi.fn(),
@@ -547,6 +548,35 @@ describe("App", () => {
 			expect(toggle?.getAttribute("aria-checked")).toBe("true");
 		});
 		expect(setModuleEnabled).toHaveBeenCalledExactlyOnceWith(key, true);
+	});
+
+	test("configures Start expanded without enabling release expansion", async () => {
+		features.releaseExpansion = false;
+		vi.mocked(browser.storage.local.get).mockResolvedValue({});
+		vi.mocked(browser.storage.local.set).mockResolvedValue();
+		await showApp();
+		await act(() => findButton("Release Page").click());
+		const row = featureRow("releaseExpansion");
+		expect(
+			row.querySelector('[role="switch"]')?.getAttribute("aria-checked"),
+		).toBe("false");
+		await act(() => row.querySelector("button")?.click());
+		const setting = await vi.waitFor(() => {
+			const button = container.querySelector<HTMLButtonElement>(
+				'[aria-labelledby="release-start-expanded-label"]',
+			);
+			if (!button) throw new Error("Missing Start expanded setting");
+			return button;
+		});
+		expect(setting.getAttribute("aria-checked")).toBe("false");
+		await act(() => setting.click());
+		expect(browser.storage.local.set).toHaveBeenCalledWith({
+			"release-expansion.start-expanded": true,
+		});
+		await vi.waitFor(() =>
+			expect(setting.getAttribute("aria-checked")).toBe("true"),
+		);
+		expect(setModuleEnabled).not.toHaveBeenCalled();
 	});
 
 	test("offers cover-based release themes as an opt-in feature", async () => {

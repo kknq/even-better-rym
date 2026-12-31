@@ -7,6 +7,7 @@ export const pages = {
 	trackRatingAverage: "/release/",
 	trackTags: ["/release/", "/song/"],
 	releaseComments: "/release/",
+	releaseExpansion: "/release/",
 	releaseTheme: "/release/",
 	releaseSubmission: "/releases/ac",
 	artistSubmission: "/artist/profile_ac",
@@ -62,6 +63,7 @@ export const pageLabels: Record<PageKey, string> = {
 	trackRatingAverage: "Suggested Rating Based on Track Average",
 	trackTags: "Track Genres and Descriptors (beta)",
 	releaseComments: "Load All Release Comments",
+	releaseExpansion: "Button to Expand Release Sections",
 	releaseTheme: "Cover-Based Release Themes (beta)",
 	releaseSubmission: "Release Submission Helper",
 	artistSubmission: "Clear Buttons on Artist Submission",
@@ -120,6 +122,7 @@ export const featureGroups: readonly (readonly [string, readonly PageKey[]])[] =
 				"trackTime",
 				"trackRatingAverage",
 				"trackTags",
+				"releaseExpansion",
 				"releaseTheme",
 				"albumIdCopy",
 				"releaseComments",
@@ -186,6 +189,8 @@ export const pageHints: Record<PageKey, string> = {
 		"Shows accepted track genres and descriptors on release and song pages. Choose automatic or on-demand loading; results are cached for one week.",
 	releaseComments:
 		"Loads all release comments in batches with a random 750-850 ms pause between requests. Click Stop loading to stop the loop.",
+	releaseExpansion:
+		"Adds a floating button to expand or collapse issues, review text and credits. Configure whether to start expanded.",
 	releaseTheme:
 		"Themes release pages using their cover-art colors, in light and dark modes.",
 	releaseSubmission:
@@ -248,7 +253,7 @@ export const pageHints: Record<PageKey, string> = {
 		"On artist pages, adds an inline timeline visualizing member activity and discography.",
 	map: "On artist pages, adds an interactive map showing concert locations.",
 	hideVotes:
-		"On genre and descriptor pages, adds toggle buttons to show or hide user votes.",
+		"On genre and descriptor pages adds toggle buttons to show or hide user votes.",
 	switchGenreDescriptor:
 		"Adds links to switch between a release's genre and descriptor pages.",
 	hideRatings:

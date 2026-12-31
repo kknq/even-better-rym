@@ -10,6 +10,7 @@ import { DebugOptions } from "./debug-options";
 import { DiscographyOrderView } from "./discography-order-view";
 import { DiscographyProgressView } from "./discography-progress-view";
 import { ReferenceLinksView } from "./reference-links-view";
+import { ReleaseExpansionView } from "./release-expansion-view";
 import { ReleaseSubmissionView } from "./release-submission-view";
 import { ReleaseThemeView } from "./release-theme-view";
 import { ShortcutView } from "./shortcut-view";
@@ -31,6 +32,7 @@ type View =
 	| "hideReviews"
 	| "hideVotes"
 	| "referenceLinks"
+	| "releaseExpansion"
 	| "releaseTheme"
 	| "releaseSubmission"
 	| "streamLinks"
@@ -51,6 +53,7 @@ const viewTitles: Record<View, string> = {
 	hideReviews: "Hide Reviews",
 	hideVotes: "Hide Votes",
 	referenceLinks: "External Reference Links",
+	releaseExpansion: pageLabels.releaseExpansion,
 	releaseTheme: "Cover-Based Release Themes (beta)",
 	releaseSubmission: "Release Submission Helper",
 	streamLinks: "Suggested Streaming Links",
@@ -72,6 +75,7 @@ const viewSubtitles: Record<View, string> = {
 	hideReviews: "Configure visibility",
 	hideVotes: "Configure visibility",
 	referenceLinks: "Customize button colors",
+	releaseExpansion: "Choose how sections open",
 	releaseTheme: "Customize release page backgrounds",
 	releaseSubmission: "Customize import options",
 	streamLinks: "Customize streaming icon colors",
@@ -286,6 +290,8 @@ function SettingsContent({
 			return <StreamAppLinksView onSettingsChange={onSettingsChange} />;
 		case "streamLinkIcons":
 			return <StreamLinkIconsView onSettingsChange={onSettingsChange} />;
+		case "releaseExpansion":
+			return <ReleaseExpansionView onSettingsChange={onSettingsChange} />;
 		case "releaseTheme":
 			return <ReleaseThemeView onSettingsChange={onSettingsChange} />;
 		case "releaseSubmission":
@@ -458,6 +464,7 @@ function FeatureList({
 										key === "streamLinks" ||
 										key === "streamAppLinks" ||
 										key === "streamLinkIcons" ||
+										key === "releaseExpansion" ||
 										key === "releaseTheme" ||
 										key === "releaseSubmission" ||
 										key === "trackRatingAverage" ||

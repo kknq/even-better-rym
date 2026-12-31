@@ -112,6 +112,10 @@ Shows the average of your track ratings and a suggested release rating rounded t
 
 ---
 
+### Button to Expand Release Sections
+
+Adds a themed floating button to expand or collapse issues, review text and credits on release pages. Disabled by default. Turn on **Start expanded** to open them automatically.
+
 ### Load All Release Comments
 
 Adds a **Load all comments** button beside the Comments heading on release pages. Loads batches one at a time with a random 750-850 ms pause between requests and stops if loading stalls. Click **Stop loading** to prevent further requests; any in-flight request can finish. This does not guarantee avoiding site rate limits.

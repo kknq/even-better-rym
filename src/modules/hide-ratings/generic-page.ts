@@ -1,3 +1,7 @@
+import {
+	appendFloatingControl,
+	floatingControlOrder,
+} from "~/shared/floating-controls";
 import { getModuleEnabled, setModuleEnabled } from "~/shared/page-settings";
 import {
 	getSessionVisibility,
@@ -21,14 +25,14 @@ export const setupGenericPage = (
 	const button = document.createElement("button");
 	button.id = "ebr-show-rating-btn-generic";
 	button.type = "button";
-	button.classList.add("ebr-rating-toggle", "ebr-rating-toggle-floating");
+	button.classList.add("ebr-rating-toggle-floating");
 	wireButton(button, false, (visible) => {
 		if (preserveVisibility) {
 			setSessionVisibility("ratings", pathname, visible);
 		}
 	});
 
-	document.body.appendChild(button);
+	appendFloatingControl(button, "page", floatingControlOrder.ratings);
 };
 
 export const insertGlobalRatingButton = (): void => {
@@ -38,7 +42,6 @@ export const insertGlobalRatingButton = (): void => {
 	button.id = "ebr-toggle-hide-ratings-btn";
 	button.type = "button";
 	button.classList.add(
-		"ebr-rating-toggle",
 		"ebr-rating-toggle-floating",
 		"ebr-rating-module-toggle",
 	);
@@ -66,5 +69,5 @@ export const insertGlobalRatingButton = (): void => {
 			console.error("[hide-ratings] Failed to toggle module", error);
 		});
 	});
-	document.body.appendChild(button);
+	appendFloatingControl(button, "module", floatingControlOrder.ratings);
 };

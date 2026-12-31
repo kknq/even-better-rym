@@ -95,40 +95,6 @@ export const injectHideReviewStyles = (): void => {
 		#page_film .ebr-release-review-toggle:hover {
 			background-color: #a4680d;
 		}
-		.ebr-review-toggle-floating {
-			position: fixed;
-			right: 16px;
-			bottom: 16px;
-			z-index: 2147483647 !important;
-			padding: 6px 10px;
-			display: inline-flex;
-			align-items: center;
-			justify-content: center;
-			width: 190px;
-			height: 30px;
-			gap: 6px;
-			color: #fff;
-			background: rgba(48, 48, 48, 0.6);
-			border: 0;
-			border-radius: 4px;
-			cursor: pointer;
-			font-size: 12px;
-		}
-		.ebr-review-toggle-floating svg {
-			width: 16px;
-			height: 16px;
-			fill: none;
-			stroke: currentColor;
-			stroke-width: 2;
-			stroke-linecap: round;
-			stroke-linejoin: round;
-		}
-		.ebr-review-module-toggle {
-			right: 212px;
-		}
-		body:not(:has(#ebr-show-review-btn-generic)) .ebr-review-module-toggle {
-			right: 16px;
-		}
 	`;
 	document.documentElement.appendChild(style);
 };

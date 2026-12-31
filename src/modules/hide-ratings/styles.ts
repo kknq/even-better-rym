@@ -240,39 +240,6 @@ export const injectHideStyles = (): void => {
 		#page_artist.scope_film .ebr-profile-rating-toggle:hover {
 			background-color: #a4680d;
 		}
-		.ebr-rating-toggle-floating {
-			position: fixed;
-			right: 16px;
-			bottom: 16px;
-			z-index: 2147483647 !important;
-			width: 190px;
-			height: 30px;
-			gap: 6px;
-			justify-content: center;
-			padding: 6px 10px;
-			color: #fff;
-			background: rgba(48, 48, 48, 0.6);
-			font-size: 12px;
-		}
-		body:has(#ebr-show-review-btn-generic) .ebr-rating-toggle-floating {
-			bottom: 52px;
-		}
-		.ebr-rating-module-toggle {
-			right: 212px;
-			bottom: 16px;
-		}
-		body:not(:has(#ebr-show-rating-btn-generic)) .ebr-rating-module-toggle {
-			right: 16px;
-		}
-		body:has(#ebr-show-review-btn-generic) .ebr-rating-module-toggle {
-			bottom: 52px;
-		}
-		body:has(#ebr-toggle-hide-reviews-btn) .ebr-rating-module-toggle {
-			bottom: 52px;
-		}
-		body:has(#ebr-toggle-hide-reviews-btn) .ebr-rating-toggle-floating {
-			bottom: 52px;
-		}
 	`;
 	document.documentElement.appendChild(styleEl);
 };

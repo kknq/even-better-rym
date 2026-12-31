@@ -107,7 +107,7 @@ function getContext(): Context | undefined {
 		(list) => getRows(list, true),
 	).filter((rows) => rows.length > 0);
 	if (!lists.length) return undefined;
-	const albumId = Array.from(
+	const votingId = Array.from(
 		document.querySelectorAll<HTMLAnchorElement>(
 			'a[href*="/rgenre/set?album_id="]',
 		),
@@ -116,6 +116,16 @@ function getContext(): Context | undefined {
 			new URL(link.href, location.href).searchParams.get("album_id"),
 		)
 		.find((id) => id && /^\d+$/.test(id));
+	// List and secondary review pages omit the voting links and release
+	// classifications, but link back to the release in their return banner.
+	const returnLink = votingId
+		? null
+		: document.querySelector<HTMLAnchorElement>(
+				'.return_banner a[title^="[Album"]',
+			);
+	const albumId =
+		votingId ??
+		/^\[Album(\d+)]$/.exec(returnLink?.getAttribute("title") ?? "")?.[1];
 	const statusHosts = Array.from(
 		document.querySelectorAll("#tracks, #tracks_mobile"),
 		(list) =>
@@ -129,6 +139,7 @@ function getContext(): Context | undefined {
 		lists,
 		statusHosts,
 		song: false,
+		releaseUrl: returnLink?.getAttribute("href") ?? undefined,
 	};
 }
 
@@ -317,7 +328,7 @@ function createVotingClient(context: Context, content: TrackTagContent) {
 		if (scenePaths) return scenePaths;
 		const key = `${releaseScenesCachePrefix}.${albumId}`;
 		let paths: string[];
-		if (!context.song) {
+		if (!context.song && !context.releaseUrl) {
 			paths = getReleaseScenePaths(document);
 		} else {
 			const cached = await cache.get<unknown>(key);

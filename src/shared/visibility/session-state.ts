@@ -7,7 +7,7 @@ const getVisibilitySessionPath = (pathname: string): string => {
 		return `/collection/${username.toLowerCase()}`;
 	}
 
-	return pathname.replace(/\/reviews\/\d+\/?$/, "/reviews/");
+	return pathname.replace(/\/(reviews|lists)\/\d+\/?$/, "/$1/");
 };
 
 export const getVisibilitySessionKey = (
@@ -36,4 +36,23 @@ export const setSessionVisibility = (
 		getVisibilitySessionKey(feature, pathname),
 		visible ? "shown" : "hidden",
 	);
+};
+
+const getReleasePath = (pathname: string): string | undefined => {
+	const path = pathname.endsWith("/") ? pathname : `${pathname}/`;
+	return /^\/(?:release\/[^/]+\/[^/]+\/[^/]+|film\/[^/]+)\//.exec(path)?.[0];
+};
+
+/** Carries a release-page reveal to its review pages and, for ratings, lists. */
+export const setReleaseReviewListVisibility = (
+	feature: VisibilityFeature,
+	pathname: string,
+	visible: boolean,
+): void => {
+	const release = getReleasePath(pathname);
+	if (!release) return;
+	setSessionVisibility(feature, `${release}reviews/`, visible);
+	if (feature === "ratings") {
+		setSessionVisibility(feature, `${release}lists/`, visible);
+	}
 };
