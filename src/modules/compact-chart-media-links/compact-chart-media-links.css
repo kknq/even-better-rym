@@ -1,0 +1,43 @@
+/*
+ * RYM includes media-link anchors in compact chart markup, but its compact
+ * layout hides their media column. Restrict the override to compact desktop
+ * charts that have RYM's own "show media links" setting enabled.
+ */
+#page_body.setting_view_mode_desktop__compact.ebr-compact-chart-media-links
+	.page_charts_section_charts_items.show_media_links
+	.page_charts_section_charts_item_stats_media,
+#page_body.setting_view_mode_desktop__compact.ebr-compact-chart-media-links
+	.page_charts_section_charts_items.show_media_links
+	.page_charts_section_charts_item_media_links,
+#page_body.setting_view_mode_desktop__compact.ebr-compact-chart-media-links
+	.page_charts_section_charts_items.show_media_links
+	.media_link_container {
+	display: block !important;
+	width: auto !important;
+	height: auto !important;
+	min-height: 0 !important;
+	margin: 0;
+	overflow: visible !important;
+	visibility: visible !important;
+	opacity: 1 !important;
+}
+
+#page_body.setting_view_mode_desktop__compact.ebr-compact-chart-media-links
+	.page_charts_section_charts_items.show_media_links
+	.ui_media_links_container,
+#page_body.setting_view_mode_desktop__compact.ebr-compact-chart-media-links
+	.page_charts_section_charts_items.show_media_links
+	.ui_media_links {
+	display: flex !important;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25em;
+}
+
+#page_body.setting_view_mode_desktop__compact.ebr-compact-chart-media-links
+	.page_charts_section_charts_items.show_media_links
+	.ui_media_link_btn {
+	display: block !important;
+	position: static !important;
+	flex: 0 0 auto;
+}
