@@ -1,4 +1,4 @@
-import { asArray, chunkArray } from "~/shared/utils/array";
+import { chunkArray } from "~/shared/utils/array";
 import {
 	ONE_MINUTE_MS,
 	secondsToString,
@@ -6,20 +6,71 @@ import {
 } from "~/shared/utils/datetime";
 import { fetch } from "~/shared/utils/fetch";
 import { getReleaseType } from "~/shared/utils/music";
-
-import type { ReleaseAttribute, ResolveFunction, Track } from "../types";
+import {
+	getProducerTags,
+	parseArtistCredit,
+	parseDescriptionCredits,
+	stripProducerTags,
+} from "../credit-text";
+import type {
+	ReleaseAttribute,
+	ResolveFunction,
+	Track,
+	TrackCredit,
+} from "../types";
 import { requestToken } from "./auth";
 import type { MusicObject, TrackObject } from "./codecs";
 
+const splitWriters = (names: string): string[] =>
+	names
+		.split(/\s*[,;/]\s*|\s+&\s+|\s+and\s+/i)
+		.map((name) => name.trim())
+		.filter(Boolean);
+
+const dedupeCredits = (credits: TrackCredit[]): TrackCredit[] => [
+	...new Map(
+		credits.map((credit) => [
+			JSON.stringify([credit.name.toLowerCase(), credit.role]),
+			credit,
+		]),
+	).values(),
+];
+
 const formatTrack = ({
-	title,
+	title = "",
 	duration,
 	license,
-}: TrackObject): Track & { cc: boolean } => ({
-	title,
-	duration: secondsToString(duration / 1000),
-	cc: license.startsWith("cc-by"),
-});
+	description,
+	publisher_metadata: metadata,
+}: TrackObject): Track & { cc: boolean } => {
+	const { artists, featured } = parseArtistCredit(metadata?.artist ?? "");
+	const credits = dedupeCredits([
+		...getProducerTags(title).map((name) => ({ name, role: "producer" })),
+		...featured.map((name) => ({ name, role: "featured" })),
+		...splitWriters(metadata?.writer_composer ?? "").flatMap((name) => [
+			{ name, role: "writer" },
+			{ name, role: "composer" },
+		]),
+		...parseDescriptionCredits(description ?? ""),
+	]);
+	return {
+		title: stripProducerTags(title),
+		duration: secondsToString(duration / 1000),
+		cc: license.startsWith("cc-by"),
+		...(artists.length ? { artists } : {}),
+		...(credits.length ? { credits } : {}),
+	};
+};
+
+// The uploader is often a label or label-run account or something entirely random,
+// so prefer the artists in the tracks' release metadata that every track shares.
+const getReleaseArtists = (tracks: Track[], uploader: string): string[] => {
+	const trackArtists = tracks.map((track) => track.artists ?? []);
+	const shared = (trackArtists[0] ?? []).filter((name) =>
+		trackArtists.every((names) => names.includes(name)),
+	);
+	return shared.length ? shared : [uploader];
+};
 
 const getTracks = async (
 	data: MusicObject,
@@ -114,10 +165,14 @@ export const resolve: ResolveFunction = async (url) => {
 	) as MusicObject;
 
 	const url_ = response.permalink_url;
-	const title = response.title;
-	const artists = asArray(response.user.username);
+	const title = stripProducerTags(response.title ?? "");
 	const date = stringToDate(response.display_date);
 	const tracks = await getTracks(response, token);
+	const artists = getReleaseArtists(tracks, response.user.username);
+	const releaseCredits =
+		response.kind === "playlist"
+			? parseDescriptionCredits(response.description ?? "")
+			: [];
 	let type = getReleaseType(title, tracks.length);
 	const coverArt = getCoverArt(response);
 
@@ -148,5 +203,6 @@ export const resolve: ResolveFunction = async (url) => {
 		attributes,
 		tracks,
 		coverArt,
+		...(releaseCredits.length ? { releaseCredits } : {}),
 	};
 };

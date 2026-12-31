@@ -74,7 +74,7 @@ describe("NTS", () => {
 		expect(NTS.regex.test(url)).toBe(false);
 	});
 
-	test("imports breakfast metadata, plain artist/title text, and full-quality cover", async () => {
+	test("imports breakfast metadata, per-track artists, and full-quality cover", async () => {
 		expect(await resolve(breakfastUrl)).toEqual({
 			url: breakfastUrl,
 			title: "The NTS Breakfast Show",
@@ -88,10 +88,15 @@ describe("NTS", () => {
 			label: { id: 897, name: "(No Label)", catno: "n/a" },
 			filedUnderCreditRole: "DJ mixing",
 			tracks: [
-				{ position: "1", title: "Evan Parker With Birds - Side A / Track 2" },
+				{
+					position: "1",
+					title: "Side A / Track 2",
+					artists: ["Evan Parker With Birds"],
+				},
 				{
 					position: "2",
-					title: "Aly Bain - Niel Gow's Lament For His Second Wife",
+					title: "Niel Gow's Lament For His Second Wife",
+					artists: ["Aly Bain"],
 				},
 			],
 			coverArt: [image.replace("1600x1600", "10000x10000")],
@@ -119,7 +124,11 @@ describe("NTS", () => {
 			artists: ["YHWH Nailgun"],
 			date: { year: 2025, month: 8, day: 13 },
 			tracks: [
-				{ position: "1", title: "STILL - Haile Selassie Is The Micro-Chip" },
+				{
+					position: "1",
+					title: "Haile Selassie Is The Micro-Chip",
+					artists: ["STILL"],
+				},
 			],
 		});
 	});
@@ -135,8 +144,21 @@ describe("NTS", () => {
 		);
 		expect((await resolve(breakfastUrl)).tracks?.[1]).toEqual({
 			position: "2",
-			title: "Bill Orcutt, Mabe Fratti - A & B",
+			title: "A & B",
+			artists: ["Bill Orcutt", "Mabe Fratti"],
 		});
+	});
+
+	test("suggests credits from the episode description", async () => {
+		vi.mocked(fetch).mockResolvedValue(
+			`${breakfastHtml}
+			<div class="description description--mobile" style="display:none"><p>Mixed by Hidden Copy</p></div>
+			<div class="description"><p>A morning of folk.</p><p>Mixed by Nic Tasker<br>Original song by Someone</p></div>`,
+		);
+		expect((await resolve(breakfastUrl)).releaseCredits).toEqual([
+			{ name: "Nic Tasker", role: "mixing engineer" },
+			{ name: "Someone", role: "original song" },
+		]);
 	});
 
 	test("does not import timestamps or embedded durations as track lengths", async () => {

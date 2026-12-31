@@ -65,18 +65,24 @@ describe("Traxsource", () => {
 		expect(Traxsource.regex.test(url)).toBe(false);
 	});
 
-	test("imports structured release details and track artists in the supported format", async () => {
+	test("imports structured release details with per-track artists", async () => {
 		expect(await resolve(url)).toEqual({
 			url,
 			title: "Example EP",
 			artists: ["Main Artist"],
 			date: { year: 2025, month: 8, day: 1 },
 			tracks: [
-				{ position: "1", title: "First & Last", duration: "6:03" },
+				{
+					position: "1",
+					title: "First & Last",
+					duration: "6:03",
+					artists: ["Main Artist"],
+				},
 				{
 					position: "2",
-					title: "Guest One, Guest Two - Second Track (Club Mix)",
+					title: "Second Track (Club Mix)",
 					duration: "62:03",
+					artists: ["Guest One", "Guest Two"],
 				},
 			],
 			type: "ep",
@@ -139,14 +145,79 @@ describe("Traxsource", () => {
 		});
 	});
 
+	test("suggests remixers named in the version without prefixing them", async () => {
+		vi.mocked(fetch).mockResolvedValue(
+			`${releaseHtml
+				.replace(
+					"Club Mix (1:02:03)",
+					"El Búho &amp; Art Remix <span class='duration'>(3:59)</span>",
+				)
+				.replace(
+					'<a class="com-artists">Guest One</a><a class="com-artists">Guest Two</a>',
+					'<a class="com-artists">Main Artist</a><a class="com-artists">El Búho</a><a class="com-artists">Art</a><a class="com-artists">Party</a>',
+				)}<div class="desc">Mastered by Kelly Rae</div>`,
+		);
+		const result = await resolve(url);
+		expect(result.tracks?.[1]).toEqual({
+			position: "2",
+			title: "Second Track (El Búho & Art Remix)",
+			duration: "3:59",
+			artists: ["Main Artist", "Party"],
+			credits: [
+				{ name: "El Búho", role: "remixer" },
+				{ name: "Art", role: "remixer" },
+			],
+		});
+		expect(result.releaseCredits).toEqual([
+			{ name: "Kelly Rae", role: "mastering engineer" },
+		]);
+	});
+
+	test("uses the artists on every track when the release lists remixers too", async () => {
+		vi.mocked(fetch).mockResolvedValue(`
+			<div class="page-head">
+				<h1 class="title">Soma Remix EP</h1>
+				<div class="artists"><a class="com-artists">Branko</a><a class="com-artists">Studio Bros</a><a class="com-artists">Quant</a></div>
+			</div>
+			<div class="trk-row">
+				<div class="tnum">1</div>
+				<div class="trk-cell title"><a>Impulso</a><span class="version">Studio Bros Remix (3:58)</span></div>
+				<div class="trk-cell artists"><a class="com-artists">Branko</a><a class="com-artists">Studio Bros</a></div>
+			</div>
+			<div class="trk-row">
+				<div class="tnum">2</div>
+				<div class="trk-cell title"><a>Nuvem</a><span class="version">QUANT Remix (4:12)</span></div>
+				<div class="trk-cell artists"><a class="com-artists">Branko</a><a class="com-artists">BIAB</a><a class="com-artists">Quant</a></div>
+			</div>
+		`);
+		const result = await resolve(url);
+		expect(result.artists).toEqual(["Branko"]);
+		expect(
+			result.tracks?.map(({ title, artists, credits }) => [
+				title,
+				artists,
+				credits,
+			]),
+		).toEqual([
+			[
+				"Impulso (Studio Bros Remix)",
+				["Branko"],
+				[{ name: "Studio Bros", role: "remixer" }],
+			],
+			[
+				"Nuvem (QUANT Remix)",
+				["Branko", "BIAB"],
+				[{ name: "Quant", role: "remixer" }],
+			],
+		]);
+	});
+
 	test("does not duplicate a mix name already included in the title", async () => {
 		vi.mocked(fetch).mockResolvedValue(
 			releaseHtml.replace("Second Track</a>", "Second Track (Club Mix)</a>"),
 		);
 		const result = await resolve(url);
-		expect(result.tracks?.[1].title).toBe(
-			"Guest One, Guest Two - Second Track (Club Mix)",
-		);
+		expect(result.tracks?.[1].title).toBe("Second Track (Club Mix)");
 	});
 
 	test("rejects blocked or unsupported pages instead of importing empty data", async () => {

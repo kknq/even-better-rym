@@ -425,6 +425,120 @@ test("writes track artists as text immediately when no release artist is on any 
 	}
 });
 
+test("writes DJ mix track artists as text immediately, including the DJ's own tracks", async () => {
+	document.body.innerHTML = `
+			<div><div id="tracks_simp"><table><tbody><tr id="track_base"></tr></tbody></table></div>
+			<div id="tracks_adv"><textarea id="track_advanced">1|Nasty|\n2|Own Track|</textarea></div></div>
+		`;
+	await act(async () => {
+		await injectArtistLinkPicker();
+	});
+	const container = document.querySelector("#tracks_adv")?.nextElementSibling;
+	try {
+		await act(() => {
+			document.dispatchEvent(
+				new CustomEvent("importCompleteEvent", {
+					detail: {
+						data: {
+							artists: ["DJ Host"],
+							type: "dj mix",
+							tracks: [
+								{ position: "1", title: "Nasty", artists: ["Future"] },
+								{ position: "2", title: "Own Track", artists: ["DJ Host"] },
+							],
+						},
+						options: { fillFields: { tracks: true } },
+					},
+				}),
+			);
+		});
+		await vi.waitFor(() =>
+			expect(document.querySelector("textarea")?.value).toBe(
+				"1|Future - Nasty|\n2|DJ Host - Own Track|",
+			),
+		);
+	} finally {
+		await act(async () => await waitForTracklistEdits());
+		if (container) render(null, container);
+		document.body.replaceChildren();
+	}
+});
+
+test("leaves the DJ out of a DJ mix's tracks that list no artists", async () => {
+	document.body.innerHTML = `
+			<div><div id="tracks_simp"><table><tbody><tr id="track_base"></tr></tbody></table></div>
+			<div id="tracks_adv"><textarea id="track_advanced">1|Lodge Mix|</textarea></div></div>
+		`;
+	await act(async () => {
+		await injectArtistLinkPicker();
+	});
+	const container = document.querySelector("#tracks_adv")?.nextElementSibling;
+	try {
+		await act(() => {
+			document.dispatchEvent(
+				new CustomEvent("importCompleteEvent", {
+					detail: {
+						data: {
+							artists: ["HUERCO S."],
+							type: "dj mix",
+							tracks: [{ position: "1", title: "Lodge Mix" }],
+						},
+						options: { fillFields: { tracks: true } },
+					},
+				}),
+			);
+		});
+		await act(async () => await waitForTracklistEdits());
+		expect(document.querySelector("textarea")?.value).toBe("1|Lodge Mix|");
+		expect(
+			document.querySelector("#ebr-artist-link-picker")?.textContent,
+		).toContain("HUERCO S.");
+	} finally {
+		await act(async () => await waitForTracklistEdits());
+		if (container) render(null, container);
+		document.body.replaceChildren();
+	}
+});
+
+test("leaves track artists out by default where the service asks for it, as on Mixcloud", async () => {
+	document.body.innerHTML = `
+			<div><div id="tracks_simp"><table><tbody><tr id="track_base"></tr></tbody></table></div>
+			<div id="tracks_adv"><textarea id="track_advanced">1|Lodge Mix|</textarea></div></div>
+		`;
+	await act(async () => {
+		await injectArtistLinkPicker();
+	});
+	const container = document.querySelector("#tracks_adv")?.nextElementSibling;
+	try {
+		await act(() => {
+			document.dispatchEvent(
+				new CustomEvent("importCompleteEvent", {
+					detail: {
+						data: {
+							artists: ["HUERCO S."],
+							type: "dj mix",
+							trackArtistDefault: "skipped",
+							tracks: [
+								{ position: "1", title: "Lodge Mix", artists: ["Pendant"] },
+							],
+						},
+						options: { fillFields: { tracks: true } },
+					},
+				}),
+			);
+		});
+		await act(async () => await waitForTracklistEdits());
+		expect(document.querySelector("textarea")?.value).toBe("1|Lodge Mix|");
+		expect(
+			document.querySelector("#ebr-artist-link-picker")?.textContent,
+		).toContain("Pendant");
+	} finally {
+		await act(async () => await waitForTracklistEdits());
+		if (container) render(null, container);
+		document.body.replaceChildren();
+	}
+});
+
 test("selecting a track artist does not search for the next one", async () => {
 	const associated = vi.fn(
 		(event: CustomEvent<{ name: string; artistId: string }>) => event.detail,

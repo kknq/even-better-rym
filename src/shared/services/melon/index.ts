@@ -9,5 +9,5 @@ export const Melon: Service & Resolvable = {
 	name: "Melon",
 	regex: /https?:\/\/www\.melon\.com\/album\/detail\.htm\?albumId=\d+/,
 	icon: MelonIcon,
-	resolve: withCache("melon-resolve", resolve),
+	resolve: withCache("melon-resolve-v2", resolve),
 };

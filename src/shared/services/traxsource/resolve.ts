@@ -2,6 +2,7 @@ import { formatDuration, stringToDate } from "~/shared/utils/datetime";
 import { fetch } from "~/shared/utils/fetch";
 import { getReleaseType } from "~/shared/utils/music";
 
+import { parseDescriptionCredits } from "../credit-text";
 import type { ResolveFunction, Track } from "../types";
 
 const getText = (element: Element | null) => {
@@ -14,6 +15,30 @@ const getArtists = (element: ParentNode, selector: string) =>
 		const name = getText(artist);
 		return name ? [name] : [];
 	});
+
+// Whether the text mentions the artist as a whole name.
+const namesArtist = (text: string, artist: string) =>
+	new RegExp(
+		String.raw`(?:^|[^\p{L}\p{N}])${artist.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:$|[^\p{L}\p{N}])`,
+		"iu",
+	).test(text);
+
+// Traxsource's release artists can combine every track artist and remixer,
+// so prefer the artists credited on every track.
+const getReleaseArtists = (listed: string[], tracks: Track[]): string[] => {
+	const trackArtists = tracks.map((track) => track.artists ?? []);
+	if (trackArtists.length === 0 || trackArtists.some((names) => !names.length))
+		return listed;
+	const shared = (trackArtists[0] ?? []).filter((name) =>
+		trackArtists.every((names) => names.includes(name)),
+	);
+	if (shared.length) return shared;
+	const performers = new Set(trackArtists.flat());
+	const remixers = new Set(
+		tracks.flatMap((track) => track.credits?.map(({ name }) => name) ?? []),
+	);
+	return listed.filter((name) => performers.has(name) || !remixers.has(name));
+};
 
 export const resolve: ResolveFunction = async (url) => {
 	const response = await fetch({ url });
@@ -39,7 +64,7 @@ export const resolve: ResolveFunction = async (url) => {
 		? getArtists(artistElement, ".com-artists")
 		: [];
 	const artistText = getText(artistElement ?? null);
-	const artists =
+	const listedArtists =
 		linkedArtists.length > 0 ? linkedArtists : artistText ? [artistText] : [];
 	const trackList = document_.querySelector("#trkListCont") ?? document_;
 	const tracks: Track[] = [...trackList.querySelectorAll(".trk-row")].flatMap(
@@ -61,13 +86,17 @@ export const resolve: ResolveFunction = async (url) => {
 				title += ` (${version})`;
 			}
 
-			const trackArtists = getArtists(row, ".trk-cell.artists .com-artists");
-			if (
-				trackArtists.length > 0 &&
-				!trackArtists.some((artist) => artists.includes(artist))
-			) {
-				title = `${trackArtists.join(", ")} - ${title}`;
-			}
+			const rowArtists = getArtists(row, ".trk-cell.artists .com-artists");
+			// Remixers are listed as track artists and named in the version.
+			const remixers =
+				version && version.toLowerCase() !== "original mix"
+					? rowArtists.filter((artist) => namesArtist(version, artist))
+					: [];
+			const performers = rowArtists.filter(
+				(artist) => !remixers.includes(artist),
+			);
+			// A self-remix leaves the remixer as the track's only artist.
+			const trackArtists = performers.length ? performers : rowArtists;
 
 			const duration = (
 				getText(row.querySelector(".duration")) ??
@@ -81,11 +110,18 @@ export const resolve: ResolveFunction = async (url) => {
 					position: getText(row.querySelector(".tnum")),
 					title,
 					duration: duration ? formatDuration(duration) : undefined,
+					...(trackArtists.length ? { artists: trackArtists } : {}),
+					...(remixers.length
+						? {
+								credits: remixers.map((name) => ({ name, role: "remixer" })),
+							}
+						: {}),
 				},
 			];
 		},
 	);
 
+	const artists = getReleaseArtists(listedArtists, tracks);
 	const catalogDate = getText(releaseInfo?.querySelector(".cat-rdate") ?? null)
 		?.split("|")
 		.map((part) => part.trim());
@@ -98,6 +134,10 @@ export const resolve: ResolveFunction = async (url) => {
 	const image = document_
 		.querySelector('meta[property="og:image"]')
 		?.getAttribute("content");
+	const releaseCredits = parseDescriptionCredits(
+		document_.querySelector(".desc")?.innerHTML ?? "",
+		{ html: true },
+	);
 
 	return {
 		url,
@@ -113,5 +153,6 @@ export const resolve: ResolveFunction = async (url) => {
 			catno: catalogDate && catalogDate.length > 1 ? catalogDate[0] : undefined,
 		},
 		coverArt: image ? [new URL(image, url).href] : [],
+		...(releaseCredits.length ? { releaseCredits } : {}),
 	};
 };

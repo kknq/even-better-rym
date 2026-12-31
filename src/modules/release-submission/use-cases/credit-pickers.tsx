@@ -65,9 +65,11 @@ function CreditPanels({ session }: Readonly<{ session: TrackSession }>) {
 		document.addEventListener("change", changed);
 		return () => document.removeEventListener("change", changed);
 	}, []);
-	const guests = isVariousArtistsRelease(releaseArtists)
-		? []
-		: getGuestArtists(loadedTracks, releaseArtists);
+	// A DJ mix's tracks are by their own artists, not guests of the DJ.
+	const guests =
+		isVariousArtistsRelease(releaseArtists) || session.data.type === "dj mix"
+			? []
+			: getGuestArtists(loadedTracks, releaseArtists);
 	const suggestions = [
 		...sortCreditsByFirstAppearance(
 			getSuggestedCredits(loadedTracks, releaseCredits).filter(

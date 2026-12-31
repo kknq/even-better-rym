@@ -4,7 +4,7 @@ import type { Resolvable, Service } from "../types";
 import NTSIcon from "./icon";
 import { NTS_RELEASE_DEFAULTS, resolve } from "./resolve";
 
-const cachedResolve = withCache("nts-resolve", resolve);
+const cachedResolve = withCache("nts-resolve-v2", resolve);
 
 export const NTS: Service & Resolvable = {
 	id: "nts",

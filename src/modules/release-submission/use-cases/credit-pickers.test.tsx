@@ -219,6 +219,18 @@ test("does not load or offer credits when both credits and tracks are disabled",
 	expect(document.querySelector("#ebr-guest-credit-picker")).toBeNull();
 });
 
+test("offers no guests on DJ mixes, whose tracks are by their own artists", async () => {
+	await setup({
+		artists: ["Carissa's Wierd"],
+		type: "dj mix",
+		tracks: [
+			{ position: "1", title: "One", artists: ["Carissa's Wierd"] },
+			{ position: "2", title: "Two", artists: ["Other Band"] },
+		],
+	});
+	expect(document.querySelector("#ebr-guest-credit-picker")).toBeNull();
+});
+
 function rows() {
 	return [
 		...document.querySelectorAll<HTMLTableRowElement>(

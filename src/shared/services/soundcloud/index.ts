@@ -16,6 +16,6 @@ export const Soundcloud: Service & Searchable & Resolvable & Embeddable = {
 	foundIcon: SoundcloudFoundIcon,
 	notFoundIcon: SoundcloudNotFoundIcon,
 	search: withCache("soundcloud-search", search),
-	resolve: withCache("soundcloud-resolve", resolve),
+	resolve: withCache("soundcloud-resolve-v2", resolve),
 	embed: withCache("soundcloud-embed", embed),
 };

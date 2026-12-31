@@ -1,5 +1,10 @@
 type UserObject = { kind: "user" };
 
+export type PublisherMetadata = {
+	artist?: string | null;
+	writer_composer?: string | null;
+};
+
 export type TrackObject = {
 	id: number;
 	kind: "track";
@@ -13,6 +18,8 @@ export type TrackObject = {
 		username: string;
 	};
 	license: string;
+	description?: string | null;
+	publisher_metadata?: PublisherMetadata | null;
 };
 
 export type PlaylistObject = {
@@ -22,6 +29,7 @@ export type PlaylistObject = {
 	display_date: string;
 	tracks: [TrackObject];
 	artwork_url: string | null;
+	description?: string | null;
 	user: {
 		username: string;
 	};

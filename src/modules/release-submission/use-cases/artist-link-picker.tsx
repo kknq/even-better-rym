@@ -2,7 +2,7 @@ import { Fragment, render } from "preact";
 import { createPortal } from "preact/compat";
 import { useEffect, useState } from "preact/hooks";
 
-import type { ResolveData } from "~/shared/services/types";
+import type { ResolveData, Track } from "~/shared/services/types";
 import { waitForElement } from "~/shared/utils/dom";
 
 import { buildArtistToken } from "../utils/artist-shortcuts";
@@ -72,7 +72,32 @@ export default async function injectArtistLinkPicker() {
 
 type TrackPickerSession = PickerSession & {
 	automatic: boolean;
-	variousArtists: boolean;
+	// Names that start in plain text; when set, the others start left out.
+	textNames?: Set<string>;
+};
+
+// Returns the names that start as plain text: none where the service leaves
+// track artists out by default (Mixcloud); every name on Various Artists
+// releases and releases whose tracks are all by other artists; and the
+// artists a DJ mix's tracks actually list, not the DJ filled in for
+// tracks without artists.
+const getTextNames = (
+	data: ResolveData,
+	tracks: Track[],
+	names: string[],
+): Set<string> | undefined => {
+	if (data.trackArtistDefault === "skipped") return new Set();
+	const releaseArtists = data.artists ?? [];
+	if (
+		isVariousArtistsRelease(releaseArtists) ||
+		!releaseArtistsAppearOnTracks(tracks, releaseArtists)
+	)
+		return new Set(names);
+	if (data.type !== "dj mix") return undefined;
+	const listed = new Set(
+		(data.tracks ?? []).flatMap((track) => getNonFeaturedTrackArtists(track)),
+	);
+	return new Set(names.filter((name) => listed.has(name)));
 };
 
 // Keeps the imported tracks available for explicit release-artist requests,
@@ -101,9 +126,7 @@ function getPickerSession(
 		tracks,
 		names,
 		automatic,
-		variousArtists:
-			isVariousArtistsRelease(releaseArtists) ||
-			!releaseArtistsAppearOnTracks(tracks, releaseArtists),
+		textNames: getTextNames(data, tracks, names),
 	};
 }
 
@@ -187,12 +210,12 @@ function TrackPickerPanel({
 	const tracklist = useTracklistHistory(
 		session,
 		release,
-		session.automatic && !session.variousArtists
+		session.automatic && !session.textNames
 			? undefined
 			: new Map(
 					session.names.map((name) => [
 						name,
-						{ kind: session.variousArtists ? "text" : "skipped" },
+						{ kind: session.textNames?.has(name) ? "text" : "skipped" },
 					]),
 				),
 	);

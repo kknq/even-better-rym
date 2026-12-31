@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { expect, test } from "vitest";
-import { parseDescriptionCredits } from "./credits";
+import { parseDescriptionCredits } from "./credit-text";
 
 test.each([
 	{
@@ -31,7 +31,9 @@ test.each([
 	description,
 	expected,
 }) => {
-	expect(parseDescriptionCredits(description)).toEqual(expected);
+	expect(parseDescriptionCredits(description, { html: true })).toEqual(
+		expected,
+	);
 });
 
 test.each([
@@ -41,5 +43,5 @@ test.each([
 	"Previous Mixtape: Boosie Badazz - Boosie Blues Cafe",
 	"Skyye Lyne Hye mixtape hosted by @djlazyk get it live here",
 ])("ignores credits mentioned in prose: %s", (description) => {
-	expect(parseDescriptionCredits(description)).toEqual([]);
+	expect(parseDescriptionCredits(description, { html: true })).toEqual([]);
 });
