@@ -1,5 +1,6 @@
 import { resolveSongCredits as resolveAppleMusicCredits } from "~/shared/services/applemusic/credits";
 import { resolveSongDetails as resolveDeezerDetails } from "~/shared/services/deezer/credits";
+import { resolveSongCredits as resolveMelonCredits } from "~/shared/services/melon/credits";
 import { createSongCreditsResolver as createSpotifyCreditsResolver } from "~/shared/services/spotify/credits";
 import type { createSongCreditsResolver as createTidalCreditsResolver } from "~/shared/services/tidal/credits";
 import type { Track, TrackCredit } from "~/shared/services/types";
@@ -55,6 +56,8 @@ export async function loadCreditSuggestions(
 				["https://www.deezer.com", "https://deezer.com"].includes(parsed.origin)
 			)
 				return resolveDeezerDetails(url);
+			if (parsed.origin === "https://www.melon.com")
+				return { credits: await resolveMelonCredits(url) };
 		}
 		throw new Error("Unsupported song credits URL");
 	};

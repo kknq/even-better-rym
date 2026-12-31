@@ -25,7 +25,7 @@ test("reads named crew roles with common separators and strips trailing links an
 	]);
 });
 
-test("keeps video production separate from ambiguous production and recording credits", () => {
+test("keeps video production separate from music production outside video credits", () => {
 	expect(
 		parseVideoCredits(`
 Produced by Someone
@@ -45,13 +45,18 @@ Arranged by Jordan Reyes
 Editor: Robin Snow
 `),
 	).toEqual([
+		{ name: "Someone", role: "producer" },
 		{ name: "Jules Park", role: "director" },
+		{ name: "Jules Park", role: "producer" },
 		{ name: "Riley Gray", role: "video producer" },
 		{ name: "Alex Ray", role: "director" },
 		{ name: "Alex Ray", role: "video producer" },
 		{ name: "Alex Ray", role: "editor" },
 		{ name: "Terry Hall", role: "executive producer" },
 		{ name: "Example Films", role: "production company" },
+		{ name: "Jamie Lane", role: "producer" },
+		{ name: "Jordan Reyes", role: "arranger" },
+		{ name: "Robin Snow", role: "editor" },
 	]);
 });
 
@@ -70,6 +75,7 @@ Production: Unrelated Credit
 Production: Unrelated Credit
 `),
 	).toEqual([
+		{ name: "Unrelated Credit", role: "producer" },
 		{ name: "Remy Park", role: "director" },
 		{ name: "Remy Park", role: "editor" },
 		{ name: "Sol Lane", role: "sound" },
@@ -130,7 +136,7 @@ VFX & Visual Effects: Jay Quinn
 	]);
 });
 
-test("suggests unmapped roles from explicit video credit lines without treating other sections as credits", () => {
+test("suggests unmapped roles from the whole description", () => {
 	expect(
 		parseVideoCredits(`
 Art - Album cover
@@ -146,6 +152,7 @@ Follow us:
 News - Tour dates
 `),
 	).toEqual([
+		{ name: "Album cover", role: "artwork" },
 		{ name: "Remy Park", role: "director" },
 		{ name: "Ari Cole", role: "associate director" },
 		{ name: "Alex Ray", role: "editor" },
@@ -153,5 +160,14 @@ News - Tour dates
 		{ name: "Sol Lane", role: "editorial associate producer" },
 		{ name: "Jay Quinn", role: "vfx" },
 		{ name: "Jay Quinn", role: "graphics producer" },
+		{ name: "Tour dates", role: "news" },
 	]);
+});
+
+test("skips lyrics sections", () => {
+	expect(
+		parseVideoCredits(
+			"Lyrics:\nShe said: hold on\n\nCredits:\nLighting by Kai Moss",
+		),
+	).toEqual([{ name: "Kai Moss", role: "lighting" }]);
 });

@@ -9,5 +9,5 @@ export const Traxsource: Service & Resolvable = {
 	name: "Traxsource",
 	regex: /^https?:\/\/(?:www\.)?traxsource\.com\/title\/\d+(?:[/?#]|$)/i,
 	icon: TraxsourceIcon,
-	resolve: withCache("traxsource-resolve", resolve),
+	resolve: withCache("traxsource-resolve-v2", resolve),
 };

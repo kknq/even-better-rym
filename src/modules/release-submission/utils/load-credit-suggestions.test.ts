@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { resolveSongCredits } from "~/shared/services/applemusic/credits";
 import { resolveSongDetails as resolveDeezerDetails } from "~/shared/services/deezer/credits";
+import { resolveSongCredits as resolveMelonCredits } from "~/shared/services/melon/credits";
 import { createSongCreditsResolver } from "~/shared/services/spotify/credits";
 import { createSongCreditsResolver as createTidalCreditsResolver } from "~/shared/services/tidal/credits";
 import { loadCreditSuggestions } from "./load-credit-suggestions";
@@ -10,6 +11,9 @@ vi.mock("~/shared/services/applemusic/credits", () => ({
 }));
 vi.mock("~/shared/services/deezer/credits", () => ({
 	resolveSongDetails: vi.fn(),
+}));
+vi.mock("~/shared/services/melon/credits", () => ({
+	resolveSongCredits: vi.fn(),
 }));
 vi.mock("~/shared/services/spotify/credits", () => ({
 	createSongCreditsResolver: vi.fn(),
@@ -462,4 +466,18 @@ test.each([
 	} finally {
 		warn.mockRestore();
 	}
+});
+
+test("loads Melon song credits for each track", async () => {
+	vi.mocked(resolveMelonCredits).mockResolvedValue([
+		{ name: "유영현", role: "arranger" },
+	]);
+	const creditsUrl = "https://www.melon.com/song/detail.htm?songId=31666411";
+	const { tracks, failedPositions } = await loadCreditSuggestions(
+		[{ position: "1", creditsUrl }],
+		{ isActive: () => true, onProgress: vi.fn() },
+	);
+	expect(resolveMelonCredits).toHaveBeenCalledExactlyOnceWith(creditsUrl);
+	expect(tracks[0]?.credits).toEqual([{ name: "유영현", role: "arranger" }]);
+	expect(failedPositions).toEqual([]);
 });

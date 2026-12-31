@@ -4,7 +4,7 @@ import { fetch } from "~/shared/utils/fetch";
 import { getReleaseType } from "~/shared/utils/music";
 import { isDefined } from "~/shared/utils/types";
 
-import type { ResolveFunction } from "../types";
+import type { ResolveFunction, Track } from "../types";
 
 const getTitle = (document_: Document) => {
 	// .song_name is misleading, it actually contains the album title
@@ -27,12 +27,32 @@ const getDate = (document_: Document) => {
 	return dateString ? stringToDate(dateString) : undefined;
 };
 
-const getTracks = (document_: Document) =>
+const getTracks = (document_: Document): Track[] =>
 	[...document_.querySelectorAll(".d_song_list tbody > tr")].map((element) => {
 		const position = element.querySelector(".rank")?.textContent?.trim();
 		const title = element.querySelector(".ellipsis a")?.textContent?.trim();
+		// Each artist link is repeated inside a hidden .checkEllipsis span.
+		const artists = [
+			...new Set(
+				[...element.querySelectorAll(".ellipsis.rank02 > a")]
+					.map((artist) => artist.textContent?.trim())
+					.filter(isDefined),
+			),
+		];
+		const songId = element.querySelector<HTMLInputElement>(
+			'input[name="input_check"]',
+		)?.value;
 
-		return { position, title };
+		return {
+			position,
+			title,
+			...(artists.length ? { artists } : {}),
+			...(songId && /^\d+$/.test(songId)
+				? {
+						creditsUrl: `https://www.melon.com/song/detail.htm?songId=${songId}`,
+					}
+				: {}),
+		};
 	});
 
 const getType = (

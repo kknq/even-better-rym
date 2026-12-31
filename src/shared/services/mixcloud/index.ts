@@ -6,7 +6,7 @@ import MixcloudIcon from "./icon";
 import { MIXCLOUD_REGEX } from "./regex";
 import { resolve } from "./resolve";
 
-const cachedResolve = withCache("mixcloud-resolve-v2", resolve);
+const cachedResolve = withCache("mixcloud-resolve-v3", resolve);
 
 export const Mixcloud: Service & Resolvable = {
 	id: "mixcloud",

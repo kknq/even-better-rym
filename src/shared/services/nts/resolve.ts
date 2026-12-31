@@ -1,6 +1,7 @@
 import { MONTHS } from "~/shared/utils/datetime";
 import { fetch } from "~/shared/utils/fetch";
 
+import { parseDescriptionCredits } from "../credit-text";
 import { DJ_MIX_RELEASE_DEFAULTS } from "../dj-mix";
 import type {
 	ReleaseDate,
@@ -66,19 +67,19 @@ export const resolve: ResolveFunction = async (url) => {
 		if (!title) {
 			throw new Error(`Could not find NTS track ${index + 1} title`);
 		}
-		const artistElement = row.querySelector(".track__artists")?.cloneNode(true);
-		let artist: string | undefined;
-		if (artistElement instanceof Element) {
-			for (const duplicate of artistElement.querySelectorAll(
-				".track__artist--mobile",
-			)) {
-				duplicate.remove();
-			}
-			artist = getText(artistElement);
-		}
+		const spans = [...row.querySelectorAll(".track__artist")].filter(
+			(element) => !element.matches(".track__artist--mobile"),
+		);
+		const artists = (
+			spans.length ? spans : [row.querySelector(".track__artists")]
+		).flatMap((element) => {
+			const name = getText(element)?.replace(/\s*,$/, "");
+			return name ? [name] : [];
+		});
 		return {
 			position: String(index + 1),
-			title: artist ? `${artist} - ${title}` : title,
+			title,
+			...(artists.length ? { artists: [...new Set(artists)] } : {}),
 		};
 	});
 
@@ -101,6 +102,12 @@ export const resolve: ResolveFunction = async (url) => {
 		coverArt = [imageUrl.href];
 	}
 
+	const releaseCredits = parseDescriptionCredits(
+		document_.querySelector(".description:not(.description--mobile)")
+			?.innerHTML ?? "",
+		{ html: true },
+	);
+
 	return {
 		url,
 		title,
@@ -113,5 +120,6 @@ export const resolve: ResolveFunction = async (url) => {
 		...NTS_RELEASE_DEFAULTS,
 		tracks,
 		coverArt,
+		...(releaseCredits.length ? { releaseCredits } : {}),
 	};
 };

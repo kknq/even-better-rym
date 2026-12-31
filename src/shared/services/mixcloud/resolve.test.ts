@@ -67,6 +67,7 @@ describe("Mixcloud", () => {
 			title: show.name,
 			artists: ["HUERCO S."],
 			artistMode: "text",
+			trackArtistDefault: "skipped",
 			date: { year: 2011, month: 10, day: 28 },
 			type: "dj mix",
 			format: "digital file",
@@ -79,6 +80,22 @@ describe("Mixcloud", () => {
 		expect(fetch).toHaveBeenCalledWith({
 			url: "https://api.mixcloud.com/huerco_s/eargasmlodgemix/",
 		});
+	});
+
+	test("suggests co-hosts and description credits", async () => {
+		vi.mocked(fetch).mockResolvedValue(
+			JSON.stringify({
+				...show,
+				hosts: [{ name: "HUERCO S." }, { name: "Pendant" }],
+				description:
+					"Recorded live at the lodge.\r\n\r\nArtwork by Kelly Rae\r\nVisuals by Someone",
+			}),
+		);
+		expect((await resolve(url)).releaseCredits).toEqual([
+			{ name: "Pendant", role: "host" },
+			{ name: "Kelly Rae", role: "artwork" },
+			{ name: "Someone", role: "visuals" },
+		]);
 	});
 
 	test("canonicalizes the source URL and keeps tracking parameters out of API requests", async () => {
@@ -210,14 +227,14 @@ describe("Mixcloud", () => {
 		});
 		expect(fetch).not.toHaveBeenCalled();
 		expect(storage.get).toHaveBeenCalledWith(
-			JSON.stringify(["mixcloud-resolve-v2", [url]]),
+			JSON.stringify(["mixcloud-resolve-v3", [url]]),
 		);
 	});
 
 	test("caches fresh imports", async () => {
 		const data = await Mixcloud.resolve(url);
 		expect(storage.set).toHaveBeenCalledWith(
-			JSON.stringify(["mixcloud-resolve-v2", [url]]),
+			JSON.stringify(["mixcloud-resolve-v3", [url]]),
 			expect.objectContaining({
 				data,
 			}),

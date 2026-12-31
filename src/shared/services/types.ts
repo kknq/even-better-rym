@@ -230,6 +230,9 @@ export type ResolveData = {
 	title?: string;
 	artists?: string[];
 	artistMode?: "search" | "text";
+	// How track artists start in the Track artists panel: left out of the
+	// titles, or chosen automatically from the release and track artists.
+	trackArtistDefault?: "skipped";
 	coverArt?: string[];
 	date?: ReleaseDate;
 	publishDate?: ReleaseDate;

@@ -1,6 +1,7 @@
 import { secondsToString, stringToDate } from "~/shared/utils/datetime";
 import { fetch } from "~/shared/utils/fetch";
 
+import { parseDescriptionCredits } from "../credit-text";
 import { DJ_MIX_RELEASE_DEFAULTS } from "../dj-mix";
 import type { ResolveFunction } from "../types";
 import { MIXCLOUD_REGEX } from "./regex";
@@ -66,11 +67,26 @@ export const resolve: ResolveFunction = async (url) => {
 		throw new Error("Could not parse Mixcloud upload date");
 	}
 
+	const hosts = Array.isArray(data.hosts)
+		? data.hosts.flatMap((host: unknown) => {
+				const name =
+					typeof host === "object" && host !== null
+						? text((host as Record<string, unknown>).name)
+						: undefined;
+				return name && name !== artist ? [{ name, role: "host" }] : [];
+			})
+		: [];
+	const releaseCredits = [
+		...hosts,
+		...parseDescriptionCredits(text(data.description) ?? ""),
+	];
+
 	return {
 		url: `https://www.mixcloud.com${path}`,
 		title,
 		artists: [artist],
 		artistMode: "text",
+		trackArtistDefault: "skipped",
 		date: dateText ? stringToDate(dateText) : undefined,
 		type: "dj mix",
 		format: "digital file",
@@ -78,5 +94,6 @@ export const resolve: ResolveFunction = async (url) => {
 		...DJ_MIX_RELEASE_DEFAULTS,
 		tracks: [{ position: "1", title, duration: secondsToString(duration) }],
 		coverArt: getCoverArt(data.pictures),
+		...(releaseCredits.length ? { releaseCredits } : {}),
 	};
 };

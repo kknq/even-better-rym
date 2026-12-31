@@ -1,3 +1,4 @@
+import { mapCreditRole } from "../credit-text";
 import type { TrackCredit } from "../types";
 
 const VIDEO_ROLES = new Map([
@@ -42,7 +43,7 @@ function getRole(role: string, inVideoCredits: boolean, inCrewBlock: boolean) {
 		if (role === "production") return "video producer";
 		if (role === "sound") return "sound";
 	}
-	return VIDEO_ROLES.get(role);
+	return VIDEO_ROLES.get(role) ?? mapCreditRole(role);
 }
 
 function readCreditLine(
@@ -72,8 +73,8 @@ function readCreditLine(
 				return { role, known: getRole(role, inVideoCredits, inCrewBlock) };
 			});
 		const hasKnownRole = parsedRoles.some(({ known }) => known !== undefined);
-		// Inside a labeled video credits block, keep unmapped roles as written.
-		const allowUnknown = inVideoCredits && (hasKnownRole || roleFirst);
+		// Keep unmapped roles as written unless the label follows the name.
+		const allowUnknown = hasKnownRole || roleFirst;
 		const roles = parsedRoles.flatMap(({ role, known }) =>
 			known
 				? [known]
@@ -97,7 +98,7 @@ function readCreditLine(
 
 export function parseVideoCredits(description: string): TrackCredit[] {
 	const credits = new Map<string, TrackCredit>();
-	let section: "video" | "audio" | undefined;
+	let section: "video" | "audio" | "lyrics" | undefined;
 	let inCrewBlock = false;
 
 	for (const rawLine of description.split(/\r\n?|\n/)) {
@@ -116,8 +117,13 @@ export function parseVideoCredits(description: string): TrackCredit[] {
 			inCrewBlock = false;
 			continue;
 		}
-		if (/^(?:(?:music|audio|song|track)\s+credits|lyrics)\s*:?$/i.test(line)) {
+		if (/^(?:music|audio|song|track)\s+credits\s*:?$/i.test(line)) {
 			section = "audio";
+			inCrewBlock = false;
+			continue;
+		}
+		if (/^lyrics\s*:?$/i.test(line)) {
+			section = "lyrics";
 			continue;
 		}
 		if (
@@ -132,7 +138,7 @@ export function parseVideoCredits(description: string): TrackCredit[] {
 			inCrewBlock = false;
 			continue;
 		}
-		if (section === "audio") continue;
+		if (section === "lyrics") continue;
 
 		const lineCredits = readCreditLine(line, section === "video", inCrewBlock);
 		inCrewBlock = lineCredits.length > 0;
