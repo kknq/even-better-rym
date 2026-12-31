@@ -230,6 +230,40 @@ describe("track tags", () => {
 	});
 
 	test.each([
+		"/release/album/artist/example/lists/",
+		"/release/album/artist/example/reviews/2/",
+	])("loads tags from the return banner's release on %s", async (path) => {
+		mocks.content.mockResolvedValue("genres");
+		mocks.values.delete("track-tags.release-scenes.v1.123");
+		window.history.replaceState({}, "", path);
+		document.body.innerHTML = `<div class="return_banner"><a href="/release/album/artist/example/">Return to full details for </a><a title="[Album123]" href="/release/album/artist/example/" class="album">Example</a></div>
+			<div class="review_body"><a title="[Album999]" href="/release/album/other/">Other</a></div>
+			${release.replace('<a href="/rgenre/set?album_id=123">Genres</a>', "")}`;
+		mocks.fetch.mockImplementation(({ url, method }) => {
+			if (url?.includes("/release/"))
+				return Promise.resolve(releaseMetadata + release);
+			return Promise.resolve(method ? genres : page);
+		});
+		const loading = main();
+		await vi.advanceTimersByTimeAsync(4000);
+		await loading;
+		expect(
+			mocks.fetch.mock.calls.map(([request]) => request.url ?? request.method),
+		).toEqual([
+			`${location.origin}/rgenre/set?album_id=123`,
+			`${location.origin}/go/process`,
+			`${location.origin}/release/album/artist/example/`,
+		]);
+		expect(mocks.values.get("track-tags.release-scenes.v1.123")).toEqual([
+			"/genre/japanese-hip-hop/",
+			"/genre/alternative-idol/",
+		]);
+		const tags = document.querySelectorAll(".ebr-track-tags");
+		expect(tags).toHaveLength(2);
+		for (const tag of tags) expect(tag.textContent).toBe("Rock");
+	});
+
+	test.each([
 		["release", false],
 		["release", true],
 		["song", false],

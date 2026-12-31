@@ -126,6 +126,18 @@ test("artist top songs are opt-in and honor the saved switch", async () => {
 	expect((await getAllModulesEnabled()).artistTopSongs).toBe(true);
 });
 
+test("release expansion is opt-in even when Start expanded is saved", async () => {
+	saved.set("release-expansion.start-expanded", true);
+	const callback = vi.fn();
+	expect((await getAllModulesEnabled()).releaseExpansion).toBe(false);
+	await runModule("releaseExpansion", callback);
+	expect(callback).not.toHaveBeenCalled();
+
+	await setModuleEnabled("releaseExpansion", true);
+	await runModule("releaseExpansion", callback);
+	expect(callback).toHaveBeenCalledOnce();
+});
+
 test.each([
 	"streamAppLinks",
 	"streamLinkIcons",

@@ -10,6 +10,7 @@ const modulesDisabledByDefault = new Set<PageKey>([
 	"hideRatings",
 	"hideReviews",
 	"hideCommentBoxes",
+	"releaseExpansion",
 	"releaseTheme",
 	"trackTags",
 	"trackRatingAverage",

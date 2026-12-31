@@ -24,8 +24,17 @@ export const getRatingsPageType = (pathname: string): VisibilityPage | null => {
 export const isReleaseReviewList = (pathname: string): boolean =>
 	/^\/(?:release|film)\/.+\/reviews(?:\/\d+)?\/?$/.test(pathname);
 
+export const isReleaseListsPage = (pathname: string): boolean =>
+	/^\/(?:release\/[^/]+\/[^/]+\/[^/]+|film\/[^/]+)\/lists(?:\/\d+)?\/?$/.test(
+		pathname,
+	);
+
+/** Release subpages that list other content and use floating controls. */
+export const isReleaseListing = (pathname: string): boolean =>
+	isReleaseReviewList(pathname) || isReleaseListsPage(pathname);
+
 export const preservesListVisibility = (
 	page: VisibilityPage,
 	pathname: string,
 ): boolean =>
-	page === "collection" || page === "review" || isReleaseReviewList(pathname);
+	page === "collection" || page === "review" || isReleaseListing(pathname);

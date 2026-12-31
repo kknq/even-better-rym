@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
 	getReviewSettings: vi.fn(),
 	getReleaseControlLayout: vi.fn(),
 	getSessionVisibility: vi.fn(),
+	setReleaseReviewListVisibility: vi.fn(),
 	isOwnProfile: vi.fn(),
 	isOwnUserPage: vi.fn(),
 }));
@@ -26,6 +27,7 @@ vi.mock("~/shared/visibility/settings", async (importOriginal) => ({
 
 vi.mock("~/shared/visibility/session-state", () => ({
 	getSessionVisibility: mocks.getSessionVisibility,
+	setReleaseReviewListVisibility: mocks.setReleaseReviewListVisibility,
 	setSessionVisibility: vi.fn(),
 }));
 
@@ -169,10 +171,20 @@ describe("Hide Reviews feature", () => {
 		const button = document.getElementById("ebr-show-review-btn-release");
 		button?.click();
 		expect(document.body.classList).not.toContain("ebr-hide-reviews");
+		expect(mocks.setReleaseReviewListVisibility).toHaveBeenLastCalledWith(
+			"reviews",
+			globalThis.location.pathname,
+			true,
+		);
 		button?.dispatchEvent(
 			new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
 		);
 		expect(document.body.classList).toContain("ebr-hide-reviews");
+		expect(mocks.setReleaseReviewListVisibility).toHaveBeenLastCalledWith(
+			"reviews",
+			globalThis.location.pathname,
+			false,
+		);
 	});
 
 	it.each([
@@ -200,6 +212,8 @@ describe("Hide Reviews feature", () => {
 		"buy/",
 		"coverart",
 		"coverart/",
+		"lists/",
+		"lists/2/",
 	])("skips controls and releases bootstrap visibility on release %s pages", async (subpage) => {
 		setPathname(
 			`/release/album/%E5%8A%A3/%E5%9E%83%E5%9C%BE%E5%9C%BA/${subpage}`,

@@ -9,7 +9,7 @@ import { setupBodyListeners } from "./events";
 import { insertGlobalRatingButton, setupGenericPage } from "./generic-page";
 import {
 	getRatingsPageType,
-	isReleaseReviewList,
+	isReleaseListing,
 	preservesListVisibility,
 } from "./page-type";
 import { setupProfilePage } from "./profile-page";
@@ -40,7 +40,7 @@ export const main = async (): Promise<void> => {
 	if (pageType === "collection") prepareCollectionRows();
 	if (
 		(pageType === "release" || pageType === "film") &&
-		!isReleaseReviewList(globalThis.location.pathname)
+		!isReleaseListing(globalThis.location.pathname)
 	) {
 		setupReleasePage(settings, showPageButton, await getReleaseControlLayout());
 	} else if (pageType === "artist") {

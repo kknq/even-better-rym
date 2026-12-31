@@ -1,3 +1,7 @@
+import {
+	appendFloatingControl,
+	floatingControlOrder,
+} from "~/shared/floating-controls";
 import { eyeIcon } from "~/shared/icons/eye";
 import { getModuleEnabled, setModuleEnabled } from "~/shared/page-settings";
 import { waitForDocumentReady } from "~/shared/utils/dom";
@@ -13,6 +17,7 @@ import {
 } from "~/shared/visibility/release-rating";
 import {
 	getSessionVisibility,
+	setReleaseReviewListVisibility,
 	setSessionVisibility,
 } from "~/shared/visibility/session-state";
 import {
@@ -23,6 +28,7 @@ import {
 
 import {
 	getRatingsPageType,
+	isReleaseListsPage,
 	isReleaseReviewList,
 	preservesListVisibility,
 } from "../hide-ratings/page-type";
@@ -46,7 +52,13 @@ const isReleaseOrFilmPage = (page: ReviewVisibilityPage): boolean =>
 export const main = async (): Promise<void> => {
 	const settings = await getReviewSettings();
 	const page = getRatingsPageType(globalThis.location.pathname);
-	if (!page || !isReviewPage(page) || !settings.pages[page]) return;
+	if (
+		!page ||
+		!isReviewPage(page) ||
+		!settings.pages[page] ||
+		isReleaseListsPage(globalThis.location.pathname)
+	)
+		return;
 
 	await waitForDocumentReady();
 	if (page === "profile" && isOwnProfile()) return;
@@ -116,7 +128,13 @@ const insertReleaseReviewButton = (): void => {
 	button.tabIndex = 0;
 	button.setAttribute("role", "button");
 	button.classList.add("review_btn", "ebr-release-review-toggle");
-	wireReviewButton(button, false);
+	wireReviewButton(button, false, (visible) => {
+		setReleaseReviewListVisibility(
+			"reviews",
+			globalThis.location.pathname,
+			visible,
+		);
+	});
 	wrapper.appendChild(button);
 
 	controls.appendChild(wrapper);
@@ -145,7 +163,11 @@ const insertReviewButton = (
 			}
 		});
 	}
-	document.body.appendChild(button);
+	appendFloatingControl(
+		button,
+		global ? "module" : "page",
+		floatingControlOrder.reviews,
+	);
 };
 
 export const insertGlobalReviewButton = (): void => insertReviewButton(true);

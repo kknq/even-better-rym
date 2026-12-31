@@ -411,6 +411,30 @@ html#page_release.ebr-release-theme .release_page .expand_button a:hover {
 	color: #fff !important;
 }
 
+/* Visibility toggles can be placed outside .release_page in the section layout. */
+html#page_release.ebr-release-theme
+:is(
+	.ebr-release-rating-toggle,
+	.ebr-release-review-toggle,
+	.ebr-suggestion-rating-toggle
+) {
+	background-color: var(--ebr-theme-button) !important;
+	color: #fff !important;
+}
+
+html#page_release.ebr-release-theme
+	:is(
+		.ebr-release-rating-toggle,
+		.ebr-release-review-toggle,
+		.ebr-suggestion-rating-toggle
+	):hover {
+	background-color: color-mix(
+		in srgb,
+		var(--ebr-theme-button) 85%,
+		black
+	) !important;
+}
+
 html#page_release.ebr-release-theme .release_page ul.issues li.release_view {
 	background-color: var(--ebr-theme-button) !important;
 }

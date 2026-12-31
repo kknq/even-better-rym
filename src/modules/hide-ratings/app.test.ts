@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
 	getRatingSettings: vi.fn(),
 	getReleaseControlLayout: vi.fn(),
 	getSessionVisibility: vi.fn(),
+	setReleaseReviewListVisibility: vi.fn(),
 	isOwnProfile: vi.fn(),
 	isOwnUserPage: vi.fn(),
 }));
@@ -23,6 +24,7 @@ vi.mock("~/shared/visibility/settings", async (importOriginal) => ({
 
 vi.mock("~/shared/visibility/session-state", () => ({
 	getSessionVisibility: mocks.getSessionVisibility,
+	setReleaseReviewListVisibility: mocks.setReleaseReviewListVisibility,
 	setSessionVisibility: vi.fn(),
 }));
 
@@ -42,8 +44,12 @@ vi.mock("~/shared/utils/storage", () => ({
 	remove: vi.fn(),
 }));
 
-const getSettings = (overrides: Partial<RatingSettings> = {}): RatingSettings =>
-	({ ...defaultRatingSettings(), ...overrides }) as RatingSettings;
+const getSettings = (
+	overrides: Partial<RatingSettings> = {},
+): RatingSettings => ({
+	...defaultRatingSettings(),
+	...overrides,
+});
 
 const setPathname = (pathname: string): void => {
 	window.history.replaceState({}, "", pathname);
@@ -88,6 +94,13 @@ describe("Hide Ratings feature", () => {
 		).toHaveLength(1);
 		document.getElementById("ebr-show-rating-btn")?.click();
 		expect(document.body.classList).not.toContain("ebr-hide-ratings");
+		expect(
+			mocks.setReleaseReviewListVisibility,
+		).toHaveBeenCalledExactlyOnceWith(
+			"ratings",
+			"/release/album/example/",
+			true,
+		);
 	});
 
 	it.each([
@@ -167,6 +180,32 @@ describe("Hide Ratings feature", () => {
 		expect(document.documentElement.classList).not.toContain(
 			"ebr-ratings-pending",
 		);
+	});
+
+	it("uses the floating ratings control instead of release controls on list pages", async () => {
+		const pathname = "/release/album/artist/title/lists/2/";
+		setPathname(pathname);
+		document.body.innerHTML = `
+			<div class="release_my_catalog"></div>
+			<div class="track_rating">4.0</div>
+		`;
+		mocks.getRatingSettings.mockResolvedValue(getSettings({ buttons: true }));
+
+		await main();
+
+		expect(
+			document.getElementById("ebr-release-visibility-controls"),
+		).toBeNull();
+		expect(document.body.classList).toContain("ebr-hide-ratings");
+		expect(mocks.getSessionVisibility).toHaveBeenCalledWith(
+			"ratings",
+			pathname,
+		);
+		const button = document.querySelector<HTMLElement>(
+			'#ebr-floating-controls [data-column="page"] > #ebr-show-rating-btn-generic',
+		);
+		button?.click();
+		expect(document.body.classList).not.toContain("ebr-hide-ratings");
 	});
 
 	it("hides ratings on an unrated release by default", async () => {
