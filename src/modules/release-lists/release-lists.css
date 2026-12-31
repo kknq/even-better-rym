@@ -1,0 +1,29 @@
+.ebr-release-lists-controls {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5em;
+	margin-block: 0.75em;
+}
+
+.ebr-release-list-artwork {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	border-radius: inherit;
+}
+
+.section_lists > ul.lists > li[hidden] {
+	display: none;
+}
+
+/* The release theme skips disabled buttons, which reveals RYM's blue. */
+html#page_release.ebr-release-theme .release_page
+	.ebr-release-lists-controls
+	.btn:disabled {
+	background-color: var(--ebr-theme-button) !important;
+	border-color: var(--ebr-theme-button) !important;
+	color: #fff !important;
+	opacity: 0.6;
+	cursor: default;
+}

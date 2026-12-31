@@ -1,4 +1,4 @@
-const TOTAL_PATTERN = /Total length: (\d+):(\d+)/;
+const TOTAL_PATTERN = /Total length: (\d+):(\d+)(?![\d:])/;
 const DURATION_PATTERN = /^(\d+):(\d+)$/;
 
 function convertTime(

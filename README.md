@@ -112,6 +112,18 @@ Shows the average of your track ratings and a suggested release rating rounded t
 
 ---
 
+### Artist Ratings by Same User Shortcut
+
+Click **[A]** next to a user in a release's Ratings section to see how they rated other releases by that artist. Enabled by default.
+
+---
+
+### Load More or Less Release Lists
+
+Choose how many lists a release page shows (0–150, default 16 like RYM; 0 hides the lists but keeps the heading and **See all** link). Lists beyond the 16 RYM shows are loaded from the release's Lists page. On the Lists page you can click **Load 50 more** to add the next page without losing the ones already displayed or **Load all** to add every remaining page one at a time with a random 750-850 ms pause between requests. Click **Stop loading** to stop after the current request. Enable it under **Release Page** in the extension popup, then click **Configure** to set the count.
+
+---
+
 ### Button to Expand Release Sections
 
 Adds a themed floating button to expand or collapse issues, review text and credits on release pages. Disabled by default. Turn on **Start expanded** to open them automatically.

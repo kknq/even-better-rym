@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef } from "preact/hooks";
+import { useEffect, useRef } from "preact/hooks";
 import { Loader } from "~/shared/components/loader";
+import { parseHtml } from "~/shared/utils/parse-html";
 import { isDarkPage } from "~/shared/utils/theme";
 import { geocodeCity, getCachedCity, latLonToSmallMapCoords } from "./geocode";
 import { SMALL_MAP_SVG } from "./map-svg";
@@ -12,8 +13,18 @@ type Props = {
 const SVG_NS = "http://www.w3.org/2000/svg";
 const MARKER_GROUP_CLASS = "rymmt-small-map-markers";
 
-function sanitizeHtml(html: string) {
-	return html.replace(/onclick="[^"]*"/g, "");
+function mountMap(root: HTMLDivElement): SVGSVGElement {
+	const existing = root.querySelector("svg");
+	if (existing) return existing;
+
+	const svg = parseHtml(SMALL_MAP_SVG).querySelector("svg");
+	if (!svg) throw new Error("Could not parse the bundled map SVG.");
+	svg.removeAttribute("onclick");
+	for (const node of svg.querySelectorAll("[onclick]")) {
+		node.removeAttribute("onclick");
+	}
+	root.append(svg);
+	return svg;
 }
 
 function getMarkerGroup(svg: SVGSVGElement) {
@@ -176,11 +187,9 @@ function loadMapEffect(
 ): (() => void) | undefined {
 	if (!root) return;
 
+	const svg = mountMap(root);
 	configureLoadingOverlay(overlay, root, cities.length > 0);
 	removePreRenderedMarkers(root);
-
-	const svg = root.querySelector("svg");
-	if (!svg || !(svg instanceof SVGSVGElement)) return;
 
 	fillMapContainer(svg);
 	const markerGroup = getMarkerGroup(svg);
@@ -197,7 +206,6 @@ function loadMapEffect(
 export default function MapApp({ cities = [] }: Readonly<Props>) {
 	const containerRef = useRef<HTMLDivElement | null>(null);
 	const overlayRef = useRef<HTMLDivElement | null>(null);
-	const mapHtml = useMemo(() => sanitizeHtml(SMALL_MAP_SVG), []);
 
 	useEffect(
 		() => loadMapEffect(containerRef.current, overlayRef.current, cities),
@@ -227,7 +235,6 @@ export default function MapApp({ cities = [] }: Readonly<Props>) {
 						width: "100%",
 						height: "100%",
 					}}
-					dangerouslySetInnerHTML={{ __html: mapHtml }}
 				/>
 				<div
 					class="rymmt-map-loading-overlay"

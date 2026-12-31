@@ -224,6 +224,57 @@ async function showApp() {
 }
 
 describe("App", () => {
+	test("configures and saves a custom opening count for release lists", async () => {
+		const key = "release-lists.release-page-count";
+		vi.mocked(browser.storage.local.get).mockResolvedValue({ [key]: 75 });
+		vi.mocked(browser.storage.local.set).mockResolvedValue();
+		await showApp();
+		await act(() => findButton("Release Page").click());
+		await act(() =>
+			featureRow("releaseLists").querySelector("button")?.click(),
+		);
+		const input = await vi.waitFor(() => {
+			const control = container.querySelector<HTMLInputElement>(
+				'input[type="number"]',
+			);
+			if (!control) throw new Error("Missing release list count input");
+			return control;
+		});
+		expect(input.value).toBe("75");
+		expect(container.textContent).toContain("(0–150)");
+		expect(container.querySelector("form, button[type='submit']")).toBeNull();
+		const alert = () => container.querySelector('[role="alert"]');
+		const type = (value: string) =>
+			act(() => {
+				input.value = value;
+				input.dispatchEvent(new Event("input", { bubbles: true }));
+			});
+
+		await type("151");
+		await act(() => {
+			input.dispatchEvent(new FocusEvent("blur"));
+		});
+		expect(alert()?.textContent).toContain("0 to 150");
+		expect(alert()?.nextElementSibling?.textContent).toContain("RYM shows 16");
+		expect(browser.storage.local.set).not.toHaveBeenCalled();
+
+		await type("125");
+		await act(() => {
+			input.dispatchEvent(
+				new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+			);
+		});
+		expect(browser.storage.local.set).toHaveBeenCalledExactlyOnceWith({
+			[key]: 125,
+		});
+		expect(alert()).toBeNull();
+
+		await act(() => {
+			input.dispatchEvent(new FocusEvent("blur"));
+		});
+		expect(browser.storage.local.set).toHaveBeenCalledOnce();
+	});
+
 	test("opens the Discogs disclaimer in a separate Disclosures view", async () => {
 		await showApp();
 		expect(container.querySelector("main")?.textContent).not.toContain(

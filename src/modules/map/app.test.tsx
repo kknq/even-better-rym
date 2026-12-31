@@ -195,6 +195,7 @@ describe("MapApp", () => {
 			}),
 		);
 		await showMap(["Old City", "Queued City"]);
+		const svg = container.querySelector("svg");
 		const replacement = { name: "New City", lat: 30, lon: 40 };
 		await showMap([replacement]);
 		await waitForReady();
@@ -204,6 +205,7 @@ describe("MapApp", () => {
 		});
 
 		expect(markers()).toHaveLength(1);
+		expect(container.querySelector("svg")).toBe(svg);
 		expect(markers()[0].dataset.city).toBe("New City");
 		expect(getCachedCity).not.toHaveBeenCalledWith("Queued City");
 		expect(geocodeCity).not.toHaveBeenCalledWith("Queued City");

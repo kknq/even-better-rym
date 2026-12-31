@@ -5,6 +5,8 @@ export const pages = {
 	descriptorLinks: "/release/",
 	trackTime: "/release/",
 	trackRatingAverage: "/release/",
+	catalogDiscographyShortcuts: "/release/",
+	releaseLists: "/release/",
 	trackTags: ["/release/", "/song/"],
 	releaseComments: "/release/",
 	releaseExpansion: "/release/",
@@ -61,6 +63,8 @@ export const pageLabels: Record<PageKey, string> = {
 	descriptorLinks: "Descriptor Links",
 	trackTime: "Release Length to Hours Conversion",
 	trackRatingAverage: "Suggested Rating Based on Track Average",
+	catalogDiscographyShortcuts: "Artist Ratings by Same User Shortcut",
+	releaseLists: "Load More or Less Release Lists",
 	trackTags: "Track Genres and Descriptors (beta)",
 	releaseComments: "Load All Release Comments",
 	releaseExpansion: "Button to Expand Release Sections",
@@ -121,6 +125,8 @@ export const featureGroups: readonly (readonly [string, readonly PageKey[]])[] =
 				"switchGenreDescriptor",
 				"trackTime",
 				"trackRatingAverage",
+				"catalogDiscographyShortcuts",
+				"releaseLists",
 				"trackTags",
 				"releaseExpansion",
 				"releaseTheme",
@@ -185,6 +191,10 @@ export const pageHints: Record<PageKey, string> = {
 		"Reformats the tracklist total length from MM:SS to H:MM:SS when the total exceeds one hour.",
 	trackRatingAverage:
 		"Shows your track-rating average and a suggested release rating rounded to the nearest half-star, with a button to apply it. Choose whether unrated tracks count as zero or are ignored.",
+	catalogDiscographyShortcuts:
+		"Adds shortcuts in a release's Ratings section to find the same artist in each user's collection.",
+	releaseLists:
+		"Sets how many lists a release page shows (RYM default is 16) and adds buttons to load the next page or all pages on the dedicated Lists page.",
 	trackTags:
 		"Shows accepted track genres and descriptors on release and song pages. Choose automatic or on-demand loading; results are cached for one week.",
 	releaseComments:

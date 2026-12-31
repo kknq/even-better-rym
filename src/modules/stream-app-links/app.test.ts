@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { observeMediaLinks, rewriteMediaLinks } from "./app";
 
@@ -53,8 +53,16 @@ describe("observeMediaLinks", () => {
 		);
 		expect(deezer.getAttribute("href")).toBe("deezer://www.deezer.com/album/1");
 
-		deezer.href = "https://www.deezer.com/album/2";
-		await Promise.resolve();
-		expect(deezer.getAttribute("href")).toBe("deezer://www.deezer.com/album/2");
+		const scan = vi.spyOn(deezer, "querySelectorAll");
+		try {
+			deezer.href = "https://www.deezer.com/album/2";
+			await Promise.resolve();
+			expect(deezer.getAttribute("href")).toBe(
+				"deezer://www.deezer.com/album/2",
+			);
+			expect(scan).not.toHaveBeenCalled();
+		} finally {
+			scan.mockRestore();
+		}
 	});
 });
