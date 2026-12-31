@@ -11,6 +11,7 @@ const resultLink = (
 	linkTitle: string,
 	href: string,
 	cardText = `${linkTitle}2021 • ${artist}`,
+	artists: string[] = [],
 ) => {
 	const link = {
 		textContent: linkTitle,
@@ -20,7 +21,10 @@ const resultLink = (
 	};
 	const card = {
 		textContent: cardText,
-		querySelectorAll: () => [link as unknown as HTMLAnchorElement],
+		querySelectorAll: (selector: string) =>
+			selector.includes("/artist/")
+				? artists.map((name) => ({ textContent: name }) as HTMLAnchorElement)
+				: [link as unknown as HTMLAnchorElement],
 		parentElement: null,
 	} as unknown as Element;
 	link.parentElement = card;
@@ -63,6 +67,91 @@ afterEach(() => {
 });
 
 describe("readSpotifySearchPage", () => {
+	test("matches Wead's self-titled album instead of another artist's album", async () => {
+		const url = "https://open.spotify.com/album/4feyM8oz9e6BWcR3Mo6qAA";
+		setSearchPage([
+			resultLink("WEAD", albumUrl, "WEAD2024 • SBS4002"),
+			resultLink("Wead", url, "Wead2001 • Wead"),
+		]);
+		await expect(readSpotifySearchPage("Wead", "Wead")).resolves.toBe(url);
+	});
+
+	test("does not mistake a self-titled album's title for its artist", async () => {
+		setSearchPage([resultLink("WEAD", albumUrl, "WEAD2024 • SBS4002")]);
+		const result = readSpotifySearchPage("Wead", "Wead");
+		await vi.advanceTimersByTimeAsync(7_000);
+		await expect(result).resolves.toBeUndefined();
+	});
+
+	test("checks linked artist credits rather than matching an artist-name substring", async () => {
+		const url = "https://open.spotify.com/album/4feyM8oz9e6BWcR3Mo6qAA";
+		setSearchPage([
+			resultLink("Wead", albumUrl, "Wead2024 • Weadon", ["Weadon"]),
+			resultLink("Wead", url, "Wead2001 • Wead", ["Wead"]),
+		]);
+		await expect(readSpotifySearchPage("Wead", "Wead")).resolves.toBe(url);
+	});
+
+	test("accepts a leading article in a linked artist credit", async () => {
+		setSearchPage([
+			resultLink("Album", albumUrl, "Album2024 • The Cleaners From Venus", [
+				"The Cleaners From Venus",
+			]),
+		]);
+		await expect(
+			readSpotifySearchPage("Cleaners From Venus", "Album"),
+		).resolves.toBe(albumUrl);
+	});
+
+	test("matches a combined credit against separate linked artists", async () => {
+		setSearchPage([
+			resultLink("Album", albumUrl, "Album2024 • First & Second", [
+				"First",
+				"Second",
+			]),
+		]);
+		await expect(
+			readSpotifySearchPage("First & Second", "Album"),
+		).resolves.toBe(albumUrl);
+	});
+
+	test("finds the Scream 3 soundtrack without substituting a score or sequel", async () => {
+		const url = "https://open.spotify.com/album/4422oCJAixI2FXa9ur3qdn";
+		setSearchPage([
+			resultLink(
+				"Scream 3 (Music From The Dimension Motion Picture)",
+				albumUrl,
+				"2000 • Marco Beltrami",
+			),
+			resultLink(
+				"Scream 4 (Original Motion Picture Soundtrack)",
+				albumUrl,
+				"2011 • Various Artists",
+			),
+			resultLink(
+				"Scream 3 (Original Motion Picture Soundtrack)",
+				url,
+				"2000 • Various Artists",
+			),
+		]);
+		const result = readSpotifySearchPage("Various Artists", "Scream 3");
+		await vi.advanceTimersByTimeAsync(1_500);
+		await expect(result).resolves.toBe(url);
+	});
+
+	test("does not substitute a different artist's Scream 3 soundtrack", async () => {
+		setSearchPage([
+			resultLink(
+				"Scream 3 (Original Motion Picture Soundtrack)",
+				albumUrl,
+				"2000 • Another Artist",
+			),
+		]);
+		const result = readSpotifySearchPage("Various Artists", "Scream 3");
+		await vi.advanceTimersByTimeAsync(7_000);
+		await expect(result).resolves.toBeUndefined();
+	});
+
 	test("finds Whiteweek's instrumental release instead of the vocal release", async () => {
 		const title = "The Diminishing Shine (Instrumental)";
 		const url = "https://open.spotify.com/album/0fbtpsg4ERGxbaqDmO5oBY";

@@ -3,6 +3,7 @@ import {
 	getCompilationSeriesQuery,
 	getSearchTitleVariants,
 	isVariousArtists,
+	normalizeSearchText,
 } from "~/shared/services/search-matching";
 
 import {
@@ -108,9 +109,18 @@ const getSearchQueries = (
 		category === "albums" && isVariousArtists(data.artist)
 			? getCompilationSeriesQuery(data.title)
 			: undefined;
-	return series
-		? [...new Set([...getSearchTitleVariants(data.title), series])]
-		: [getAlbumSearchQuery(data.artist, data.title)];
+	if (series)
+		return [...new Set([...getSearchTitleVariants(data.title), series])];
+	const query = getAlbumSearchQuery(data.artist, data.title);
+	const artist = normalizeSearchText(data.artist);
+	if (
+		category === "albums" &&
+		artist &&
+		!isVariousArtists(data.artist) &&
+		artist === normalizeSearchText(data.title)
+	)
+		return [query, data.title];
+	return [query];
 };
 
 export const searchHiddenSpotify = async (

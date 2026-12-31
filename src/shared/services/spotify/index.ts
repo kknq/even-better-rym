@@ -15,6 +15,6 @@ export const Spotify: Service & Searchable & Resolvable = {
 	icon: SpotifyIcon,
 	foundIcon: SpotifyFoundIcon,
 	notFoundIcon: SpotifyNotFoundIcon,
-	search: withCache("spotify-search", search),
+	search: withCache("spotify-search-v2", search),
 	resolve,
 };
