@@ -392,6 +392,21 @@ function FeatureList({
 	onToggleFeature: (key: PageKey) => Promise<void>;
 	onChangeView: (view: View) => void;
 }>) {
+	const [search, setSearch] = useState("");
+	const query = search.trim().toLocaleLowerCase();
+	const groups = featureGroups
+		.map(
+			([label, keys]) =>
+				[
+					label,
+					keys.filter((key) =>
+						`${pageLabels[key]} ${pageHints[key]}`
+							.toLocaleLowerCase()
+							.includes(query),
+					),
+				] as const,
+		)
+		.filter(([, keys]) => keys.length > 0);
 	if (features === null) {
 		return (
 			<main style={styles.list}>
@@ -402,14 +417,30 @@ function FeatureList({
 
 	return (
 		<main style={styles.list}>
-			{featureGroups.map(([label, keys]) => {
-				const expanded = expandedGroups.has(label);
+			<input
+				type="search"
+				aria-label="Search settings"
+				placeholder="Search settings"
+				value={search}
+				onInput={(event) => setSearch(event.currentTarget.value)}
+				style={{
+					boxSizing: "border-box",
+					width: "100%",
+					padding: "8px",
+					marginBottom: "8px",
+				}}
+			/>
+			{query && groups.length === 0 && <p role="status">No settings found.</p>}
+			{groups.map(([label, keys]) => {
+				const expanded = !!query || expandedGroups.has(label);
 				return (
 					<div key={label} style={styles.card}>
 						<button
 							type="button"
 							aria-expanded={expanded}
-							onClick={() => onToggleGroup(label)}
+							onClick={() => {
+								if (!query) onToggleGroup(label);
+							}}
 							style={styles.groupHeader}
 						>
 							<span>{label}</span>
@@ -479,20 +510,22 @@ function FeatureList({
 					</div>
 				);
 			})}
-			<div style={styles.card}>
-				<button
-					type="button"
-					aria-expanded={expandedGroups.has("Debug Options")}
-					onClick={() => onToggleGroup("Debug Options")}
-					style={styles.groupHeader}
-				>
-					<span>Debug Options</span>
-					<span aria-hidden="true">
-						{expandedGroups.has("Debug Options") ? "⌄" : "›"}
-					</span>
-				</button>
-				{expandedGroups.has("Debug Options") && <DebugOptions />}
-			</div>
+			{!query && (
+				<div style={styles.card}>
+					<button
+						type="button"
+						aria-expanded={expandedGroups.has("Debug Options")}
+						onClick={() => onToggleGroup("Debug Options")}
+						style={styles.groupHeader}
+					>
+						<span>Debug Options</span>
+						<span aria-hidden="true">
+							{expandedGroups.has("Debug Options") ? "⌄" : "›"}
+						</span>
+					</button>
+					{expandedGroups.has("Debug Options") && <DebugOptions />}
+				</div>
+			)}
 		</main>
 	);
 }
