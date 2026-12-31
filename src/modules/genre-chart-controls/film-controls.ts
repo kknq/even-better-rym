@@ -9,8 +9,9 @@ import {
 	type YearRange,
 	yearRange,
 } from "~/shared/chart-date-range";
-import { waitForElement } from "~/shared/utils/dom";
+import { waitForElement, waitForOptionalElement } from "~/shared/utils/dom";
 import { sanitizeFragment } from "~/shared/utils/sanitize";
+import { rewriteFilmGenreLinks } from "./film-genre-links";
 
 const GENRES_NEEDING_SUFFIX = new Set([
 	"comedy",
@@ -381,12 +382,13 @@ function wireControls(
 
 export async function mainChart(): Promise<void> {
 	await waitForElement<HTMLAnchorElement>("a.genre");
-	document.querySelectorAll<HTMLAnchorElement>("a.genre").forEach((link) => {
-		link.href = `/film_genre/${formatGenreName(link.pathname, true)}`;
-	});
+	rewriteFilmGenreLinks();
 }
 
 export async function mainFilmGenre(dateFilterEnabled = false): Promise<void> {
+	await waitForOptionalElement<HTMLAnchorElement>("a.genre");
+	rewriteFilmGenreLinks();
+
 	const breadcrumb = await waitForElement<HTMLElement>("#page_breadcrumb");
 
 	if (breadcrumb.querySelector(".ebr-film-genre-chart-controls")) {
