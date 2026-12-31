@@ -210,6 +210,39 @@ html#page_release.ebr-release-theme .release_page .release_page_header h2 {
 	color: var(--ebr-theme-ink);
 }
 
+html#page_release.ebr-release-theme
+	.release_page
+	:is(
+		#chart_div svg rect[fill="#336fc6" i],
+		#chart_div2 svg circle[fill="#677dd6" i]
+	) {
+	fill: var(--ebr-theme-link);
+}
+
+html#page_release.ebr-release-theme
+	.release_page
+	#chart_div2
+	svg
+	path[stroke="#677dd6" i] {
+	stroke: var(--ebr-theme-link);
+}
+
+html#page_release.ebr-release-theme
+	.release_page
+	:is(#chart_div, #chart_div2)
+	svg
+	rect:is([fill="#cccccc" i], [fill="#aaaaaa" i]) {
+	fill: var(--mono-d);
+}
+
+html#page_release.ebr-release-theme
+	.release_page
+	:is(#chart_div, #chart_div2)
+	svg
+	text[fill="#999999" i] {
+	fill: var(--ebr-theme-muted);
+}
+
 html#page_release.ebr-release-theme .release_page ul.issues li {
 	color: var(--ebr-theme-muted);
 }

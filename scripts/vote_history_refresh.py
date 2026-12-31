@@ -23,18 +23,37 @@ def ensure_packages():
     if sys.prefix == sys.base_prefix:
         env_dir = PROJECT_ROOT / "scripts/.venv"
         python = env_dir / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
-        if not python.exists():
+        if env_dir.exists():
+            try:
+                probe = subprocess.run(
+                    [str(python), "-c", "import sys; print(sys.prefix)"],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.PIPE,
+                    text=True,
+                )
+                problem = probe.stderr.strip() if probe.returncode else ""
+                if probe.returncode and not problem:
+                    problem = f"Python exited with status {probe.returncode}"
+            except OSError as error:
+                problem = str(error)
+            if problem:
+                backup_dir = PROJECT_ROOT / "scripts/output"
+                backup_dir.mkdir(parents=True, exist_ok=True)
+                backup = backup_dir / "broken-python-venv"
+                index = 1
+                while backup.exists():
+                    backup = backup_dir / f"broken-python-venv-{index}"
+                    index += 1
+                print(f"Python environment is unusable: {problem}", flush=True)
+                env_dir.rename(backup)
+                print(f"Preserved broken environment at: {backup}", flush=True)
+        if not env_dir.exists():
             print(f"Creating Python environment: {env_dir}", flush=True)
             venv.create(env_dir, with_pip=True)
         sys.exit(subprocess.call([str(python), __file__, *sys.argv[1:]]))
 
     print(f"Installing missing dependencies: {', '.join(missing)}", flush=True)
     subprocess.check_call([sys.executable, "-m", "pip", "install", *missing])
-
-ensure_packages()
-
-from bs4 import BeautifulSoup
-from jinja2 import Environment, FileSystemLoader
 
 # =========================
 # Shared parsing functions
@@ -52,6 +71,8 @@ def detect_columns(table):
     return mapping
 
 def parse_actions(html, id_prefix="genre"):
+    from bs4 import BeautifulSoup
+
     soup = BeautifulSoup(html, "html.parser")
     tables = soup.find_all("table")
     if not tables:
@@ -110,7 +131,12 @@ def read_existing(ts_file):
     return entities
 
 def write_ts(entities, ts_file, template_file):
-    template = TEMPLATE_ENV.get_template(template_file)
+    from jinja2 import Environment, FileSystemLoader
+
+    template = Environment(
+        loader=FileSystemLoader(PROJECT_ROOT / "scripts"),
+        autoescape=True,
+    ).get_template(template_file)
     items = sorted(entities.items(), key=lambda x: x[1].lower())
     output = template.render(entities=items)
     ts_file.write_text(output + "\n", encoding="utf-8")
@@ -138,11 +164,6 @@ def print_diff(old, new):
 # =========================
 # Main routine
 # =========================
-TEMPLATE_ENV = Environment(
-    loader=FileSystemLoader(PROJECT_ROOT / "scripts"),
-    autoescape=True,
-)
-
 def refresh_entity(html_file, ts_file, txt_file, template_file, id_prefix):
     if not html_file.exists():
         raise RuntimeError(f"Missing HTML file: {html_file}")
@@ -192,6 +213,8 @@ def main():
     parser = ArgumentParser(description="Refresh genres or descriptors")
     parser.add_argument("entity", choices=["genre", "descriptor"], help="Entity type")
     args = parser.parse_args()
+
+    ensure_packages()
 
     if args.entity == "genre":
         refresh_entity(

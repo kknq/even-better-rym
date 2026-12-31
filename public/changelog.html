@@ -1,489 +1,332 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>What's new in EvenBetterRYM 3.5.0</title>
-    <link rel="stylesheet" href="changelog.css" />
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>What's new in EvenBetterRYM 3.6.0</title>
+    <link rel="stylesheet" href="changelog.css"/>
     <script src="changelog.js" defer></script>
-  </head>
-  <body>
-    <header class="header">
-      <img class="logo" src="icons/sonemic-48.png" alt="" />
-      <div>
+</head>
+<body>
+<header class="header">
+    <img class="logo" src="icons/sonemic-48.png" alt=""/>
+    <div>
         <h1 class="title">EvenBetterRYM</h1>
         <p class="subtitle">RateYourMusic enhancements</p>
-      </div>
-    </header>
-    <main>
-      <section class="release" aria-labelledby="version-3-5-0">
+    </div>
+</header>
+<main>
+    <section class="release" aria-labelledby="version-3-6-0">
         <header class="release-header">
-          <h2 class="version" id="version-3-5-0">3.5.0</h2>
-          <p class="date">23 December 2026</p>
-          <p class="release-subtitle">Merry Christmas ❅</p>
+            <h2 class="version" id="version-3-6-0">3.6.0</h2>
+            <p class="date">
+                <time datetime="2027-01-01">1 January 2027</time>
+            </p>
+            <p class="release-subtitle">I kind of got carried away this time. Items are in order of the amount of work done. Happy New Year and stuff.</p>
         </header>
         <ul class="changes">
-          <li class="change">
-            <span class="badge">New</span>
-            <div>
-              <h3 class="change-title">Import from a RYM Album ID</h3>
-              <p class="change-description">On release submissions you can now switch between importing from a music service and copying details from an existing RYM edition by Album ID. Can be useful for submitting releases with multiple vinyl variants.</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">New</span>
-            <div>
-              <h3 class="change-title">Replace Popular Songs with Top Songs</h3>
-              <p class="change-description">Optionally replace the popularity-ranked song list on artist profiles with the artist's all-time Top Songs chart. Results are cached for a week. Disabled by default.</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">Improved</span>
-            <div>
-              <h3 class="change-title">Top Main Releases chart link on Artist page</h3>
-              <p class="change-description">The Top Main Releases button now sits with the artist's discography controls and can include listed aliases, bands and related artists. I moved the Hide Ratings button there too.</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">New</span>
-            <div>
-              <h3 class="change-title">Clear artist dates</h3>
-              <p class="change-description">Clear birth/formation and death/disbandment dates with one click when editing an artist profile.</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">Improved</span>
-            <div>
-              <h3 class="change-title">Unrated tracks in the rating average</h3>
-              <p class="change-description">Choose whether unrated tracks count as zero or are ignored in the track-rating average.</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">Fixed</span>
-            <div>
-              <h3 class="change-title">Track tags on non-primary issues</h3>
-              <p class="change-description">Track genres and descriptors can now appear on non-primary issues when their tracks match the voting page.</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">Improved</span>
-            <div>
-              <h3 class="change-title">Scenes and movements in track tags</h3>
-              <p class="change-description">Scenes and movements are hidden by default unless they are also genres. You can now turn on Display Scenes and Movements in the track tag settings to include them.</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">New</span>
-            <div>
-              <h3 class="change-title">Language shortcuts</h3>
-              <p class="change-description">Add common languages with one click while adding/editing a release.</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">Improved</span>
-            <div>
-              <h3 class="change-title">Release themes</h3>
-              <p class="change-description">Friend ratings and reviews now get distinct colors that match the cover-based theme while keeping text readable.</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">Improved</span>
-            <div>
-              <h3 class="change-title">Suggested links for various-artists releases</h3>
-              <p class="change-description">Improved matching for releases credited to Various Artists.</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">Improved</span>
-            <div>
-              <h3 class="change-title">Suggested links for translated titles</h3>
-              <p class="change-description">Searches can match a release under its other RYM title or fall back to a title without the appended translation when the artist matches.</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">New</span>
-            <div>
-              <h3 class="change-title">Bandcamp fallback</h3>
-              <p class="change-description">When Bandcamp search is blocked, the extension can find a working Bandcamp release link through MusicBrainz (we couldn't find a better solution).</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">Fixed</span>
-            <div>
-              <h3 class="change-title">Beatport imports</h3>
-              <p class="change-description">Fixed importing release details from Beatport links.</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">Fixed</span>
-            <div>
-              <h3 class="change-title">Imported credits and Discogs attributes</h3>
-              <p class="change-description">Corrected suggested roles for songwriting, studio production and guitar for credits overall. For Discogs in particular the imports now use Numbered Edition rather than also marking numbered copies as Limited Edition.</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">Fixed</span>
-            <div>
-              <h3 class="change-title">Metal-Archives cover downloads</h3>
-              <p class="change-description">Fixed cover art downloads from Metal-Archives.</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">Fixed</span>
-            <div>
-              <h3 class="change-title">Image crop controls</h3>
-              <p class="change-description">Crop adjustment buttons now wrap and stay aligned when space is limited.</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">Fixed</span>
-            <div>
-              <h3 class="change-title">Artist map markers</h3>
-              <p class="change-description">Corrected the position of concert markers on artist maps. Sorry for putting Roanoke in NY.</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">Fixed</span>
-            <div>
-              <h3 class="change-title">Artist timeline date estimates</h3>
-              <p class="change-description">The timeline no longer tries to estimate dates from empty parentheses in member listings.</p>
-            </div>
-          </li>
+            <li class="change">
+                <span class="badge">Improved</span>
+                <div>
+                    <h3 class="change-title">Cover-based release themes</h3>
+                    <p class="change-description">
+                        Light and dark modes now use softer cover colors and smoother gradients, with better contrast in
+                        controls, tags and friend highlights.
+                        Pages with only small patches of cover color can keep neutral backgrounds. This should resolve
+                        the issue of theming being too bright for dark mode and, funnily enough,
+                        too bright for light mode too. The way that color is chosen was changed, I overhauled the
+                        coloring system entirely because first color on the color bar for most releases
+                        was either gray, white or black, which made a lot of pages lame and boring. They should have
+                        more character now and have improved visibility. Examples in Light Mode
+                        (you can go through images if you click on the preview):
+                    </p>
+                    <div class="change-gallery">
+                        <a href="https://files.catbox.moe/bgw5j7.png">
+                            <img class="change-preview" src="https://files.catbox.moe/bgw5j7.png"
+                                 alt="AFUT Light Mode Example" loading="lazy"/>
+                        </a>
+                        <a href="https://files.catbox.moe/trvoso.png">
+                            <img class="change-preview" src="https://files.catbox.moe/trvoso.png"
+                                 alt="Candela Light Mode Example" loading="lazy"/>
+                        </a>
+                        <a href="https://files.catbox.moe/452yc3.png">
+                            <img class="change-preview" src="https://files.catbox.moe/452yc3.png"
+                                 alt="Igor Light Mode Example" loading="lazy"/>
+                        </a>
+                        <a href="https://files.catbox.moe/2k4yzf.png">
+                            <img class="change-preview" src="https://files.catbox.moe/2k4yzf.png"
+                                 alt="A I A Light Mode Example" loading="lazy"/>
+                        </a>
+                        <a href="https://files.catbox.moe/0nncrf.png">
+                            <img class="change-preview" src="https://files.catbox.moe/0nncrf.png"
+                                 alt="Sunbather Light Mode Example" loading="lazy"/>
+                        </a>
+                        <a href="https://files.catbox.moe/q2xj6j.png">
+                            <img class="change-preview" src="https://files.catbox.moe/q2xj6j.png"
+                                 alt="F Sharp Light Mode Example" loading="lazy"/>
+                        </a>
+                        <a href="https://files.catbox.moe/e7xthp.png">
+                            <img class="change-preview" src="https://files.catbox.moe/e7xthp.png"
+                                 alt="Straight Edge Light Mode Example" loading="lazy"/>
+                        </a>
+                        <a href="https://files.catbox.moe/k52wuc.png">
+                            <img class="change-preview" src="https://files.catbox.moe/k52wuc.png"
+                                 alt="Inferno Light Mode Example" loading="lazy"/>
+                        </a>
+                        <a href="https://files.catbox.moe/aqo9hb.png">
+                            <img class="change-preview" src="https://files.catbox.moe/aqo9hb.png"
+                                 alt="Luna Light Mode Example" loading="lazy"/>
+                        </a>
+                        <a href="https://files.catbox.moe/5zhxar.png">
+                            <img class="change-preview" src="https://files.catbox.moe/5zhxar.png"
+                                 alt="EPP Light Mode Example" loading="lazy"/>
+                        </a>
+                    </div>
+                    <p class="change-description">The same ten releases in Dark Mode (richer, but noticeably darker and softer):</p>
+                    <div class="change-gallery">
+                        <a href="https://files.catbox.moe/gpl146.png">
+                            <img class="change-preview" src="https://files.catbox.moe/gpl146.png"
+                                 alt="AFUT Dark Mode Example" loading="lazy"/>
+                        </a>
+                        <a href="https://files.catbox.moe/06m62n.png">
+                            <img class="change-preview" src="https://files.catbox.moe/06m62n.png"
+                                 alt="Candela Dark Mode Example" loading="lazy"/>
+                        </a>
+                        <a href="https://files.catbox.moe/i7q4kf.png">
+                            <img class="change-preview" src="https://files.catbox.moe/i7q4kf.png"
+                                 alt="Igor Dark Mode Example" loading="lazy"/>
+                        </a>
+                        <a href="https://files.catbox.moe/kg4mkv.png">
+                            <img class="change-preview" src="https://files.catbox.moe/kg4mkv.png"
+                                 alt="A I A Dark Mode Example" loading="lazy"/>
+                        </a>
+                        <a href="https://files.catbox.moe/7ibg85.png">
+                            <img class="change-preview" src="https://files.catbox.moe/7ibg85.png"
+                                 alt="Sunbather Dark Mode Example" loading="lazy"/>
+                        </a>
+                        <a href="https://files.catbox.moe/apw56k.png">
+                            <img class="change-preview" src="https://files.catbox.moe/apw56k.png"
+                                 alt="F Sharp Dark Mode Example" loading="lazy"/>
+                        </a>
+                        <a href="https://files.catbox.moe/8kbj03.png">
+                            <img class="change-preview" src="https://files.catbox.moe/8kbj03.png"
+                                 alt="Straight Edge Dark Mode Example" loading="lazy"/>
+                        </a>
+                        <a href="https://files.catbox.moe/28vr74.png">
+                            <img class="change-preview" src="https://files.catbox.moe/28vr74.png"
+                                 alt="Inferno Dark Mode Example" loading="lazy"/>
+                        </a>
+                        <a href="https://files.catbox.moe/o43uh1.png">
+                            <img class="change-preview" src="https://files.catbox.moe/o43uh1.png"
+                                 alt="Luna Dark Mode Example" loading="lazy"/>
+                        </a>
+                        <a href="https://files.catbox.moe/4kpddt.png">
+                            <img class="change-preview" src="https://files.catbox.moe/4kpddt.png"
+                                 alt="EPP Dark Mode Example" loading="lazy"/>
+                        </a>
+                    </div>
+                    <p>I am much happier with this version of implementation. I also made changelog adaptive to your preferred luminance.</p>
+                </div>
+            </li>
+            <li class="change">
+                <span class="badge">Improved</span>
+                <div>
+                    <h3 class="change-title">Suggested credits from release imports</h3>
+                    <p class="change-description">
+                        YouTube imports suggest credits from video descriptions. Beatport and
+                        Traxsource pick up remixers, LiveMixtapes picks up producers and featured artists, and NTS,
+                        SoundCloud, Mixcloud and Melon can suggest credits from their available metadata. The importer
+                        better distinguishes main track artists from guests on DJ mixes and compilations, and the artist
+                        search opens beside the row you're editing, which is a good QOL change. With that I can finally
+                        consider suggested credits done and would only need to patch it here and there.
+                    </p>
+                </div>
+            </li>
+            <li class="change">
+                <span class="badge">Improved</span>
+                <div>
+                    <h3 class="change-title">Suggested streaming link matching</h3>
+                    <p class="change-description">
+                        Even more improvements for suggested release links. I know that some people have them disabled,
+                        but at this point I honestly don't see a reason for not using it, since during last several months
+                        we made a lot of improvements to it and it is really good now. Thanks to
+                        <a href="https://rateyourmusic.com/~dyslexicon">dyslexicon</a> again for the QA, lol.
+                    </p>
+                </div>
+            </li>
+            <li class="change">
+                <span class="badge">Improved</span>
+                <div>
+                    <h3 class="change-title">Qobuz regional links</h3>
+                    <p class="change-description">
+                        Wanted to group this together with a previous one, even though it is not that big.
+                        With Suggested Links enabled when a Qobuz link isn't available in your country the extension looks
+                        for the same release in your local catalog (if it exists, since they are not in every country).
+                        Qobuz links are weird.
+                    </p>
+                </div>
+            </li>
+            <li class="change">
+                <span class="badge">New</span>
+                <div>
+                    <h3 class="change-title">Open Streaming Links in Apps</h3>
+                    <p class="change-description">
+                        Open Spotify, Apple Music, Deezer, Tidal, and Qobuz links directly in
+                        their apps. This works with RYM's own links and suggested links, everywhere (I hope I didn't miss any).
+                        Disabled by default. Choose which services to open in their apps in the extension settings.
+                        Apple Music one only works on MacOS systems because Apple.
+                    </p>
+                </div>
+            </li>
+            <li class="change">
+                <span class="badge">New</span>
+                <div>
+                    <h3 class="change-title">Extension Streaming Icons</h3>
+                    <p class="change-description">
+                        Optionally replace RYM's streaming icons sitewide with the extension's icons. They share colors
+                        with Suggested Streaming Links, which now use brand colors by default. You can still customize
+                        the colors or switch to gray. This is disabled by default, but I would really advise on using
+                        it because it also fixed some existing RYM display issues (e.g. going over the border on the main
+                        page) and adds a little bit more consistency across the system.
+                    </p>
+                </div>
+            </li>
+            <li class="change">
+                <span class="badge">Fixed</span>
+                <div>
+                    <h3 class="change-title">Beatport import reliability</h3>
+                    <p class="change-description">
+                        Beatport imports automatically refresh expired sessions and fetch all track pages in
+                        release order rather than returning an incomplete tracklist.
+                    </p>
+                </div>
+            </li>
+            <li class="change">
+                <span class="badge">New</span>
+                <div>
+                    <h3 class="change-title">Load More or Less Release Lists</h3>
+                    <p class="change-description">
+                        Choose how many lists to show on a release page, from 0 to 150. The default is RYM's 16. 0 keeps
+                        only the heading and the <strong>See All Lists</strong> link. On the Lists pages with this enabled
+                        you can also load 50 more or load all remaining lists without leaving the page. You can stop bulk
+                        loading at any time. Disabled by default. Honestly it was developed for a request to make those
+                        list sections bigger, but I find shortening it to get to the information that I want on the left
+                        bar quicker very useful.
+                    </p>
+                </div>
+            </li>
+            <li class="change">
+                <span class="badge">Improved</span>
+                <div>
+                    <h3 class="change-title">Hide Ratings and Hide Reviews consistency</h3>
+                    <p class="change-description">
+                        The floating controls stack neatly will now match the release theme. But the biggest thing is that
+                        your manual show/hide choices carry from release and film pages into their review listings.
+                    </p>
+                </div>
+            </li>
+            <li class="change">
+                <span class="badge">Fixed</span>
+                <div>
+                    <h3 class="change-title">Track times</h3>
+                    <p class="change-description">
+                        This was an endless debate even before I started maintaining the extension, but I think the consensus
+                        among the moderation team currently is that "what you see is what you get". And I, honestly, agree
+                        with it. Imported times now drop fractional seconds to match what streaming services display.
+                    </p>
+                </div>
+            </li>
+            <li class="change">
+                <span class="badge">New</span>
+                <div>
+                    <h3 class="change-title">Button to Expand Release Sections</h3>
+                    <p class="change-description">
+                        Use a floating button to expand or collapse issues, review text and credits altogether.
+                        The feature is off by default. Once enabled, choose <strong>Start expanded</strong> to open
+                        those sections automatically. You can see the floating button on theme examples in the lower
+                        right corner.
+                    </p>
+                </div>
+            </li>
+            <li class="change">
+                <span class="badge">Fixed</span>
+                <div>
+                    <h3 class="change-title">Track genres and descriptors</h3>
+                    <p class="change-description">
+                        Track tags now handle numbered works and skip section headings when
+                        matching the tracklist. Tags can also load on a release's Lists and paginated Reviews pages.
+                    </p>
+                </div>
+            </li>
+            <li class="change">
+                <span class="badge">New</span>
+                <div>
+                    <h3 class="change-title">Fix Dead Tags Link</h3>
+                    <p class="change-description">
+                        Open RYM's Fix Dead Tags page from the Tags tab on your own profile.
+                    </p>
+                    <a href="https://files.catbox.moe/bai0pt.png">
+                        <img class="change-preview" src="https://files.catbox.moe/bai0pt.png" alt="Dead Tags"
+                             loading="lazy"/>
+                    </a>
+                </div>
+            </li>
+            <li class="change">
+                <span class="badge">New</span>
+                <div>
+                    <h3 class="change-title">Artist Ratings by Same User Shortcut</h3>
+                    <p class="change-description">
+                        Click <strong>[A]</strong> next to a user in a release's Ratings section to see how they rated
+                        other releases by that artist. Enabled by default. Based on a userscript by
+                        <a href="https://rateyourmusic.com/~fau">fau</a>.
+                    </p>
+                    <a href="https://files.catbox.moe/ayaii3.png">
+                        <img class="change-preview" src="https://files.catbox.moe/ayaii3.png" alt="Collection Shortcuts"
+                             loading="lazy"/>
+                    </a>
+                </div>
+            </li>
+            <li class="change">
+                <span class="badge">Fixed</span>
+                <div>
+                    <h3 class="change-title">Discogs bootlegs</h3>
+                    <p class="change-description">Editions marked Unofficial Release on Discogs now import as
+                        Bootleg/Unauthorized, including video and other physical formats.</p>
+                </div>
+            </li>
+            <li class="change">
+                <span class="badge">Fixed</span>
+                <div>
+                    <h3 class="change-title">Firefox issues</h3>
+                    <p class="change-description">
+                        Fixed loading an artist's Top Songs and copying RYM editions by Album ID in Firefox.
+                        I should test on Firefox more (since I actually mostly use a fork of it), but when the
+                        time comes to releases I am already too exhausted and I miss this step. I'm sorry.
+                    </p>
+                </div>
+            </li>
         </ul>
-      </section>
-      <section class="release" aria-labelledby="version-3-4-2">
-        <header class="release-header">
-          <h2 class="version" id="version-3-4-2">3.4.2</h2>
-          <p class="date">6 December 2026</p>
-          <p class="release-subtitle">No screenshots this time because I am really tired.</p>
-        </header>
-        <ul class="changes">
-          <li class="change">
-            <span class="badge">Fixed</span>
-            <div>
-              <h3 class="change-title">Discogs and other third-party services</h3>
-              <p class="change-description">Fixed Discogs authentication and decided to read Terms of Service once in a while. Added service disclosures in the extension settings, along with attribution for Discogs images and map data.</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">New</span>
-            <div>
-              <h3 class="change-title">Chart date filter</h3>
-              <p class="change-description">Choose a month, day or custom date range with a calendar or manual entry on chart pages and, with Genre Chart Controls enabled, genre pages.</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">Fixes</span>
-            <div>
-              <h3 class="change-title">Suggested streaming links</h3>
-              <p class="change-description">More improvements to the suggested matching, including more robust release type matching.</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">New</span>
-            <div>
-              <h3 class="change-title">Suggested rating from track ratings</h3>
-              <p class="change-description">See your track-rating average and a suggested release rating rounded to the nearest half-star, then apply it with a button. Unrated tracks count as zero. Disabled by default. Kudos <a href="https://rateyourmusic.com/~dyslexicon">dyslexicon</a>.</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">Improved</span>
-            <div>
-              <h3 class="change-title">Track genres and descriptors</h3>
-              <p class="change-description">Show or hide loaded track tags with a button. Genres and descriptors now have distinct styles.</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">Improved</span>
-            <div>
-              <h3 class="change-title">Release imports and cover art</h3>
-              <p class="change-description">Simplified the controls a bit, disabling the manual service selection, since it recognizes URLs by default already. Redesigned the advanced options and added select all / deselect all option for the imported details. and advanced options make selecting fields easier.</p>
-            </div>
-          </li>
-        </ul>
-      </section>
-      <section class="release" aria-labelledby="version-3-4-1">
-        <header class="release-header">
-          <h2 class="version" id="version-3-4-1">3.4.1</h2>
-          <p class="date">29 November 2026</p>
-          <p class="release-subtitle">A few more settings and fixes for things that didn't quite work right.</p>
-        </header>
-        <ul class="changes">
-          <li class="change">
-            <span class="badge">Improved</span>
-            <div>
-              <h3 class="change-title">Track genres and descriptors</h3>
-              <p class="change-description">You can now choose to load genres, descriptors, or both in the extension settings.</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">Fixes</span>
-            <div>
-              <h3 class="change-title">Track tags on split releases and song pages</h3>
-              <p class="change-description">Fixed track matching on split releases where RYM includes artist IDs in the voting tracklist.</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">Improved</span>
-            <div>
-              <h3 class="change-title">Cover-based theme backgrounds</h3>
-              <p class="change-description">You can now choose between the original cover background, a mirrored gradient based on the cover palette, or a solid palette color. The gradient is the default when the theme is enabled, change it in the extension settings.</p>
-              <p class="change-description">Original:</p>
-              <a href="https://femboy.beauty/yOgbsm">
-                <img class="change-preview" src="https://femboy.beauty/yOgbsm" alt="Original cover background" loading="lazy" />
-              </a>
-              <br>
-              <p class="change-description">Gradient:</p>
-              <a href="https://femboy.beauty/4uKQ41">
-                <img class="change-preview" src="https://femboy.beauty/4uKQ41" alt="Mirrored cover palette gradient background" loading="lazy" />
-              </a>
-              <br>
-              <p class="change-description">Solid:</p>
-              <a href="https://femboy.beauty/0CtKwz">
-                <img class="change-preview" src="https://femboy.beauty/0CtKwz" alt="Solid cover palette color background" loading="lazy" />
-              </a>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">Improved</span>
-            <div>
-              <h3 class="change-title">Discography progress and filters</h3>
-              <p class="change-description">There's now an option to exclude releases hidden by the soundtracks, remixes and archival filters from discography progress totals. Find it in the Discography Progress settings when Discography Filters is enabled.</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">Fixes</span>
-            <div>
-              <h3 class="change-title">Suggested streaming links</h3>
-              <p class="change-description">More fixes for finding the right release, including collaborations, artist aliases, soundtrack and score titles, and special editions.</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">Fixes</span>
-            <div>
-              <h3 class="change-title">Release ID placement</h3>
-              <p class="change-description">Adjusted the release ID position in the sidebar so it lines up better with the artist name.</p>
-            </div>
-          </li>
-        </ul>
-      </section>
-      <section class="release" aria-labelledby="version-3-4-0">
-        <header class="release-header">
-          <h2 class="version" id="version-3-4-0">3.4.0</h2>
-          <p class="date">December 2026</p>
-          <p class="release-subtitle">A few new things and a lot of work on finding the right links.</p>
-        </header>
-        <ul class="changes">
-          <li class="change">
-            <span class="badge">New</span>
-            <div>
-              <h3 class="change-title">Track genres and descriptors (beta)</h3>
-              <p class="change-description">See track genres and descriptors on release and song pages. On release pages, tags are shown when the displayed tracklist matches the voting page. This feature is disabled by default because I haven't tested it enough to now if it will reach rate limiting. Also, I don't know if my design choices were the best. Enable it in the settings if you'd like to use it. You can also choose whether to load tags automatically or only after clicking a button. Results are cached for a week, and requests are spaced out.</p>
-              <a href="https://femboy.beauty/xZFai6">
-                <img class="change-preview" src="https://femboy.beauty/xZFai6" alt="Track genres and descriptors on a release page" loading="lazy" />
-              </a>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">New</span>
-            <div>
-              <h3 class="change-title">Cover-based release themes (beta)</h3>
-              <p class="change-description">Give release pages colors based on their cover art. This is off by default because I don't know if I like it yet, so turn it on in the popup if you want to try it.</p>
-              <a href="https://femboy.beauty/dj557t">
-                <img class="change-preview" src="https://femboy.beauty/dj557t" alt="A release page with a cover-based theme" loading="lazy" />
-              </a>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">New</span>
-            <div>
-              <h3 class="change-title">Wishlist shuffle</h3>
-              <p class="change-description">Shuffle your own wishlist from its collection page or your profile's wishlist tab.</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">New</span>
-            <div>
-              <h3 class="change-title">Artist top main releases</h3>
-              <p class="change-description">There's a new button on artist pages that opens an all-time chart of their albums, EPs, mixtapes and DJ mixes in a new tab (those are considered main releases by RYM).</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">New</span>
-            <div>
-              <h3 class="change-title">Discography filters</h3>
-              <p class="change-description">Hide soundtracks, remix releases and archival releases from artist discographies with the new checkboxes. Your choices carry over to other artist pages.</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">New</span>
-            <div>
-              <h3 class="change-title">Ratings for multiple cataloged issues</h3>
-              <p class="change-description">When you've cataloged multiple issues of a release, the artist page now shows your first rated issue and the average of your rated issues alongside the catalog count. Click the summary to see the individual issues.</p>
-              <a href="https://femboy.beauty/ubTEGQ">
-                <img class="change-preview" src="https://femboy.beauty/ubTEGQ" alt="Ratings for multiple cataloged issues on an artist page" loading="lazy" />
-              </a>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">Improved</span>
-            <div>
-              <h3 class="change-title">Alternatives to voted-down streaming links</h3>
-              <p class="change-description">When all of RYM's links for a service are voted down in your region, the extension can search for another one. You can turn this behavior off under Suggested Streaming Links in the popup. Searching for services without an existing RYM link still works as before. Thanks to <a href="https://rateyourmusic.com/~ArkfallOverfall">ArkfallOverfall</a> for implementing this.</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">Improved</span>
-            <div>
-              <h3 class="change-title">More accurate streaming suggestions</h3>
-              <p class="change-description">Matching has been improved for collaborations, various-artists releases, artist aliases, soundtracks, expanded editions, punctuation, and titles using "Vol." or "Volume". Apple Music single and EP suffixes are handled more flexibly, and Deezer searches use your region. Thanks to <a href="https://rateyourmusic.com/~dyslexicon">dyslexicon</a> for reporting issues along the way.</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">New</span>
-            <div>
-              <h3 class="change-title">Discogs search</h3>
-              <p class="change-description">There's a new Discogs search button on release pages alongside the other reference links. It looks for the current release and selected issue and fallbacks to master release if that issue was not found.</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">Improved</span>
-            <div>
-              <h3 class="change-title">Reference links and release IDs</h3>
-              <p class="change-description">The reference buttons have been redesigned around the release title, with configurable colors. Copying the release ID now has its own feature toggle in the popup.</p>
-              <a href="https://femboy.beauty/OFN3zu">
-                <img class="change-preview" src="https://femboy.beauty/OFN3zu" alt="Reference links and release ID on a release page" loading="lazy" />
-              </a>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">Fixes</span>
-            <div>
-              <h3 class="change-title">Wikipedia searches</h3>
-              <p class="change-description">Searches now handle non-English artist names and release titles better, including their native-language forms and Latin alternatives.</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">Fixes</span>
-            <div>
-              <h3 class="change-title">Discogs country names</h3>
-              <p class="change-description">Discogs imports now use “Czechia” instead of “Czech Republic” in the Countries Issued field.</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">Fixes</span>
-            <div>
-              <h3 class="change-title">Discogs image carousel</h3>
-              <p class="change-description">Improved matching of the selected release issue so the carousel is less likely to show images from the wrong Discogs release or to not show them at all (my ass made matching too strict at first).</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">Fixes</span>
-            <div>
-              <h3 class="change-title">Credits-only imports</h3>
-              <p class="change-description">Fixed importing suggested credits without importing the tracklist. Previously those were linked and dependend on each other.</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">Improved</span>
-            <div>
-              <h3 class="change-title">Suggested credit ordering and safeguards</h3>
-              <p class="change-description">Suggested credits now follow their order of appearance rather than being sorted by coverage. Anonymous and unknown artists stay as plain text, and reissue suggestions are limited to guest, remixer and featured roles. There's also a hint for guest credits. Please review suggestions before submitting.</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">Improved</span>
-            <div>
-              <h3 class="change-title">Imported text formatting</h3>
-              <p class="change-description">Imports now clean up more punctuation and characters to better follow RYM's text formatting guidelines, including curly quotes, long dashes and invisible characters. Names with multiple slashes are handled better too.</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">Fixes</span>
-            <div>
-              <h3 class="change-title">Tidal, Bandcamp and Metal Archives imports</h3>
-              <p class="change-description">Fixed Tidal credit imports, hyphens in Bandcamp credits and Metal Archives releases with empty lineups or no complete lineup tab.</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">Improved</span>
-            <div>
-              <h3 class="change-title">Submitting Tidal media links</h3>
-              <p class="change-description">New Tidal album URLs are automatically converted to the older format RYM accepts when submitting media links. The submission helper got a small redesign too.</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">Improved</span>
-            <div>
-              <h3 class="change-title">Follow status in your Followers list</h3>
-              <p class="change-description">Ticks and crosses now show which users you follow back in your Followers list, with a legend next to the list.</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">Improved</span>
-            <div>
-              <h3 class="change-title">Debug options</h3>
-              <p class="change-description">Extensive logging has moved to Debug Options in the popup and remains off by default. Turning it off stops new diagnostic logs, previously saved diagnostics remain in extension storage.</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">Fixes</span>
-            <div>
-              <h3 class="change-title">Artist show maps</h3>
-              <p class="change-description">Fixed lookup for the cities not in the bundled data.</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">Fixes</span>
-            <div>
-              <h3 class="change-title">Artist timeline scaling</h3>
-              <p class="change-description">Fixed timeline bounds when artist formation or disbandment dates only include a month or year, so activity and release markers fit the timeline more accurately.</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">Improved</span>
-            <div>
-              <h3 class="change-title">Loading release comments</h3>
-              <p class="change-description">The loa -all control now reports its progress and handles unexpected or stalled comment loaders more safely. You can still stop loading between requests.</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">Fixes</span>
-            <div>
-              <h3 class="change-title">Artist rating visibility</h3>
-              <p class="change-description">Hide Ratings now recognizes releases you've rated when the rating is on one of multiple cataloged issues, so those releases can remain visible in unrated-only mode.</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">Fixes</span>
-            <div>
-              <h3 class="change-title">Collection controls</h3>
-              <p class="change-description">Collection pagination and page-size controls adapt better to the available space, including when the new wishlist shuffle button is present.</p>
-            </div>
-          </li>
-          <li class="change">
-            <span class="badge">Fixes</span>
-            <div>
-              <h3 class="change-title">Descriptor chart links</h3>
-              <p class="change-description">Descriptor links on release pages now handle special characters more reliably when opening a chart.</p>
-            </div>
-          </li>
-        </ul>
-      </section>
-      <footer class="footer">
+    </section>
+    <footer class="footer">
         <nav class="footer-links" aria-label="External links">
-          <a href="https://github.com/kknq/even-better-rym"><img class="footer-icon" src="icons/github.svg" width="14" height="14" alt="" /> Extension Repository</a>
-          <span aria-hidden="true">|</span>
-          <a href="https://rateyourmusic.com/list/kknq/evenbetterrym-browser-extension/"><img class="footer-icon" src="icons/sonemic-16.png" width="14" height="14" alt="" /> Extension RYM List</a>
-          <span aria-hidden="true">|</span>
-          <a href="https://ko-fi.com/kknqqq"><img class="footer-icon" src="icons/kofi.svg" width="14" height="14" alt="" /> Ko-fi</a>
+            <a href="https://github.com/kknq/even-better-rym"><img class="footer-icon" src="icons/github.svg" width="14"
+                                                                   height="14" alt=""/> Extension Repository</a>
+            <span aria-hidden="true">|</span>
+            <a href="https://rateyourmusic.com/list/kknq/evenbetterrym-browser-extension/"><img class="footer-icon"
+                                                                                                src="icons/sonemic-16.png"
+                                                                                                width="14" height="14"
+                                                                                                alt=""/> Extension RYM
+                List</a>
+            <span aria-hidden="true">|</span>
+            <a href="https://ko-fi.com/kknqqq"><img class="footer-icon" src="icons/kofi.svg" width="14" height="14"
+                                                    alt=""/> Ko-fi</a>
         </nav>
         <p class="footer-thanks">Thanks for using EvenBetterRYM.</p>
-      </footer>
-    </main>
-    <dialog class="preview-dialog" aria-label="Image preview">
-      <button class="preview-close" type="button" aria-label="Close preview" autofocus>&times;</button>
-      <img class="preview-image" alt="" />
-    </dialog>
-  </body>
+    </footer>
+</main>
+<dialog class="preview-dialog" aria-label="Image preview">
+    <button class="preview-close" type="button" aria-label="Close preview" autofocus>&times;</button>
+    <img class="preview-image" alt=""/>
+</dialog>
+</body>
 </html>

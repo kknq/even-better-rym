@@ -1,3 +1,5 @@
+import { fetchInPage } from "~/shared/utils/fetch";
+
 const listsPageSelector = ".section_lists > ul.lists.expanded";
 const previewSelector = ".section_lists > ul.lists.not_expanded";
 const rowSelector = ":scope > li:has(.list_name > a)";
@@ -127,13 +129,13 @@ const readPageRows = (source: Element, page: URL, seen: Set<string>) => {
 };
 
 const fetchListsPage = async (target: URL) => {
-	const response = await fetch(target, {
-		mode: "same-origin",
-		redirect: "error",
-	});
-	if (!response.ok) throw new Error(`HTTP ${response.status}`);
+	// Firefox content-script fetches lack the page context and RYM rejects them.
+	const html = await fetchInPage(
+		{ url: target.href, credentials: "same-origin" },
+		{ redirect: "error" },
+	);
 	const source = new DOMParser()
-		.parseFromString(await response.text(), "text/html")
+		.parseFromString(html, "text/html")
 		.querySelector(listsPageSelector);
 	if (!source) throw new Error("The page did not contain a release list");
 	return { source, nextPage: findNextPage(source, target) };

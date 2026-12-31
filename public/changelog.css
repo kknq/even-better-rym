@@ -1,8 +1,46 @@
 :root {
-	color: #1a1a1a;
-	background: #f2f2f2;
+	color-scheme: light dark;
+	--text: #1a1a1a;
+	--page-background: #f2f2f2;
+	--surface: #fff;
+	--heading: #2a2a2a;
+	--muted: #666;
+	--subtle: #888;
+	--accent: #2f6fa8;
+	--accent-background: #f0f6fc;
+	--accent-border: #d8eaf7;
+	--date: #6d8ca7;
+	--divider: #f0f0f0;
+	--link: #4286c4;
+	--hotfix-text: #9a3412;
+	--hotfix-background: #fff7ed;
+	--hotfix-border: #fdba74;
+	--shadow: rgba(0, 0, 0, 0.07);
+	color: var(--text);
+	background: var(--page-background);
 	font-family:
 		-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		--text: #e9ebee;
+		--page-background: #17191c;
+		--surface: #22252a;
+		--heading: #f1f3f5;
+		--muted: #b2b8c2;
+		--subtle: #9ba3ae;
+		--accent: #9bc9f5;
+		--accent-background: #263443;
+		--accent-border: #374d63;
+		--date: #a0b7cc;
+		--divider: #33383f;
+		--link: #8fc4f2;
+		--hotfix-text: #ffd2ad;
+		--hotfix-background: #412a20;
+		--hotfix-border: #8e5433;
+		--shadow: rgba(0, 0, 0, 0.3);
+	}
 }
 
 * {
@@ -11,6 +49,10 @@
 
 body {
 	margin: 0;
+}
+
+a {
+	color: var(--link);
 }
 
 .header {
@@ -48,9 +90,9 @@ main {
 
 .release {
 	overflow: hidden;
-	background: #fff;
+	background: var(--surface);
 	border-radius: 8px;
-	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.07);
+	box-shadow: 0 1px 3px var(--shadow);
 }
 
 .release + .release {
@@ -59,9 +101,9 @@ main {
 
 .release-header {
 	padding: 10px 16px 9px;
-	color: #2f6fa8;
-	background: #f0f6fc;
-	border-bottom: 1px solid #d8eaf7;
+	color: var(--accent);
+	background: var(--accent-background);
+	border-bottom: 1px solid var(--accent-border);
 }
 
 .version {
@@ -71,7 +113,7 @@ main {
 
 .date {
 	margin: 3px 0 0;
-	color: #6d8ca7;
+	color: var(--date);
 	font-size: 12px;
 }
 
@@ -94,7 +136,7 @@ main {
 	align-items: start;
 	gap: 12px;
 	padding: 16px;
-	border-bottom: 1px solid #f0f0f0;
+	border-bottom: 1px solid var(--divider);
 }
 
 .change:last-child {
@@ -106,9 +148,9 @@ main {
 	height: 22px;
 	flex-shrink: 0;
 	padding: 4px 6px;
-	color: #2f6fa8;
-	background: #f0f6fc;
-	border: 1px solid #d8eaf7;
+	color: var(--accent);
+	background: var(--accent-background);
+	border: 1px solid var(--accent-border);
 	border-radius: 4px;
 	font-size: 10px;
 	font-weight: 700;
@@ -118,20 +160,20 @@ main {
 }
 
 .badge-hotfix {
-	color: #9a3412;
-	background: #fff7ed;
-	border-color: #fdba74;
+	color: var(--hotfix-text);
+	background: var(--hotfix-background);
+	border-color: var(--hotfix-border);
 }
 
 .change-title {
 	margin: 1px 0 4px;
-	color: #2a2a2a;
+	color: var(--heading);
 	font-size: 14px;
 }
 
 .change-description {
 	margin: 0;
-	color: #666;
+	color: var(--muted);
 	font-size: 13px;
 	line-height: 1.5;
 	overflow-wrap: anywhere;
@@ -146,6 +188,36 @@ main {
 	cursor: zoom-in;
 }
 
+.change-gallery {
+	position: relative;
+	display: inline-block;
+	width: 33.333%;
+	margin-top: 12px;
+	vertical-align: top;
+}
+
+.change-gallery > a:not(:first-of-type) {
+	display: none;
+}
+
+.change-gallery .change-preview {
+	width: 100%;
+	margin-top: 0;
+}
+
+.change-gallery[data-count]::after {
+	content: attr(data-count);
+	position: absolute;
+	right: 4px;
+	bottom: 4px;
+	padding: 2px 6px;
+	color: #fff;
+	background: rgba(0, 0, 0, 0.7);
+	border-radius: 4px;
+	font-size: 11px;
+	pointer-events: none;
+}
+
 body:has(.preview-dialog[open]) {
 	overflow: hidden;
 }
@@ -156,6 +228,8 @@ body:has(.preview-dialog[open]) {
 	padding: 44px 12px 12px;
 	border: 0;
 	border-radius: 8px;
+	color: var(--text);
+	background: var(--surface);
 }
 
 .preview-dialog::backdrop {
@@ -170,7 +244,7 @@ body:has(.preview-dialog[open]) {
 	height: 36px;
 	border: 0;
 	background: transparent;
-	color: #1a1a1a;
+	color: var(--text);
 	font-size: 28px;
 	cursor: pointer;
 }
@@ -182,9 +256,63 @@ body:has(.preview-dialog[open]) {
 	object-fit: contain;
 }
 
+.preview-previous,
+.preview-next,
+.preview-counter {
+	display: none;
+}
+
+/* A fixed size keeps the arrows still between differently sized images. */
+.preview-dialog.has-gallery {
+	width: 90vw;
+	height: 90vh;
+	padding: 44px 56px 32px;
+}
+
+.has-gallery .preview-image {
+	width: 100%;
+	height: 100%;
+	max-height: none;
+}
+
+.has-gallery .preview-previous,
+.has-gallery .preview-next {
+	display: block;
+	position: absolute;
+	top: 50%;
+	transform: translateY(-50%);
+	width: 44px;
+	height: 64px;
+	border: 0;
+	background: transparent;
+	color: var(--text);
+	font-size: 40px;
+	cursor: pointer;
+}
+
+.preview-previous {
+	left: 6px;
+}
+
+.preview-next {
+	right: 6px;
+}
+
+.has-gallery .preview-counter {
+	display: block;
+	position: absolute;
+	right: 0;
+	bottom: 8px;
+	left: 0;
+	margin: 0;
+	color: var(--muted);
+	font-size: 12px;
+	text-align: center;
+}
+
 .footer {
 	margin: 18px 0;
-	color: #888;
+	color: var(--subtle);
 	font-size: 12px;
 	line-height: 1.5;
 	text-align: center;
@@ -199,7 +327,6 @@ body:has(.preview-dialog[open]) {
 }
 
 .footer-links a {
-	color: #4286c4;
 	display: inline-flex;
 	align-items: center;
 	gap: 4px;
