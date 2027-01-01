@@ -316,6 +316,14 @@ const sharedManifest = {
 			run_at: "document_idle",
 		},
 		{
+			js: ["src/modules/vote-star-percentages/main.ts"],
+			matches: [
+				"*://*.rateyourmusic.com/rgenre/set*",
+				"*://*.rateyourmusic.com/rdescriptor/set*",
+			],
+			run_at: "document_idle",
+		},
+		{
 			js: ["src/modules/switch-genre-descriptor/main.ts"],
 			matches: [
 				"*://*.rateyourmusic.com/rgenre/*",

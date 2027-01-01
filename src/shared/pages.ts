@@ -39,6 +39,7 @@ export const pages = {
 	timeline: "/artist/",
 	map: "/artist/",
 	hideVotes: "/r",
+	voteStarPercentages: "/r",
 	switchGenreDescriptor: "/r",
 	hideRatings: "/",
 	hideReviews: "/",
@@ -91,6 +92,7 @@ export const pageLabels: Record<PageKey, string> = {
 	timeline: "Artist Timeline",
 	map: "Artist Location Map",
 	hideVotes: "Hide Votes on Genre/Descriptor Pages",
+	voteStarPercentages: "Vote Percentages by Rating Group",
 	switchGenreDescriptor: "Genre/Descriptor Switch Links",
 	hideRatings: "Hide Ratings",
 	hideReviews: "Hide Reviews",
@@ -157,7 +159,13 @@ export const featureGroups: readonly (readonly [string, readonly PageKey[]])[] =
 		],
 		[
 			"Content visibility",
-			["hideRatings", "hideReviews", "hideCommentBoxes", "hideVotes"],
+			[
+				"hideRatings",
+				"hideReviews",
+				"hideCommentBoxes",
+				"hideVotes",
+				"voteStarPercentages",
+			],
 		],
 	] as const;
 
@@ -236,6 +244,8 @@ export const pageHints: Record<PageKey, string> = {
 	map: "On artist pages, adds an interactive map showing concert locations.",
 	hideVotes:
 		"On genre and descriptor pages, adds toggle buttons to show or hide user votes.",
+	voteStarPercentages:
+		"Shows counts and percentages for each rating group within complete vote lists.",
 	switchGenreDescriptor:
 		"Adds links to switch between a release's genre and descriptor pages.",
 	hideRatings:
